@@ -79,6 +79,34 @@ func _draw() -> void:
 					12,
 					Color("#fff1d0")
 				)
+
+			var infinite_sun := bool(battlefield.get("_debug_infinite_sun"))
+			var infinite_rect: Rect2 = battlefield.call("debug_infinite_sun_rect")
+			draw_rect(infinite_rect, Color("#789b61") if infinite_sun else Color("#29392d"), true)
+			draw_rect(infinite_rect, Color("#a2b394"), false, 1.2)
+			draw_string(
+				font,
+				infinite_rect.position + Vector2(5.0, 20.0),
+				"INFINITE SUN",
+				HORIZONTAL_ALIGNMENT_CENTER,
+				infinite_rect.size.x - 10.0,
+				12,
+				Color("#fff1d0")
+			)
+
+			var no_cooldowns := bool(battlefield.get("_debug_no_cooldowns"))
+			var cooldown_rect: Rect2 = battlefield.call("debug_no_cooldowns_rect")
+			draw_rect(cooldown_rect, Color("#789b61") if no_cooldowns else Color("#29392d"), true)
+			draw_rect(cooldown_rect, Color("#a2b394"), false, 1.2)
+			draw_string(
+				font,
+				cooldown_rect.position + Vector2(5.0, 20.0),
+				"NO COOLDOWNS",
+				HORIZONTAL_ALIGNMENT_CENTER,
+				cooldown_rect.size.x - 10.0,
+				12,
+				Color("#fff1d0")
+			)
 	if font != null:
 		draw_string(
 			font,
@@ -89,10 +117,11 @@ func _draw() -> void:
 			16,
 			Color("#f3f3df")
 		)
+		var sun_display := "∞" if bool(battlefield.get("_debug_infinite_sun")) else str(int(battlefield.get("sun_amount")))
 		draw_string(
 			font,
 			Vector2(viewport_size.x - 205.0, 45.0),
-			"SUN: %d" % int(battlefield.get("sun_amount")),
+			"SUN: %s" % sun_display,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			27,
