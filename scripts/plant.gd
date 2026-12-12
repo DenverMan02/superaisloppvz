@@ -293,8 +293,11 @@ func _emit_queued_shots() -> void:
 
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var standard_muzzle: Vector2
-	if plant_type == 11 or plant_type == 12:
-		# Nut shooters have no stem; their muzzles are attached to the shared shell.
+	if plant_type == 11:
+		# Pea-nut's shot comes from its upper head's actual muzzle.
+		standard_muzzle = Vector2(13.6, -35.1) * s
+	elif plant_type == 12:
+		# Three-nut uses three individual head muzzle origins below.
 		standard_muzzle = Vector2(37.0 * s, -8.0 * s)
 	else:
 		var stem_root := Vector2(0.0, 29.0 * s)
