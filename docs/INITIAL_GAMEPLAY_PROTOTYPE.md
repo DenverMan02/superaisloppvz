@@ -20,7 +20,7 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 - Wall-nut, Tall-nut, and Jugger-nut defensive forms. The nut family has no stem and visibly loses shell chunks at 50% and 25% health remaining.
 - Sunflower Seeds: a Wall-nut/Sunflower hybrid that produces a 25-sun pickup for each 25% of its maximum health lost.
 - Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It only acquires targets within four tiles, and its projectiles despawn after four tiles.
-- Three-nut: a Tall-nut/Pea-nut hybrid with a three-shot burst and the same four-tile range restriction.
+- Three-nut: a Tall-nut/Pea-nut hybrid with three heads that launch a three-pea volley in one shooting animation and the same four-tile range restriction.
 - Solar Pea cross-fusion: combine a Peashooter and Sunflower. It fires a normal pea for six shots, then a Solar Pea on the seventh; a Solar Pea projectile creates one 25-sun pickup when it hits a zombie.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
 - Clickable sun pickups and plant-based sun production.
@@ -34,8 +34,8 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 These are playtest defaults, not locked balance:
 
 - Peashooter: 100 sun; one 20-damage pea per attack.
-- Repeater: two peas in a short burst.
-- Gatling Pea: four peas in a short burst.
+- Repeater: launches a two-pea volley in one shooting animation.
+- Gatling Pea: launches a four-pea volley in one shooting animation.
 - Solar Pea: normal pea shots except every seventh shot is a Solar Pea; the special projectile creates 25 sun on a zombie hit.
 - Sunflower: 50 sun; one 25-sun pickup about every 12 seconds.
 - Twin Sunflower: two separate 25-sun pickups about every 6 seconds (one per head).
