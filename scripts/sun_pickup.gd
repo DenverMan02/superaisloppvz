@@ -6,13 +6,25 @@ signal auto_collected(amount: int)
 @export var amount: int = 25
 
 var _age: float = 0.0
-var _spawn_position: Vector2 = Vector2.ZERO
+var _is_falling: bool = false
+var _fall_start_position: Vector2 = Vector2.ZERO
+var _fall_target_position: Vector2 = Vector2.ZERO
+var _fall_elapsed: float = 0.0
+var _fall_duration: float = 0.62
 var _is_being_attracted: bool = false
 var _attraction_target: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
-	_spawn_position = position
+	pass
+
+
+func begin_fall(start_position: Vector2, landing_position: Vector2) -> void:
+	global_position = start_position
+	_fall_start_position = start_position
+	_fall_target_position = landing_position
+	_fall_elapsed = 0.0
+	_is_falling = true
 
 
 func _process(delta: float) -> void:
@@ -24,10 +36,13 @@ func _process(delta: float) -> void:
 			auto_collected.emit(amount)
 			queue_free()
 			return
-	else:
-		# The sun floats into place once, then stays anchored while its artwork animates.
-		var rise_time := minf(_age, 0.5)
-		position.y = _spawn_position.y - rise_time * 18.0
+	elif _is_falling:
+		_fall_elapsed += delta
+		var progress := clampf(_fall_elapsed / maxf(_fall_duration, 0.01), 0.0, 1.0)
+		var eased_progress := progress * progress * (3.0 - 2.0 * progress)
+		global_position = _fall_start_position.lerp(_fall_target_position, eased_progress)
+		if progress >= 1.0:
+			_is_falling = false
 
 	if _age >= 14.0:
 		modulate = Color(1.0, 1.0, 1.0, clampf(15.0 - _age, 0.0, 1.0))
@@ -47,6 +62,7 @@ func attract_to(target: Vector2) -> void:
 	if _is_being_attracted:
 		return
 	_is_being_attracted = true
+	_is_falling = false
 	_attraction_target = target
 	modulate = Color.WHITE
 
