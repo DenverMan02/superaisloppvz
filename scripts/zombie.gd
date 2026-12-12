@@ -2,14 +2,21 @@ extends Node2D
 ## Basic lane-following zombie with a simple bite behavior and procedural look.
 
 signal reached_house
+signal flag_boost_requested(lane_index: int)
 
-@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie") var zombie_type: int = 0
+@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie", "Flag Zombie") var zombie_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export var speed: float = 24.0
 @export var health: float = 200.0
 @export var exit_x: float = -60.0
 
 var _armor_health: float = 0.0
+var _armor_max_health: float = 0.0
+var _speed_boost_multiplier: float = 1.0
+var _speed_boost_remaining: float = 0.0
+var _flag_swing_clock: float = 7.0
+var _flag_swing_remaining: float = 0.0
+var _flag_swing_active: bool = false
 var _target_plant: Node2D
 var _bite_clock: float = 0.55
 var _hit_flash: float = 0.0
@@ -24,6 +31,9 @@ func _ready() -> void:
 			_armor_health = 360.0
 		2:
 			_armor_health = 1100.0
+	_armor_max_health = _armor_health
+	if zombie_type == 3:
+		_flag_swing_clock = randf_range(6.0, 8.0)
 	add_to_group("zombies")
 	queue_redraw()
 
@@ -34,14 +44,40 @@ static func name_for_type(value: int) -> String:
 			return "Conehead Zombie"
 		2:
 			return "Buckethead Zombie"
+		3:
+			return "Flag Zombie"
 	return "Basic Zombie"
 
 
 func _process(delta: float) -> void:
 	_animation_time += delta
+
+	if _speed_boost_remaining > 0.0:
+		_speed_boost_remaining = maxf(_speed_boost_remaining - delta, 0.0)
+		if _speed_boost_remaining <= 0.0:
+			_speed_boost_multiplier = 1.0
+
+	if zombie_type == 3:
+		if _flag_swing_active:
+			_flag_swing_remaining -= delta
+			if _flag_swing_remaining <= 0.0:
+				_flag_swing_active = false
+				flag_boost_requested.emit(lane_index)
+				_flag_swing_clock = randf_range(7.0, 9.0)
+		else:
+			_flag_swing_clock -= delta
+			if _flag_swing_clock <= 0.0:
+				_flag_swing_active = true
+				_flag_swing_remaining = 1.1
+
+	var is_flag_swinging := zombie_type == 3 and _flag_swing_active
 	var is_biting := is_instance_valid(_target_plant)
 
-	if is_biting:
+	if is_flag_swinging:
+		# The flag zombie plants his feet for the rally animation and ignores
+		# plant biting until the lane-wide speed buff is issued.
+		_bite_amount = 0.0
+	elif is_biting:
 		_bite_clock -= delta
 		if _bite_clock <= 0.0:
 			if _target_plant.has_method("take_damage"):
@@ -50,10 +86,10 @@ func _process(delta: float) -> void:
 		_bite_amount = (sin(_animation_time * 8.0) + 1.0) * 0.5
 	else:
 		_target_plant = null
-		position.x -= speed * delta
+		position.x -= speed * _speed_boost_multiplier * delta
 		_bite_amount = move_toward(_bite_amount, 0.0, delta * 5.0)
 
-	_walk_phase += delta * (5.0 + speed * 0.035)
+	_walk_phase += delta * (5.0 + speed * _speed_boost_multiplier * 0.035)
 
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(_hit_flash - delta, 0.0)
@@ -106,10 +142,18 @@ func apply_knockback(distance: float) -> void:
 	queue_redraw()
 
 
+func apply_speed_boost(multiplier: float, duration: float) -> void:
+	_speed_boost_multiplier = maxf(_speed_boost_multiplier, multiplier)
+	_speed_boost_remaining = maxf(_speed_boost_remaining, duration)
+	queue_redraw()
+
+
 func _draw() -> void:
 	# A smaller, friendlier-cartoon zombie that shares the plants' rounded
 	# silhouettes, clean outlines, and mostly flat colors.
 	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
+	if zombie_type == 3:
+		_draw_flag_banner()
 
 	# Keep the ground shadow stationary beneath the moving feet.
 	var is_walking := not is_instance_valid(_target_plant)
@@ -166,7 +210,24 @@ func _draw() -> void:
 	var left_hand: Vector2
 	var right_hand: Vector2
 
-	if is_walking:
+	if zombie_type == 3 and _flag_swing_active:
+		# Raise both hands during the rally swing.
+		left_elbow = Vector2(-22.0, -31.0)
+		right_elbow = Vector2(18.0, -34.0)
+		left_wrist = Vector2(-32.0, -22.0)
+		right_wrist = Vector2(23.0, -31.0)
+		left_hand = Vector2(-34.0, -13.0)
+		right_hand = Vector2(18.0, -39.0)
+	elif zombie_type == 3:
+		# Keep one hand clamped around the flag pole while shuffling.
+		var arm_swing := gait * 3.0
+		left_elbow = Vector2(-21.0 - arm_swing * 0.4, -23.0)
+		left_wrist = Vector2(-29.0 - arm_swing * 0.5, -13.0)
+		left_hand = Vector2(-31.0 - arm_swing * 0.5, -6.0)
+		right_elbow = Vector2(17.0 + arm_swing * 0.3, -19.0)
+		right_wrist = Vector2(22.0 + arm_swing * 0.5, -8.0)
+		right_hand = Vector2(23.0 + arm_swing * 0.5, 5.0)
+	elif is_walking:
 		var arm_swing := gait * 5.0
 		left_elbow = Vector2(-17.0 - arm_swing * 0.55, -20.0)
 		right_elbow = Vector2(17.0 + arm_swing * 0.55, -19.0)
@@ -243,32 +304,126 @@ func _draw() -> void:
 		_draw_headgear()
 
 
+func _draw_flag_banner() -> void:
+	# Based on References/Zombies/FlagZombie.png: a tall wooden pole and a
+	# rippling red brain banner, kept behind the zombie's body and gripping hand.
+	var wave_phase := _animation_time * 4.5 + (0.9 if _flag_swing_active else 0.0)
+	var wave := sin(wave_phase) * 4.0
+	var lower_wave := sin(wave_phase - 0.8) * 3.0
+	var pole_bottom := Vector2(-31.0, -6.0)
+	var pole_top := Vector2(-9.0, -145.0)
+	draw_line(pole_bottom + Vector2(2.0, 0.0), pole_top + Vector2(2.0, 0.0), Color("#342319"), 9.0)
+	draw_line(pole_bottom, pole_top, Color("#704522"), 6.0)
+	draw_line(pole_bottom + Vector2(-1.0, 0.0), pole_top + Vector2(-1.0, 0.0), Color("#b7894d"), 1.8)
+
+	var banner := PackedVector2Array([
+		Vector2(-9.0, -137.0),
+		Vector2(13.0, -145.0 + wave * 0.35),
+		Vector2(43.0, -140.0 + wave),
+		Vector2(53.0, -129.0 + lower_wave),
+		Vector2(49.0, -98.0 + lower_wave * 0.6),
+		Vector2(22.0, -91.0 + wave * 0.45),
+		Vector2(-6.0, -96.0)
+	])
+	draw_colored_polygon(banner, Color("#d20f1b"))
+	for point_index in range(banner.size()):
+		draw_line(banner[point_index], banner[(point_index + 1) % banner.size()], Color("#71101a"), 2.6)
+	draw_line(Vector2(-5.0, -132.0), Vector2(16.0, -139.0 + wave * 0.35), Color("#ff6070"), 3.0)
+	draw_line(Vector2(16.0, -139.0 + wave * 0.35), Vector2(43.0, -134.0 + wave), Color("#ff6070"), 2.0)
+
+	# A compact cream brain emblem: connected lobes with a dark red fold line.
+	var brain_center := Vector2(23.0, -116.0 + wave * 0.5)
+	var brain_color := Color("#f4d5a3")
+	var brain_outline := Color("#a85a4b")
+	_draw_zombie_ellipse(brain_center + Vector2(-12.0, 1.0), 10.0, 11.0, brain_color, brain_outline, 1.8)
+	_draw_zombie_ellipse(brain_center + Vector2(0.0, -4.0), 12.0, 13.0, brain_color, brain_outline, 1.8)
+	_draw_zombie_ellipse(brain_center + Vector2(12.0, 1.0), 10.0, 11.0, brain_color, brain_outline, 1.8)
+	_draw_zombie_ellipse(brain_center + Vector2(0.0, 8.0), 17.0, 8.0, brain_color, brain_outline, 1.8)
+	draw_line(brain_center + Vector2(-1.0, -13.0), brain_center + Vector2(-4.0, -3.0), Color("#9a554a"), 1.6)
+	draw_line(brain_center + Vector2(-4.0, -3.0), brain_center + Vector2(2.0, 2.0), Color("#9a554a"), 1.6)
+	draw_line(brain_center + Vector2(2.0, 2.0), brain_center + Vector2(-1.0, 9.0), Color("#9a554a"), 1.6)
+	draw_line(brain_center + Vector2(5.0, -9.0), brain_center + Vector2(9.0, -1.0), Color("#9a554a"), 1.4)
+
+
 func _draw_headgear() -> void:
+	var armor_ratio := clampf(_armor_health / maxf(_armor_max_health, 0.01), 0.0, 1.0)
+	var moderately_damaged := armor_ratio <= 0.66
+	var heavily_damaged := armor_ratio <= 0.33
 	if zombie_type == 1:
 		# A bright traffic cone sits on the crown and remains until its armor
 		# durability is exhausted.
-		var cone := PackedVector2Array([
-			Vector2(-25.0, -65.0), Vector2(-3.0, -125.0),
-			Vector2(21.0, -65.0), Vector2(18.0, -60.0),
-			Vector2(-23.0, -60.0)
-		])
+		var cone: PackedVector2Array
+		if heavily_damaged:
+			# The upper third has broken away, leaving an uneven, jagged rim.
+			cone = PackedVector2Array([
+				Vector2(-25.0, -65.0), Vector2(-13.0, -88.0),
+				Vector2(-7.0, -82.0), Vector2(-2.0, -99.0),
+				Vector2(5.0, -91.0), Vector2(11.0, -99.0),
+				Vector2(21.0, -65.0), Vector2(18.0, -60.0),
+				Vector2(-23.0, -60.0)
+			])
+		elif moderately_damaged:
+			# A crushed-in side and a small bite missing from the cone tip.
+			cone = PackedVector2Array([
+				Vector2(-25.0, -65.0), Vector2(-9.0, -111.0),
+				Vector2(-2.0, -117.0), Vector2(2.0, -110.0),
+				Vector2(8.0, -113.0), Vector2(21.0, -65.0),
+				Vector2(18.0, -60.0), Vector2(-23.0, -60.0)
+			])
+		else:
+			cone = PackedVector2Array([
+				Vector2(-25.0, -65.0), Vector2(-3.0, -125.0),
+				Vector2(21.0, -65.0), Vector2(18.0, -60.0),
+				Vector2(-23.0, -60.0)
+			])
 		draw_colored_polygon(cone, Color("#ed8534"))
 		for point_index in range(cone.size()):
 			draw_line(cone[point_index], cone[(point_index + 1) % cone.size()], Color("#754526"), 2.0)
 		draw_line(Vector2(-21.0, -72.0), Vector2(17.0, -72.0), Color("#fff0d0"), 4.0)
-		draw_line(Vector2(-10.0, -101.0), Vector2(5.0, -105.0), Color("#f8b45a"), 2.0)
+		if moderately_damaged:
+			draw_line(Vector2(-9.0, -94.0), Vector2(-1.0, -86.0), Color("#8b3d28"), 2.2)
+		if heavily_damaged:
+			draw_line(Vector2(-1.0, -86.0), Vector2(7.0, -91.0), Color("#8b3d28"), 2.2)
+		else:
+			draw_line(Vector2(-10.0, -101.0), Vector2(5.0, -105.0), Color("#f8b45a"), 2.0)
 	elif zombie_type == 2:
 		# The bucket is a broad metal shell with a thick rolled rim.
-		var bucket := PackedVector2Array([
-			Vector2(-17.0, -116.0), Vector2(13.0, -116.0),
-			Vector2(27.0, -64.0), Vector2(21.0, -58.0),
-			Vector2(-27.0, -58.0), Vector2(-31.0, -64.0)
-		])
+		var bucket: PackedVector2Array
+		if heavily_damaged:
+			# Deep dents in the rim and a torn-out section on the right wall.
+			bucket = PackedVector2Array([
+				Vector2(-17.0, -116.0), Vector2(-9.0, -115.0),
+				Vector2(-5.0, -109.0), Vector2(3.0, -113.0),
+				Vector2(10.0, -116.0), Vector2(13.0, -116.0),
+				Vector2(20.0, -85.0), Vector2(14.0, -82.0),
+				Vector2(27.0, -64.0), Vector2(21.0, -58.0),
+				Vector2(-27.0, -58.0), Vector2(-31.0, -64.0)
+			])
+		elif moderately_damaged:
+			# The top rim is dented and the left edge is creased.
+			bucket = PackedVector2Array([
+				Vector2(-17.0, -116.0), Vector2(-9.0, -112.0),
+				Vector2(-3.0, -116.0), Vector2(13.0, -116.0),
+				Vector2(27.0, -64.0), Vector2(21.0, -58.0),
+				Vector2(-27.0, -58.0), Vector2(-31.0, -64.0)
+			])
+		else:
+			bucket = PackedVector2Array([
+				Vector2(-17.0, -116.0), Vector2(13.0, -116.0),
+				Vector2(27.0, -64.0), Vector2(21.0, -58.0),
+				Vector2(-27.0, -58.0), Vector2(-31.0, -64.0)
+			])
 		draw_colored_polygon(bucket, Color("#9daeb3"))
 		for point_index in range(bucket.size()):
 			draw_line(bucket[point_index], bucket[(point_index + 1) % bucket.size()], Color("#3f5156"), 2.4)
 		draw_line(Vector2(-29.0, -66.0), Vector2(25.0, -66.0), Color("#52666b"), 5.0)
-		draw_line(Vector2(-14.0, -108.0), Vector2(8.0, -108.0), Color("#dce6e5"), 2.0)
+		if moderately_damaged:
+			draw_line(Vector2(-12.0, -108.0), Vector2(-3.0, -94.0), Color("#596b70"), 2.6)
+		if heavily_damaged:
+			draw_line(Vector2(-3.0, -94.0), Vector2(9.0, -104.0), Color("#596b70"), 2.6)
+			draw_line(Vector2(17.0, -84.0), Vector2(23.0, -72.0), Color("#dce6e5"), 1.8)
+		else:
+			draw_line(Vector2(-14.0, -108.0), Vector2(8.0, -108.0), Color("#dce6e5"), 2.0)
 		draw_arc(Vector2(-2.0, -116.0), 19.0, PI, TAU, 16, Color("#65777b"), 2.0, true)
 
 
