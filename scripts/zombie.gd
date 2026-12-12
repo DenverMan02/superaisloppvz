@@ -492,7 +492,7 @@ func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> v
 		Rect2(18.0, -126.0, 18.0, 21.0)
 	]
 	for brick_index in range(top_bricks.size()):
-		if heavily_damaged and brick_index == 2:
+		if heavily_damaged and brick_index >= 1:
 			continue
 		if moderately_damaged and brick_index == 2:
 			continue
@@ -503,15 +503,15 @@ func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> v
 	draw_rect(Rect2(-35.0, -103.0, 12.0, 34.0), brick_edge, false, 2.0)
 	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_fill.darkened(0.12), true)
 	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_edge, false, 2.0)
-	# Bottom course protects the jaw and shirt collar.
+	# Bottom course protects the jaw and shirt collar while leaving the eyes clear.
 	if not heavily_damaged:
-		draw_rect(Rect2(-33.0, -67.0, 30.0, 22.0), brick_fill.darkened(0.05), true)
-		draw_rect(Rect2(-33.0, -67.0, 30.0, 22.0), brick_edge, false, 2.0)
-		draw_rect(Rect2(-1.0, -67.0, 37.0, 22.0), brick_fill.darkened(0.10), true)
-		draw_rect(Rect2(-1.0, -67.0, 37.0, 22.0), brick_edge, false, 2.0)
+		draw_rect(Rect2(-33.0, -45.0, 30.0, 15.0), brick_fill.darkened(0.05), true)
+		draw_rect(Rect2(-33.0, -45.0, 30.0, 15.0), brick_edge, false, 2.0)
+		draw_rect(Rect2(-1.0, -45.0, 37.0, 15.0), brick_fill.darkened(0.10), true)
+		draw_rect(Rect2(-1.0, -45.0, 37.0, 15.0), brick_edge, false, 2.0)
 	else:
-		draw_line(Vector2(-29.0, -64.0), Vector2(-12.0, -48.0), brick_edge, 2.5)
-		draw_line(Vector2(2.0, -65.0), Vector2(17.0, -53.0), brick_edge, 2.5)
+		draw_line(Vector2(-29.0, -44.0), Vector2(-12.0, -30.0), brick_edge, 2.5)
+		draw_line(Vector2(2.0, -45.0), Vector2(17.0, -33.0), brick_edge, 2.5)
 	# Mortar seams and chipped damage.
 	draw_line(Vector2(-9.0, -128.0), Vector2(-8.0, -105.0), mortar, 3.0)
 	draw_line(Vector2(16.0, -104.0), Vector2(35.0, -104.0), mortar, 3.0)
