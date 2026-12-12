@@ -199,8 +199,8 @@ func _draw_seed_bank() -> void:
 		draw_circle(rect.position + Vector2(19.0, 21.0), 3.0, Color("#e2f0b2"))
 
 		if font != null:
-			var plant_name := PlantScript.name_for_type(card_index)
-			var cost := PlantScript.sun_cost_for_type(card_index)
+			var plant_name: String = PlantScript.name_for_type(card_index)
+			var cost: int = PlantScript.sun_cost_for_type(card_index)
 			draw_string(
 				font,
 				rect.position + Vector2(43.0, 25.0),
@@ -353,7 +353,7 @@ func _place_plant(cell: Vector2i) -> void:
 			_set_message("That tile is already occupied.")
 			return
 
-	var cost := PlantScript.sun_cost_for_type(_selected_plant)
+	var cost: int = PlantScript.sun_cost_for_type(_selected_plant)
 	if sun_amount < cost:
 		_set_message("Not enough sun for %s." % PlantScript.name_for_type(_selected_plant))
 		return
