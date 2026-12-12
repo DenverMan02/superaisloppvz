@@ -16,7 +16,7 @@ To fuse, drag one plant and drop it directly onto an identical plant. Both plant
 
 - Two seed packets: Peashooter (100 sun) and Sunflower (50 sun).
 - Click-to-place on the configurable lawn.
-- Repeater (one head with two firing tubes) and Gatling Pea (one head with four firing tubes and a helmet) attack patterns, plus multi-head flower production, unlocked through fusion.
+- Repeater (one head with a single nozzle and a two-pea burst) and Gatling Pea (an armored one-head design with a four-port muzzle and a four-pea burst) attack patterns, plus multi-head flower production, unlocked through fusion.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
 - Clickable sun pickups and plant-based sun production.
 - Procedural placeholder drawings; no imported sprites or art packs.
