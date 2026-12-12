@@ -93,6 +93,15 @@ func take_damage(amount: float) -> void:
 		queue_redraw()
 
 
+func apply_knockback(distance: float) -> void:
+	# Push the zombie away from the house, interrupting its current bite.
+	position.x += maxf(distance, 0.0)
+	_target_plant = null
+	_bite_clock = 0.55
+	_bite_amount = 0.0
+	queue_redraw()
+
+
 func _draw() -> void:
 	# A smaller, friendlier-cartoon zombie that shares the plants' rounded
 	# silhouettes, clean outlines, and mostly flat colors.
