@@ -7,8 +7,14 @@ signal solar_sun_requested(origin: Vector2, amount: int)
 @export var speed: float = 560.0
 @export var damage: float = 20.0
 @export var is_solar_pea: bool = false
+@export var max_travel_distance: float = -1.0
 
 var _age: float = 0.0
+var _start_x: float = 0.0
+
+
+func _ready() -> void:
+	_start_x = global_position.x
 
 
 func _process(delta: float) -> void:
@@ -33,6 +39,10 @@ func _process(delta: float) -> void:
 				solar_sun_requested.emit(global_position, 25)
 			queue_free()
 			return
+
+	if max_travel_distance > 0.0 and global_position.x - _start_x >= max_travel_distance:
+		queue_free()
+		return
 
 	if global_position.x > get_viewport_rect().size.x + 80.0:
 		queue_free()
