@@ -5,7 +5,7 @@ extends Node2D
 signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool)
 signal sun_produced(origin: Vector2, amount: int)
 
-@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea")
+@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut")
 var plant_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export_range(0, 29, 1) var column_index: int = 0
@@ -38,9 +38,13 @@ var _queued_solar_shots: Array[bool] = []
 var _sun_animation_phase: int = 0
 var _sun_animation_clock: float = 0.0
 var _sun_reach: float = 0.0
+var _max_health: float = 300.0
+var _damage_since_sun: float = 0.0
 
 
 func _ready() -> void:
+	_max_health = max_health_for_type(plant_type)
+	health = _max_health
 	_production_clock = _production_interval() * 0.55
 	_animation_phase = float((lane_index * 7 + column_index * 11) % 13) * 0.37
 	queue_redraw()
@@ -54,7 +58,7 @@ func _process(delta: float) -> void:
 	if is_shooter():
 		_process_shoot_animation(delta)
 		_process_shooter(delta)
-	else:
+	elif plant_type != 10:
 		_process_sun_production(delta)
 
 	queue_redraw()
@@ -76,6 +80,18 @@ static func name_for_type(value: int) -> String:
 			return "Sun Tower"
 		6:
 			return "Solar Pea"
+		7:
+			return "Wall-nut"
+		8:
+			return "Tall-nut"
+		9:
+			return "Jugger-nut"
+		10:
+			return "Sunflower Seeds"
+		11:
+			return "Pea-nut"
+		12:
+			return "Three-nut"
 	return "Unknown"
 
 
@@ -96,6 +112,8 @@ static func sun_cost_for_type(value: int) -> int:
 			return 250
 		6:
 			return 200
+		7:
+			return 50
 	return 9999
 
 
@@ -105,19 +123,35 @@ func get_sun_cost() -> int:
 
 static func tier_for_type(value: int) -> int:
 	match value:
-		0, 3:
+		0, 3, 7:
 			return 1
-		1, 4, 6:
+		1, 4, 6, 8, 10, 11:
 			return 2
-		2, 5:
+		2, 5, 9, 12:
 			return 3
 	return 0
 
 
+static func max_health_for_type(value: int) -> float:
+	# Defensive values are prototype tuning placeholders, not final balance.
+	match value:
+		7:
+			return 1200.0
+		8:
+			return 1900.0
+		9:
+			return 2800.0
+		10:
+			return 1400.0
+		11:
+			return 1550.0
+		12:
+			return 2300.0
+	return 300.0
+
+
 static func fusion_result_for_type(value: int) -> int:
-	# Only the agreed self-fusion lines are active:
-	# Peashooter -> Repeater -> Gatling Pea
-	# Sunflower -> Twin Sunflower -> Sun Tower
+	# Repeated self-fusions advance each pure plant through its tier line.
 	match value:
 		0:
 			return 1
@@ -127,20 +161,33 @@ static func fusion_result_for_type(value: int) -> int:
 			return 4
 		4:
 			return 5
+		7:
+			return 8
+		8:
+			return 9
 	return -1
 
 
 static func fusion_result_for_pair(first_type: int, second_type: int) -> int:
-	# This is the first approved cross-species recipe. The two base plants
-	# combine into a Solar Pea; all other cross-species pairs remain invalid.
+	# Cross-species recipes are authored individually; unlisted pairs stay invalid.
 	if (first_type == 0 and second_type == 3) or (first_type == 3 and second_type == 0):
-		return 6
+		return 6 # Solar Pea
+	if (first_type == 3 and second_type == 7) or (first_type == 7 and second_type == 3):
+		return 10 # Sunflower Seeds
+	if (first_type == 0 and second_type == 7) or (first_type == 7 and second_type == 0):
+		return 11 # Pea-nut
+	if (first_type == 8 and second_type == 11) or (first_type == 11 and second_type == 8):
+		return 12 # Three-nut
 	if first_type != second_type:
 		return -1
 	return fusion_result_for_type(first_type)
 
 func set_plant_type(value: int) -> void:
+	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
 	plant_type = value
+	_max_health = max_health_for_type(plant_type)
+	health = _max_health * health_ratio
+	_damage_since_sun = 0.0
 	_shots_remaining = 0
 	_total_shots_fired = 0
 	_fire_clock = 0.0
@@ -156,7 +203,14 @@ func set_plant_type(value: int) -> void:
 
 
 func is_shooter() -> bool:
-	return plant_type == 0 or plant_type == 1 or plant_type == 2 or plant_type == 6
+	return plant_type == 0 or plant_type == 1 or plant_type == 2 or plant_type == 6 or plant_type == 11 or plant_type == 12
+
+
+func get_attack_range_pixels() -> float:
+	# Pea-nut and Three-nut inherit the short-range firing restriction.
+	if plant_type == 11 or plant_type == 12:
+		return cell_size.x * 4.0
+	return -1.0
 
 
 func set_target_available(value: bool) -> void:
@@ -168,9 +222,22 @@ func set_target_available(value: bool) -> void:
 
 
 func take_damage(amount: float) -> void:
-	health -= amount
+	var applied_damage := minf(maxf(amount, 0.0), maxf(health, 0.0))
+	health = maxf(health - amount, 0.0)
+
+	if plant_type == 10 and applied_damage > 0.0:
+		# Every quarter of its maximum health lost produces one 25-sun pickup.
+		var damage_threshold := _max_health * 0.25
+		_damage_since_sun += applied_damage
+		while damage_threshold > 0.0 and _damage_since_sun >= damage_threshold:
+			_damage_since_sun -= damage_threshold
+			var scale_factor := minf(cell_size.x / 168.0, cell_size.y / 150.0)
+			sun_produced.emit(to_global(Vector2(0.0, -57.0 * scale_factor)), 25)
+
 	if health <= 0.0:
 		queue_free()
+	else:
+		queue_redraw()
 
 
 func _process_shooter(delta: float) -> void:
@@ -237,13 +304,25 @@ func _emit_queued_shot() -> void:
 
 	var solar_shot: bool = _queued_solar_shots.pop_front()
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-	var stem_root := Vector2(0.0, 29.0 * s)
-	var head_center := _pea_head_center(s)
-	var stem_angle := _pea_stem_angle()
-	var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
-	var muzzle_offset := Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
-	var muzzle_world := head_world_center + muzzle_offset
-	projectile_requested.emit(to_global(muzzle_world), lane_index, 20.0, 560.0, solar_shot)
+	var muzzle_world: Vector2
+	if plant_type == 11 or plant_type == 12:
+		# Nut shooters have no stem; their muzzle is attached directly to the shell.
+		muzzle_world = Vector2(37.0 * s, -8.0 * s)
+	else:
+		var stem_root := Vector2(0.0, 29.0 * s)
+		var head_center := _pea_head_center(s)
+		var stem_angle := _pea_stem_angle()
+		var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
+		var muzzle_offset := Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
+		muzzle_world = head_world_center + muzzle_offset
+	projectile_requested.emit(
+		to_global(muzzle_world),
+		lane_index,
+		_projectile_damage(),
+		560.0,
+		solar_shot,
+		_projectile_range_pixels()
+	)
 
 
 func _process_sun_production(delta: float) -> void:
@@ -332,7 +411,19 @@ func _shot_count() -> int:
 			return 2
 		2:
 			return 4
+		12:
+			return 3
 	return 1
+
+
+func _projectile_damage() -> float:
+	if plant_type == 11 or plant_type == 12:
+		return 30.0
+	return 20.0
+
+
+func _projectile_range_pixels() -> float:
+	return get_attack_range_pixels()
 
 
 func _burst_gap() -> float:
@@ -342,7 +433,7 @@ func _burst_gap() -> float:
 
 
 func _fire_interval() -> float:
-	if plant_type == 2:
+	if plant_type == 2 or plant_type == 12:
 		return 1.55
 	return 1.35
 
@@ -393,8 +484,18 @@ func _draw() -> void:
 			_draw_sun_tower(s)
 		6:
 			_draw_solar_pea(s)
-
-
+		7:
+			_draw_wallnut(s)
+		8:
+			_draw_tallnut(s)
+		9:
+			_draw_juggernut(s)
+		10:
+			_draw_sunflower_seeds(s)
+		11:
+			_draw_pea_nut(s)
+		12:
+			_draw_three_nut(s)
 
 
 
@@ -788,3 +889,144 @@ func _draw_sun_tower(s: float) -> void:
 	for head_index in range(heads.size()):
 		var spec: Dictionary = heads[head_index]
 		_draw_flower_bone(spec["root"], spec["center"], spec["radius"], s, head_index)
+
+
+
+func _draw_wallnut(s: float) -> void:
+	_draw_nut_shell(s, 1.0, 1.0, Color("#b77b43"))
+
+
+func _draw_tallnut(s: float) -> void:
+	_draw_nut_shell(s, 0.88, 1.22, Color("#b9844b"))
+	# A thick crown ridge makes Tall-nut read as a larger defensive upgrade.
+	draw_arc(Vector2(0.0, -49.0 * s), 27.0 * s, PI * 1.08, PI * 1.92, 24, Color("#e1b875"), 3.0 * s)
+
+
+func _draw_juggernut(s: float) -> void:
+	_draw_nut_shell(s, 1.08, 1.28, Color("#9d673c"))
+	# Broad armor bands and rivets distinguish the final pure-fusion form.
+	_draw_outlined_polygon(
+		PackedVector2Array([
+			Vector2(-31.0, -22.0) * s,
+			Vector2(-25.0, -34.0) * s,
+			Vector2(27.0, -34.0) * s,
+			Vector2(34.0, -20.0) * s,
+			Vector2(30.0, -9.0) * s,
+			Vector2(-30.0, -9.0) * s
+		]),
+		Color("#6d533e"),
+		Color("#45382e"),
+		2.0 * s
+	)
+	for rivet_x in [-23.0, 23.0]:
+		_draw_ellipse(Vector2(rivet_x * s, -22.0 * s), 3.2 * s, 3.2 * s, Color("#d5b17c"), Color("#4b392a"), 1.0 * s)
+
+
+func _draw_sunflower_seeds(s: float) -> void:
+	_draw_nut_shell(s, 0.96, 0.94, Color("#b77b43"))
+	# A compact flower sits directly on the shell; there is deliberately no stalk.
+	_draw_sunflower_head(Vector2(0.0, -43.0 * s), 14.5 * s, s)
+
+
+func _draw_pea_nut(s: float) -> void:
+	_draw_nut_shell(s, 1.0, 1.0, Color("#ad7845"))
+	_draw_nut_muzzle(Vector2(29.0 * s, -6.0 * s), 17.0 * s, s)
+
+
+func _draw_three_nut(s: float) -> void:
+	_draw_nut_shell(s, 1.02, 1.20, Color("#a16a3d"))
+	# Three compact pea ports visually echo its three-shot burst.
+	_draw_nut_muzzle(Vector2(25.0 * s, -28.0 * s), 10.0 * s, s)
+	_draw_nut_muzzle(Vector2(31.0 * s, -7.0 * s), 10.0 * s, s)
+	_draw_nut_muzzle(Vector2(25.0 * s, 14.0 * s), 10.0 * s, s)
+
+
+func _draw_nut_shell(s: float, width_factor: float, height_factor: float, shell_color: Color) -> void:
+	# Nut plants are rooted directly on the lawn: no stem or basal rosette.
+	var center := Vector2(0.0, 5.0 * s)
+	var radius_x := 39.0 * s * width_factor
+	var radius_y := 51.0 * s * height_factor
+	var outline := Color("#60402b")
+	var shell := PackedVector2Array([
+		center + Vector2(-radius_x * 0.57, -radius_y * 0.93),
+		center + Vector2(-radius_x * 0.12, -radius_y),
+		center + Vector2(radius_x * 0.53, -radius_y * 0.88),
+		center + Vector2(radius_x * 0.91, -radius_y * 0.54),
+		center + Vector2(radius_x, radius_y * 0.05),
+		center + Vector2(radius_x * 0.79, radius_y * 0.66),
+		center + Vector2(radius_x * 0.35, radius_y * 0.96),
+		center + Vector2(-radius_x * 0.42, radius_y * 0.94),
+		center + Vector2(-radius_x * 0.86, radius_y * 0.60),
+		center + Vector2(-radius_x, -radius_y * 0.05),
+		center + Vector2(-radius_x * 0.83, -radius_y * 0.61)
+	])
+	_draw_outlined_polygon(shell, shell_color, outline, 3.0 * s)
+	_draw_ellipse(
+		center + Vector2(-radius_x * 0.25, -radius_y * 0.48),
+		radius_x * 0.38,
+		radius_y * 0.19,
+		Color("#d6a365"),
+		Color("#d6a365"),
+		0.0,
+		-0.42
+	)
+	# A subtle central seam gives the shell a walnut-like surface.
+	draw_line(
+		center + Vector2(-radius_x * 0.08, -radius_y * 0.82),
+		center + Vector2(radius_x * 0.05, radius_y * 0.77),
+		Color("#805431"),
+		1.8 * s
+	)
+
+	var eye_y := center.y - radius_y * 0.18
+	for eye_index in range(2):
+		var eye_x := center.x + (-radius_x * 0.25 if eye_index == 0 else radius_x * 0.18)
+		var eye_center := Vector2(eye_x, eye_y + (1.5 * s if eye_index == 1 else 0.0))
+		var eye_height := 6.2 * s
+		_draw_ellipse(eye_center, 4.4 * s, eye_height, Color("#211a14"), Color("#211a14"), 0.0)
+		_draw_ellipse(eye_center + Vector2(-1.0 * s, -1.6 * s), 1.5 * s, 1.8 * s, Color.WHITE, Color.WHITE, 0.0)
+	draw_arc(
+		center + Vector2(0.0, radius_y * 0.12),
+		8.5 * s,
+		0.15,
+		PI - 0.15,
+		18,
+		Color("#543323"),
+		2.0 * s
+	)
+
+	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
+	if health_ratio <= 0.50:
+		# The first damaged form has a visibly chipped-away upper-right chunk.
+		var first_chip := PackedVector2Array([
+			center + Vector2(radius_x * 0.54, -radius_y * 0.92),
+			center + Vector2(radius_x * 0.97, -radius_y * 0.69),
+			center + Vector2(radius_x * 0.82, -radius_y * 0.48),
+			center + Vector2(radius_x * 0.63, -radius_y * 0.58),
+			center + Vector2(radius_x * 0.46, -radius_y * 0.73)
+		])
+		_draw_outlined_polygon(first_chip, Color("#523522"), Color("#e0b477"), 1.8 * s)
+		draw_line(
+			center + Vector2(radius_x * 0.57, -radius_y * 0.73),
+			center + Vector2(radius_x * 0.78, -radius_y * 0.60),
+			Color("#2f2119"),
+			2.0 * s
+		)
+	if health_ratio <= 0.25:
+		# At critical health, a second chunk is missing from the lower-left edge.
+		var second_chip := PackedVector2Array([
+			center + Vector2(-radius_x * 0.98, radius_y * 0.22),
+			center + Vector2(-radius_x * 0.76, radius_y * 0.18),
+			center + Vector2(-radius_x * 0.71, radius_y * 0.42),
+			center + Vector2(-radius_x * 0.49, radius_y * 0.57),
+			center + Vector2(-radius_x * 0.80, radius_y * 0.77),
+			center + Vector2(-radius_x * 1.01, radius_y * 0.54)
+		])
+		_draw_outlined_polygon(second_chip, Color("#493020"), Color("#d9a96f"), 1.8 * s)
+
+
+func _draw_nut_muzzle(center: Vector2, radius: float, s: float) -> void:
+	_draw_ellipse(center, radius * 1.12, radius * 0.92, Color("#245d2d"), Color("#193f24"), 2.0 * s)
+	_draw_ellipse(center + Vector2(-1.0 * s, -1.0 * s), radius * 0.87, radius * 0.72, Color("#79c84b"), Color("#397f32"), 1.3 * s)
+	_draw_ellipse(center + Vector2(2.0 * s, 1.0 * s), radius * 0.57, radius * 0.53, Color("#17331d"), Color("#24532a"), 1.2 * s)
+	_draw_ellipse(center + Vector2(-radius * 0.24, -radius * 0.32), radius * 0.19, radius * 0.10, Color("#c7f28b"), Color("#c7f28b"), 0.0, -0.35)
