@@ -1,0 +1,140 @@
+@tool
+extends Node2D
+## HUD pass drawn above the foreground tree. Input is still handled by Battlefield.
+
+const PlantScript = preload("res://scripts/plant.gd")
+const SEED_PLANT_TYPES = [0, 3]
+const CARD_WIDTH: float = 190.0
+const CARD_HEIGHT: float = 74.0
+const CARD_SPACING: float = 12.0
+const CARD_START_X: float = 18.0
+const CARD_START_Y: float = 16.0
+
+var battlefield: Node2D
+
+
+func configure(owner: Node2D) -> void:
+	battlefield = owner
+	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not is_instance_valid(battlefield):
+		return
+
+	var viewport_size := get_viewport_rect().size
+	_draw_seed_bank()
+
+	var font := ThemeDB.fallback_font
+	if font != null:
+		draw_string(
+			font,
+			Vector2(CARD_START_X, 112.0),
+			"1 Peashooter   2 Sunflower   |   Drag matching plants together to fuse   |   Click suns to collect",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			16,
+			Color("#f3f3df")
+		)
+		draw_string(
+			font,
+			Vector2(viewport_size.x - 205.0, 45.0),
+			"SUN: %d" % int(battlefield.get("sun_amount")),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			27,
+			Color("#ffdc55")
+		)
+		draw_string(
+			font,
+			Vector2(viewport_size.x - 205.0, 80.0),
+			"ZOMBIES: %d" % int(battlefield.get("_zombie_count")),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			17,
+			Color("#f3f3df")
+		)
+		if float(battlefield.get("_message_clock")) > 0.0:
+			draw_string(
+				font,
+				Vector2(CARD_START_X, viewport_size.y - 18.0),
+				str(battlefield.get("_message")),
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				17,
+				Color("#fff1c6")
+			)
+
+	if bool(battlefield.get("_game_over")):
+		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.0, 0.0, 0.0, 0.62), true)
+		if font != null:
+			draw_string(
+				font,
+				viewport_size * 0.5 + Vector2(-190.0, -8.0),
+				"A zombie reached the house!",
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				32,
+				Color("#fff0d0")
+			)
+			draw_string(
+				font,
+				viewport_size * 0.5 + Vector2(-115.0, 34.0),
+				"Press R to restart",
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				19,
+				Color("#fff0d0")
+			)
+
+
+func _draw_seed_bank() -> void:
+	var font := ThemeDB.fallback_font
+	var selected_plant := int(battlefield.get("_selected_plant"))
+	for card_index in range(SEED_PLANT_TYPES.size()):
+		var plant_type: int = int(SEED_PLANT_TYPES[card_index])
+		var rect := _card_rect(card_index)
+		var is_selected := plant_type == selected_plant
+		var fill := Color("#29392d") if not is_selected else Color("#435c35")
+		var outline := Color("#60745b") if not is_selected else Color("#ffe078")
+		draw_rect(rect, fill, true)
+		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
+
+		var icon_color := Color("#6ac44c") if plant_type == 0 else Color("#e99b3e")
+		draw_circle(rect.position + Vector2(27.0, 27.0), 15.0, icon_color)
+		draw_circle(rect.position + Vector2(22.0, 22.0), 4.0, Color("#e2f0b2"))
+
+		if font != null:
+			var plant_name: String = PlantScript.name_for_type(plant_type)
+			var cost: int = PlantScript.sun_cost_for_type(plant_type)
+			draw_string(
+				font,
+				rect.position + Vector2(54.0, 29.0),
+				plant_name,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				CARD_WIDTH - 62.0,
+				17,
+				Color("#f4f1df")
+			)
+			draw_string(
+				font,
+				rect.position + Vector2(54.0, 55.0),
+				"%d sun  [%d]" % [cost, card_index + 1],
+				HORIZONTAL_ALIGNMENT_LEFT,
+				CARD_WIDTH - 62.0,
+				15,
+				Color("#ffdc55")
+			)
+
+
+func _card_rect(index: int) -> Rect2:
+	return Rect2(
+		CARD_START_X + float(index) * (CARD_WIDTH + CARD_SPACING),
+		CARD_START_Y,
+		CARD_WIDTH,
+		CARD_HEIGHT
+	)
