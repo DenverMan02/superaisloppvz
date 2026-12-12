@@ -83,7 +83,7 @@ func _draw() -> void:
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
-			"1 Peashooter   2 Sunflower   3 Wall-nut   |   Click again to deselect   |   Click plants to fuse or drag to fuse   |   Shovel removes   |   F2 debug",
+			"1/2/3 select or deselect   |   Click plants to fuse   |   Shovel removes one plant   |   Pause button freezes play   |   F2 debug",
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			16,
@@ -221,6 +221,8 @@ func _draw_seed_bank() -> void:
 		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
 
 		var icon_color: Color = battlefield.call("_plant_icon_color", plant_type)
+		if not can_afford:
+			icon_color = icon_color.darkened(0.58)
 		draw_circle(rect.position + Vector2(27.0, 27.0), 15.0, icon_color)
 		draw_circle(rect.position + Vector2(22.0, 22.0), 4.0, Color("#e2f0b2"))
 
