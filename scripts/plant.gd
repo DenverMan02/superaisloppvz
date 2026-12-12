@@ -1175,9 +1175,9 @@ func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color
 		Vector2(0.82, -0.59)
 	])
 	var lower_notch := PackedVector2Array([
-		Vector2(-0.50, 0.94), Vector2(-0.48, 0.82),
-		Vector2(-0.64, 0.85), Vector2(-0.72, 0.72),
-		Vector2(-0.88, 0.79)
+		Vector2(-0.54, 0.92), Vector2(-0.50, 0.80),
+		Vector2(-0.65, 0.82), Vector2(-0.66, 0.69),
+		Vector2(-0.74, 0.75)
 	])
 	var shell_points := _nut_outline_with_damage(
 		unit_points, radius_x, radius_y, 3, 9, upper_notch, lower_notch
