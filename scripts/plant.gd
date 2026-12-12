@@ -1435,6 +1435,7 @@ func _draw_nut_muzzle(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_mine_rocks(s: float, dark: Color = Color("#6d3928")) -> void:
+	# Separate stones shift slightly at different phases so the buried base feels alive.
 	var centers: Array[Vector2] = [
 		Vector2(-48.0, 27.0), Vector2(-32.0, 39.0),
 		Vector2(-10.0, 43.0), Vector2(16.0, 41.0),
@@ -1446,17 +1447,57 @@ func _draw_mine_rocks(s: float, dark: Color = Color("#6d3928")) -> void:
 		Vector2(21.0, 15.0), Vector2(16.0, 12.0)
 	]
 	for rock_index in range(centers.size()):
+		var phase := _animation_time * 1.65 + _animation_phase + float(rock_index) * 0.87
+		var rock_offset := Vector2(0.0, sin(phase) * 1.1 * s)
 		var rock_color := dark.lightened(0.08 if rock_index % 2 == 0 else 0.0)
-		_draw_ellipse(centers[rock_index] * s, radii[rock_index].x * s, radii[rock_index].y * s, rock_color, Color("#48251f"), 2.8 * s)
+		_draw_ellipse(
+			centers[rock_index] * s + rock_offset,
+			radii[rock_index].x * s,
+			radii[rock_index].y * s,
+			rock_color,
+			Color("#48251f"),
+			2.8 * s
+		)
 
 
-func _draw_mine_button(base: Vector2, stem_height: float, radius: float, s: float) -> void:
-	var top := base - Vector2(0.0, stem_height)
+func _draw_mine_button(
+	base: Vector2,
+	stem_height: float,
+	radius: float,
+	s: float,
+	direction: Vector2 = Vector2.UP,
+	phase_offset: float = 0.0
+) -> void:
+	# The red pressure cap sways gently. The stem direction also supports the
+	# horizontal side plungers used by Devastater and Mashed Destruction.
+	var heading := direction.normalized()
+	var sideways := heading.rotated(PI * 0.5)
+	var phase := _animation_time * 2.3 + _animation_phase + phase_offset
+	var bob := sin(phase) * 1.2 * s
+	var sway := sin(phase * 0.72) * 1.0 * s
+	var top := base + heading * (stem_height + bob) + sideways * sway
+	var cap_rotation := heading.angle() + PI * 0.5
 	draw_line(base, top, Color("#382c2a"), 10.0 * s)
-	draw_line(base + Vector2(-1.5 * s, 0.0), top + Vector2(-1.5 * s, 0.0), Color("#77736e"), 5.0 * s)
-	_draw_ellipse(top, radius * 1.12, radius * 0.80, Color("#7d1013"), Color("#4a1112"), 2.5 * s)
-	_draw_ellipse(top + Vector2(-1.0 * s, -2.0 * s), radius * 0.88, radius * 0.60, Color("#f32125"), Color("#a80c13"), 1.8 * s)
-	_draw_ellipse(top + Vector2(-radius * 0.28, -radius * 0.25), radius * 0.24, radius * 0.16, Color("#fff1dc"), Color("#fff1dc"), 0.0)
+	draw_line(base + sideways * 1.5 * s, top + sideways * 1.5 * s, Color("#77736e"), 5.0 * s)
+	_draw_ellipse(top, radius * 1.12, radius * 0.80, Color("#7d1013"), Color("#4a1112"), 2.5 * s, cap_rotation)
+	_draw_ellipse(
+		top + (sideways * -1.0 + heading * -1.5) * s,
+		radius * 0.88,
+		radius * 0.60,
+		Color("#f32125"),
+		Color("#a80c13"),
+		1.8 * s,
+		cap_rotation
+	)
+	_draw_ellipse(
+		top + sideways * (-radius * 0.28) + heading * (-radius * 0.25),
+		radius * 0.24,
+		radius * 0.16,
+		Color("#fff1dc"),
+		Color("#fff1dc"),
+		0.0,
+		cap_rotation
+	)
 
 
 func _draw_mine_head(
@@ -1465,34 +1506,56 @@ func _draw_mine_head(
 	s: float,
 	body_color: Color,
 	stem_height: float,
-	expression: int = 0
+	expression: int = 0,
+	phase_offset: float = 0.0,
+	show_button: bool = true
 ) -> void:
-	var outline := Color("#70432c")
-	_draw_ellipse(center + Vector2(0.0, 3.0 * s), radius * 1.08, radius * 0.94, Color("#9a5b32"), Color("#5d3022"), 3.4 * s)
-	_draw_ellipse(center, radius, radius * 0.88, body_color, outline, 3.0 * s)
-	_draw_ellipse(center + Vector2(-radius * 0.38, -radius * 0.43), radius * 0.22, radius * 0.095, body_color.lightened(0.22), body_color.lightened(0.22), 0.0, -0.35)
-	_draw_ellipse(center + Vector2(radius * 0.38, -radius * 0.24), radius * 0.11, radius * 0.07, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
-	_draw_ellipse(center + Vector2(-radius * 0.55, radius * 0.16), radius * 0.10, radius * 0.075, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+	# All potato heads share a soft breathing/bobbing animation and use the
+	# plant blink timer. Each head has a slightly different phase when fused.
+	var phase := _animation_time * 1.55 + _animation_phase + phase_offset
+	var breath := sin(phase * 0.82) * 0.018
+	var bob := sin(phase * 1.25) * 1.6 * s
+	var tilt := sin(phase * 0.62) * 0.018
+	draw_set_transform(center + Vector2(0.0, bob), tilt, Vector2(1.0 + breath, 1.0 - breath))
 
+	var outline := Color("#70432c")
+	_draw_ellipse(Vector2(0.0, 3.0 * s), radius * 1.08, radius * 0.94, Color("#9a5b32"), Color("#5d3022"), 3.4 * s)
+	_draw_ellipse(Vector2.ZERO, radius, radius * 0.88, body_color, outline, 3.0 * s)
+	_draw_ellipse(Vector2(-radius * 0.38, -radius * 0.43), radius * 0.22, radius * 0.095, body_color.lightened(0.22), body_color.lightened(0.22), 0.0, -0.35)
+	_draw_ellipse(Vector2(radius * 0.38, -radius * 0.24), radius * 0.11, radius * 0.07, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+	_draw_ellipse(Vector2(-radius * 0.55, radius * 0.16), radius * 0.10, radius * 0.075, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+
+	var blink_open := 1.0 - _blink_amount * 0.96
 	var eye_y := -radius * 0.12
 	for eye_index in range(2):
 		var eye_x := (-0.28 if eye_index == 0 else 0.28) * radius
-		var eye_center := center + Vector2(eye_x, eye_y + (3.0 * s if eye_index == 1 else 0.0))
+		var eye_center := Vector2(eye_x, eye_y + (3.0 * s if eye_index == 1 else 0.0))
 		_draw_ellipse(eye_center + Vector2(0.0, 1.5 * s), radius * 0.19, radius * 0.25, Color("#663a2b"), Color("#663a2b"), 1.0 * s)
-		_draw_ellipse(eye_center, radius * 0.15, radius * 0.21, Color("#fff7dc"), Color("#784b34"), 1.6 * s)
-		_draw_ellipse(eye_center + Vector2(2.0 * s, 2.0 * s), radius * 0.065, radius * 0.105, Color("#241914"), Color("#241914"), 0.0)
-		_draw_ellipse(eye_center + Vector2(0.0, -radius * 0.08), radius * 0.038, radius * 0.045, Color.WHITE, Color.WHITE, 0.0)
+		_draw_ellipse(eye_center, radius * 0.15, maxf(radius * 0.21 * blink_open, 1.1 * s), Color("#fff7dc"), Color("#784b34"), 1.6 * s)
+		_draw_ellipse(
+			eye_center + Vector2(2.0 * s, 2.0 * s),
+			radius * 0.065,
+			maxf(radius * 0.105 * blink_open, 0.8 * s),
+			Color("#241914"),
+			Color("#241914"),
+			0.0
+		)
+		if blink_open > 0.25:
+			_draw_ellipse(eye_center + Vector2(0.0, -radius * 0.08), radius * 0.038, radius * 0.045, Color.WHITE, Color.WHITE, 0.0)
 
 	if expression > 0:
-		draw_line(center + Vector2(-radius * 0.48, -radius * 0.42), center + Vector2(-radius * 0.05, -radius * 0.31), outline, 3.4 * s)
-		draw_line(center + Vector2(radius * 0.05, -radius * 0.31), center + Vector2(radius * 0.48, -radius * 0.42), outline, 3.4 * s)
-		_draw_ellipse(center + Vector2(0.0, radius * 0.35), radius * 0.18, radius * 0.10, Color("#3d211b"), Color("#3d211b"), 0.0)
+		draw_line(Vector2(-radius * 0.48, -radius * 0.42), Vector2(-radius * 0.05, -radius * 0.31), outline, 3.4 * s)
+		draw_line(Vector2(radius * 0.05, -radius * 0.31), Vector2(radius * 0.48, -radius * 0.42), outline, 3.4 * s)
+		_draw_ellipse(Vector2(0.0, radius * 0.35), radius * 0.18, radius * 0.10, Color("#3d211b"), Color("#3d211b"), 0.0)
 	else:
-		_draw_ellipse(center + Vector2(0.0, radius * 0.34), radius * 0.17, radius * 0.085, Color("#4b2920"), Color("#4b2920"), 0.0)
-		draw_line(center + Vector2(-radius * 0.11, radius * 0.30), center + Vector2(0.0, radius * 0.39), Color("#fff3dc"), 1.8 * s)
-		draw_line(center + Vector2(0.0, radius * 0.39), center + Vector2(radius * 0.11, radius * 0.30), Color("#fff3dc"), 1.8 * s)
+		_draw_ellipse(Vector2(0.0, radius * 0.34), radius * 0.17, radius * 0.085, Color("#4b2920"), Color("#4b2920"), 0.0)
+		draw_line(Vector2(-radius * 0.11, radius * 0.30), Vector2(0.0, radius * 0.39), Color("#fff3dc"), 1.8 * s)
+		draw_line(Vector2(0.0, radius * 0.39), Vector2(radius * 0.11, radius * 0.30), Color("#fff3dc"), 1.8 * s)
 
-	_draw_mine_button(center + Vector2(0.0, -radius * 0.76), stem_height, radius * 0.34, s)
+	if show_button:
+		_draw_mine_button(Vector2(0.0, -radius * 0.76), stem_height, radius * 0.34, s, Vector2.UP, phase_offset)
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_potato_mine(s: float) -> void:
@@ -1502,32 +1565,92 @@ func _draw_potato_mine(s: float) -> void:
 
 
 func _draw_devastater(s: float) -> void:
-	_draw_mine_rocks(s)
-	_draw_mine_head(Vector2(-27.0 * s, 2.0 * s), 43.0 * s, s, Color("#efcf78"), 31.0 * s)
-	_draw_mine_head(Vector2(27.0 * s, 2.0 * s), 43.0 * s, s, Color("#f1d78d"), 34.0 * s)
+	# Devastater is one broad, fused potato body with a crown of mashed potato
+	# lobes and two red plungers mounted horizontally on either side.
+	_draw_mine_rocks(s, Color("#77432f"))
+	_draw_mine_head(Vector2(0.0, 0.0), 49.0 * s, s, Color("#efcf78"), 0.0, 1, 0.0, false)
+
+	var crown_centers: Array[Vector2] = [
+		Vector2(-35.0, -34.0), Vector2(-17.0, -46.0),
+		Vector2(5.0, -47.0), Vector2(27.0, -38.0)
+	]
+	var crown_sizes: Array[Vector2] = [
+		Vector2(24.0, 20.0), Vector2(22.0, 21.0),
+		Vector2(25.0, 21.0), Vector2(22.0, 19.0)
+	]
+	for lobe_index in range(crown_centers.size()):
+		var lobe_phase := _animation_time * 1.35 + float(lobe_index) * 0.8 + _animation_phase
+		var lobe_offset := Vector2(0.0, sin(lobe_phase) * 1.0 * s)
+		var lobe_color := Color("#f3d58f") if lobe_index % 2 == 0 else Color("#e8bd6d")
+		_draw_ellipse(
+			crown_centers[lobe_index] * s + lobe_offset,
+			crown_sizes[lobe_index].x * s,
+			crown_sizes[lobe_index].y * s,
+			lobe_color,
+			Color("#a97842"),
+			2.8 * s,
+			sin(lobe_phase * 0.5) * 0.05
+		)
+	_draw_ellipse(Vector2(-17.0, -37.0) * s, 7.0 * s, 4.0 * s, Color("#c18b4f"), Color("#c18b4f"), 0.0, -0.3)
+
+	_draw_mine_button(Vector2(-37.0, -3.0) * s, 28.0 * s, 16.0 * s, s, Vector2(-1.0, -0.08), 0.4)
+	_draw_mine_button(Vector2(37.0, -3.0) * s, 28.0 * s, 16.0 * s, s, Vector2(1.0, -0.08), 1.4)
 
 
 func _draw_mashed_destruction(s: float) -> void:
-	_draw_mine_rocks(s, Color("#723329"))
-	var flame_colors: Array[Color] = [Color("#b9472f"), Color("#e36a39"), Color("#ef9b43")]
-	for flame_index in range(9):
-		var angle := PI + float(flame_index) * PI / 8.0
-		var direction := Vector2(cos(angle), sin(angle))
-		var base := direction * 47.0 * s + Vector2(0.0, 11.0 * s)
-		var tip := base + direction * 22.0 * s + Vector2(0.0, -5.0 * s)
-		var side := Vector2(-direction.y, direction.x) * 10.0 * s
-		_draw_outlined_polygon(PackedVector2Array([base - side, tip, base + side]), flame_colors[flame_index % flame_colors.size()], Color("#6d2b28"), 2.0 * s)
-	_draw_mine_head(Vector2(0.0, 4.0 * s), 59.0 * s, s, Color("#dc8756"), 47.0 * s, 1)
-	_draw_mine_button(Vector2(-38.0 * s, -26.0 * s), 26.0 * s, 12.0 * s, s)
-	_draw_mine_button(Vector2(39.0 * s, -24.0 * s), 30.0 * s, 12.0 * s, s)
+	# A furious red-orange mine surrounded by a jagged blast silhouette.
+	var aura_points := PackedVector2Array()
+	for point_index in range(24):
+		var angle := -PI * 0.5 + TAU * float(point_index) / 24.0
+		var outer_radius := 77.0 if point_index % 2 == 0 else 62.0
+		var point := Vector2(cos(angle) * outer_radius * 0.78, sin(angle) * outer_radius)
+		aura_points.append(point * s)
+	_draw_outlined_polygon(aura_points, Color("#a92e2d"), Color("#5a2528"), 3.8 * s)
+
+	_draw_mine_rocks(s, Color("#753329"))
+	_draw_mine_head(Vector2(0.0, 3.0 * s), 57.0 * s, s, Color("#dc7653"), 0.0, 1, 0.3, false)
+
+	# The reference's creamy mashed-potato beard/moustache is a large, connected
+	# cluster that covers the lower face, rather than a ring of small flames.
+	var mash_color := Color("#f2d78c")
+	var mash_outline := Color("#a17a45")
+	_draw_ellipse(Vector2(0.0, 24.0) * s, 33.0 * s, 21.0 * s, mash_color, mash_outline, 3.0 * s)
+	_draw_ellipse(Vector2(-22.0, 19.0) * s, 18.0 * s, 14.0 * s, Color("#ead087"), mash_outline, 2.5 * s, -0.35)
+	_draw_ellipse(Vector2(22.0, 19.0) * s, 18.0 * s, 14.0 * s, Color("#ead087"), mash_outline, 2.5 * s, 0.35)
+	_draw_ellipse(Vector2(-5.0, 36.0) * s, 19.0 * s, 11.0 * s, Color("#e8c778"), mash_outline, 2.2 * s, -0.2)
+	_draw_ellipse(Vector2(11.0, 34.0) * s, 16.0 * s, 10.0 * s, Color("#f5df9e"), mash_outline, 2.0 * s, 0.2)
+	# A small angry mouth remains visible beneath the moustache.
+	_draw_ellipse(Vector2(4.0, 37.0) * s, 12.0 * s, 6.0 * s, Color("#502625"), Color("#502625"), 0.0)
+	_draw_outlined_polygon(
+		PackedVector2Array([
+			Vector2(-3.0, 35.0) * s, Vector2(2.0, 40.0) * s,
+			Vector2(7.0, 35.0) * s, Vector2(11.0, 40.0) * s
+		]),
+		Color("#fff0d4"),
+		Color("#fff0d4"),
+		0.8 * s
+	)
+
+	_draw_mine_button(Vector2(0.0, -39.0) * s, 34.0 * s, 14.0 * s, s, Vector2.UP, 0.0)
+	_draw_mine_button(Vector2(-44.0, -4.0) * s, 26.0 * s, 15.0 * s, s, Vector2(-1.0, -0.05), 0.9)
+	_draw_mine_button(Vector2(44.0, -4.0) * s, 26.0 * s, 15.0 * s, s, Vector2(1.0, -0.05), 1.8)
 
 
 func _draw_golden_yukon(s: float) -> void:
 	for petal_index in range(12):
 		var angle := TAU * float(petal_index) / 12.0
 		var direction := Vector2(cos(angle), sin(angle))
+		var petal_sway := sin(_animation_time * 1.1 + float(petal_index) * 0.52 + _animation_phase) * 0.035
 		var petal_center := direction * 48.0 * s + Vector2(0.0, -4.0 * s)
-		_draw_ellipse(petal_center, 11.0 * s, 22.0 * s, Color("#ffd447") if petal_index % 2 == 0 else Color("#f6b927"), Color("#c78522"), 2.0 * s, angle - PI * 0.5)
+		_draw_ellipse(
+			petal_center,
+			11.0 * s,
+			22.0 * s,
+			Color("#ffd447") if petal_index % 2 == 0 else Color("#f6b927"),
+			Color("#c78522"),
+			2.0 * s,
+			angle - PI * 0.5 + petal_sway
+		)
 	_draw_leaf(Vector2(-38.0 * s, 29.0 * s), 42.0 * s, 14.0 * s, PI + 0.12, s)
 	_draw_leaf(Vector2(39.0 * s, 29.0 * s), 42.0 * s, 14.0 * s, -0.12, s)
 	_draw_mine_head(Vector2(0.0, 1.0 * s), 41.0 * s, s, Color("#e6ad48"), 34.0 * s)
@@ -1543,32 +1666,70 @@ func _draw_explode_o_nut(s: float) -> void:
 
 
 func _draw_bambazooka(s: float) -> void:
-	_draw_base_rosette(s)
-	# A thick bamboo stalk forms the body, with visible joints and a side-facing launcher.
-	var body := PackedVector2Array([
-		Vector2(-25.0, 28.0) * s, Vector2(-29.0, -35.0) * s,
-		Vector2(-20.0, -57.0) * s, Vector2(8.0, -62.0) * s,
-		Vector2(26.0, -43.0) * s, Vector2(24.0, 27.0) * s,
-		Vector2(9.0, 37.0) * s, Vector2(-13.0, 36.0) * s
+	# A bamboo cannon made from a tall segmented culm and a side-mounted,
+	# hollow bamboo barrel. The face belongs to the upright culm.
+	var phase := _animation_time * 1.45 + _animation_phase
+	var breath := sin(phase * 0.75) * 0.012
+	var bob := sin(phase * 1.3) * 1.5 * s
+	var tilt := sin(phase * 0.62) * 0.018 + _shoot_stem_bend * 0.05
+	draw_set_transform(Vector2(0.0, bob), tilt, Vector2(1.0 + breath, 1.0 - breath))
+
+	# Base leaves frame the upright bamboo instead of a conventional flower rosette.
+	_draw_leaf(Vector2(-28.0, 25.0) * s, 50.0 * s, 16.0 * s, PI + 0.25, s)
+	_draw_leaf(Vector2(21.0, 28.0) * s, 53.0 * s, 17.0 * s, -0.18, s)
+	_draw_leaf(Vector2(-7.0, 34.0) * s, 38.0 * s, 13.0 * s, PI * 0.5, s)
+
+	# Main culm: tall, thick, slightly tapered, with a visible open cut at the top.
+	var culm := PackedVector2Array([
+		Vector2(-25.0, 34.0) * s, Vector2(-28.0, -52.0) * s,
+		Vector2(-19.0, -78.0) * s, Vector2(8.0, -83.0) * s,
+		Vector2(27.0, -60.0) * s, Vector2(26.0, 31.0) * s,
+		Vector2(10.0, 41.0) * s, Vector2(-13.0, 40.0) * s
 	])
-	_draw_outlined_polygon(body, Color("#72a83c"), Color("#285632"), 4.0 * s)
-	_draw_ellipse(Vector2(-7.0, -48.0) * s, 13.0 * s, 5.0 * s, Color("#a6ca4e"), Color("#4e7834"), 1.5 * s, -0.1)
-	draw_line(Vector2(-25.0, -22.0) * s, Vector2(24.0, -22.0) * s, Color("#d5d45b"), 4.0 * s)
-	draw_line(Vector2(-24.0, 17.0) * s, Vector2(23.0, 17.0) * s, Color("#d5d45b"), 4.0 * s)
-	var barrel_motion := Vector2(_shoot_stem_bend * 18.0 * s, -absf(_shoot_stem_bend) * 3.0 * s)
+	_draw_outlined_polygon(culm, Color("#79ad42"), Color("#244f2c"), 4.2 * s)
+	_draw_ellipse(Vector2(3.0, -76.0) * s, 23.0 * s, 7.5 * s, Color("#b0cb58"), Color("#3d6835"), 2.4 * s, -0.12)
+	_draw_ellipse(Vector2(3.0, -76.0) * s, 15.5 * s, 4.2 * s, Color("#274b2c"), Color("#274b2c"), 0.0, -0.12)
+	_draw_ellipse(Vector2(-1.0, -78.0) * s, 8.0 * s, 1.8 * s, Color("#182f22"), Color("#182f22"), 0.0)
+
+	# Bamboo nodes and glossy longitudinal fibres.
+	draw_line(Vector2(-27.0, -39.0) * s, Vector2(26.0, -39.0) * s, Color("#d5d866"), 4.0 * s)
+	draw_line(Vector2(-25.0, 17.0) * s, Vector2(25.0, 17.0) * s, Color("#d5d866"), 4.0 * s)
+	draw_line(Vector2(-15.0, -58.0) * s, Vector2(-13.0, 7.0) * s, Color("#acd35a"), 2.4 * s)
+	draw_line(Vector2(16.0, -55.0) * s, Vector2(17.0, 5.0) * s, Color("#5b913a"), 2.2 * s)
+
+	# The side barrel recoils with the long shooting wind-up.
+	var barrel_motion := Vector2(_shoot_stem_bend * 17.0 * s, -absf(_shoot_stem_bend) * 3.5 * s)
 	var barrel := PackedVector2Array([
-		Vector2(2.0, -47.0) * s, Vector2(44.0, -60.0) * s,
-		Vector2(57.0, -48.0) * s, Vector2(49.0, -25.0) * s,
-		Vector2(7.0, -30.0) * s
+		Vector2(12.0, -48.0) * s + barrel_motion,
+		Vector2(43.0, -62.0) * s + barrel_motion,
+		Vector2(71.0, -56.0) * s + barrel_motion,
+		Vector2(78.0, -42.0) * s + barrel_motion,
+		Vector2(66.0, -25.0) * s + barrel_motion,
+		Vector2(40.0, -24.0) * s + barrel_motion,
+		Vector2(13.0, -30.0) * s + barrel_motion
 	])
-	for barrel_point_index in range(barrel.size()):
-		barrel[barrel_point_index] += barrel_motion
-	_draw_outlined_polygon(barrel, Color("#8ab849"), Color("#2c5932"), 4.0 * s)
-	_draw_ellipse(Vector2(50.0, -42.0) * s + barrel_motion, 7.0 * s, 10.0 * s, Color("#1f422b"), Color("#294f31"), 2.0 * s, -0.35)
-	_draw_ellipse(Vector2(-12.0, -1.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
-	_draw_ellipse(Vector2(8.0, -3.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
-	_draw_ellipse(Vector2(-10.0, 1.0) * s, 2.5 * s, 4.0 * s, Color("#1d261a"), Color("#1d261a"), 0.0)
-	_draw_ellipse(Vector2(10.0, -1.0) * s, 2.5 * s, 4.0 * s, Color("#1d261a"), Color("#1d261a"), 0.0)
-	draw_line(Vector2(-19.0, -12.0) * s, Vector2(-4.0, -10.0) * s, Color("#28502d"), 3.0 * s)
-	draw_line(Vector2(3.0, -10.0) * s, Vector2(18.0, -13.0) * s, Color("#28502d"), 3.0 * s)
-	_draw_ellipse(Vector2(1.0, 12.0) * s, 8.0 * s, 3.0 * s, Color("#29422a"), Color("#29422a"), 0.0)
+	_draw_outlined_polygon(barrel, Color("#88b94a"), Color("#285630"), 4.0 * s)
+	draw_line(Vector2(27.0, -48.0) * s + barrel_motion, Vector2(62.0, -45.0) * s + barrel_motion, Color("#c5d763"), 3.0 * s)
+	_draw_ellipse(Vector2(72.0, -42.0) * s + barrel_motion, 8.0 * s, 14.0 * s, Color("#d1d66d"), Color("#2b562e"), 3.0 * s, -0.16)
+	_draw_ellipse(Vector2(73.0, -42.0) * s + barrel_motion, 5.3 * s, 10.0 * s, Color("#183e29"), Color("#183e29"), 0.0, -0.16)
+	_draw_ellipse(Vector2(70.0, -47.0) * s + barrel_motion, 2.0 * s, 4.0 * s, Color("#477b3c"), Color("#477b3c"), 0.0, -0.16)
+
+	# An expressive, slightly asymmetrical face on the main stalk.
+	var blink_open := 1.0 - _blink_amount * 0.96
+	var left_eye := Vector2(-11.0, -5.0) * s
+	var right_eye := Vector2(10.0, -8.0) * s
+	_draw_ellipse(left_eye + Vector2(0.0, 2.0 * s), 8.6 * s, 12.0 * s, Color("#264c2d"), Color("#264c2d"), 1.0 * s)
+	_draw_ellipse(left_eye, 7.4 * s, maxf(9.5 * s * blink_open, 1.2 * s), Color("#fff5d7"), Color("#315d33"), 1.6 * s)
+	_draw_ellipse(left_eye + Vector2(2.0 * s, 1.0 * s), 2.9 * s, maxf(4.4 * s * blink_open, 0.8 * s), Color("#263321"), Color("#263321"), 0.0)
+	_draw_ellipse(right_eye + Vector2(0.0, 1.0 * s), 10.0 * s, 14.0 * s, Color("#264c2d"), Color("#264c2d"), 1.0 * s)
+	_draw_ellipse(right_eye, 8.5 * s, maxf(12.0 * s * blink_open, 1.2 * s), Color("#fff5d7"), Color("#315d33"), 1.6 * s)
+	_draw_ellipse(right_eye + Vector2(2.0 * s, 1.5 * s), 3.2 * s, maxf(5.0 * s * blink_open, 0.8 * s), Color("#263321"), Color("#263321"), 0.0)
+	if blink_open > 0.25:
+		_draw_ellipse(left_eye + Vector2(-1.5 * s, -4.0 * s), 2.0 * s, 2.4 * s, Color.WHITE, Color.WHITE, 0.0)
+		_draw_ellipse(right_eye + Vector2(-1.5 * s, -5.0 * s), 2.2 * s, 2.7 * s, Color.WHITE, Color.WHITE, 0.0)
+	draw_line(Vector2(-21.0, -17.0) * s, Vector2(-5.0, -14.0) * s, Color("#24472c"), 4.0 * s)
+	draw_line(Vector2(3.0, -18.0) * s, Vector2(20.0, -22.0) * s, Color("#24472c"), 4.0 * s)
+	_draw_ellipse(Vector2(0.0, 14.0) * s, 11.0 * s, 5.0 * s, Color("#263a28"), Color("#263a28"), 0.0)
+	_draw_ellipse(Vector2(0.0, 12.0) * s, 7.0 * s, 1.8 * s, Color("#e7edaa"), Color("#e7edaa"), 0.0)
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
