@@ -387,7 +387,10 @@ func _emit_queued_shots() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var standard_muzzle: Vector2
 	if plant_type == 18:
-		standard_muzzle = Vector2(50.0, -42.0) * s
+		standard_muzzle = Vector2(50.0, -42.0) * s + Vector2(
+			_shoot_stem_bend * 18.0 * s,
+			-absf(_shoot_stem_bend) * 3.0 * s
+		)
 	elif plant_type == 11:
 		# Pea-nut fires from both its upper and lower muzzles.
 		standard_muzzle = Vector2(13.6, -35.1) * s
