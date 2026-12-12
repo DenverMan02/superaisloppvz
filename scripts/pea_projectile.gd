@@ -17,7 +17,9 @@ func _process(delta: float) -> void:
 			continue
 		if int(enemy.get("lane_index")) != lane_index:
 			continue
-		if absf(enemy.global_position.x - global_position.x) <= 20.0:
+		var enemy_half_width := 28.0 * absf(enemy.scale.x)
+		var projectile_radius := 8.0 * absf(scale.x)
+		if absf(enemy.global_position.x - global_position.x) <= enemy_half_width + projectile_radius:
 			enemy.call("take_damage", damage)
 			queue_free()
 			return
