@@ -1458,7 +1458,10 @@ func _collect_sun_at(point: Vector2) -> bool:
 				sun_amount += collected_amount
 				_refresh_selected_seed_affordability()
 			pickup.queue_free()
-			_set_message("+%d sun" % collected_amount)
+			_set_message(
+				"Sun pickup collected (infinite sun active)." if _debug_infinite_sun
+				else "+%d sun" % collected_amount
+			)
 			return true
 	return false
 
