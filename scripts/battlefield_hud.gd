@@ -77,7 +77,7 @@ func _draw() -> void:
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
-			"1 Peashooter   2 Sunflower   3 Wall-nut   |   Drag compatible plants to fuse   |   Click suns to collect",
+			"1 Peashooter   2 Sunflower   3 Wall-nut   |   Click again to deselect   |   Click plants to fuse or drag to fuse   |   Shovel removes   |   F2 debug",
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			16,
