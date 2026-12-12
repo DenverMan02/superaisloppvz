@@ -22,6 +22,16 @@
 - Fusion combinations are authored individually. Do not automatically generate every mathematically possible combination.
 - Individual fusion recipes are unlockable; a player must unlock a fusion to use it.
 
+### Plant leveling and perks
+
+- Plants can be upgraded using their seeds.
+- Leveling should primarily grant roguelike-style perks rather than only straightforward raw-stat increases.
+- Reaching half of a plant's maximum level unlocks a perk; reaching its maximum level unlocks another perk.
+- These plant perks are inherited by every fusion that contains that plant.
+- Example: Repeater's unlocked perks also apply to Gatling Pea because Gatling Pea contains Repeater.
+- Perk inheritance is a core fusion/plant-progression rule and should be supported by the modular architecture, rather than implemented as one-off exceptions.
+- Exact maximum levels, seed acquisition, perk selection/pools, stacking behavior, and how inherited perks interact when multiple ingredients contribute perks remain to be designed.
+
 ### Content and progression
 
 - Start with a curated plant selection, then expand the roster over time.
@@ -33,7 +43,7 @@
 
 - Build modular systems from this point forward to avoid repeated rewrites as content expands.
 - Prefer separating reusable engine behavior from data/content definitions.
-- Plant definitions, fusion recipes, unlock requirements, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
+- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
 - Treat the three-base-ingredient guideline as a design constraint for authored recipes; do not assume every hybrid automatically has a full tier progression.
 
 ## Collaboration and source-of-truth rules
