@@ -489,55 +489,127 @@ func _draw_road(road_left: float, viewport_size: Vector2, size_multiplier: float
 	var s := size_multiplier
 	var road_width := maxf(viewport_size.x - road_left, 1.0)
 
-	# Verge, raised curb and broad grey sidewalk separate the lawn from asphalt.
-	draw_rect(Rect2(road_left, 0.0, 8.0 * s, viewport_size.y), Color("#6e9250"), true)
-	draw_rect(Rect2(road_left + 8.0 * s, 0.0, 9.0 * s, viewport_size.y), Color("#e0d4b6"), true)
-	draw_rect(Rect2(road_left + 17.0 * s, 0.0, 8.0 * s, viewport_size.y), Color("#8f9289"), true)
-	var asphalt_left := road_left + 25.0 * s
-	var asphalt_width := maxf(road_width - 25.0 * s, 1.0)
-	draw_rect(Rect2(asphalt_left, 0.0, asphalt_width, viewport_size.y), Color("#454e4e"), true)
-	draw_line(Vector2(asphalt_left, 0.0), Vector2(asphalt_left, viewport_size.y), Color("#313a3a"), 2.0 * s)
+	# The broad concrete apron meets a raised curb before the dark street.
+	draw_rect(Rect2(road_left, 0.0, 10.0 * s, viewport_size.y), Color("#d3d0bb"), true)
+	draw_rect(Rect2(road_left + 10.0 * s, 0.0, 7.0 * s, viewport_size.y), Color("#a4a49a"), true)
+	for seam_index in range(1, 15):
+		var seam_y := float(seam_index) * viewport_size.y / 15.0
+		draw_line(
+			Vector2(road_left, seam_y),
+			Vector2(road_left + 10.0 * s, seam_y),
+			Color("#999b91"),
+			1.0 * s
+		)
+	var curb_left := road_left + 17.0 * s
+	draw_rect(Rect2(curb_left, 0.0, 10.0 * s, viewport_size.y), Color("#777d79"), true)
+	draw_line(Vector2(curb_left, 0.0), Vector2(curb_left, viewport_size.y), Color("#d7d1bc"), 1.5 * s)
 
-	# Faded lane marking and a storm drain at the upper end of the street.
-	var center_x := asphalt_left + asphalt_width * 0.62
-	for dash_index in range(12):
-		var dash_y := float(dash_index) * viewport_size.y / 11.0
+	var asphalt_left := road_left + 27.0 * s
+	var asphalt_width := maxf(road_width - 27.0 * s, 1.0)
+	draw_rect(Rect2(asphalt_left, 0.0, asphalt_width, viewport_size.y), Color("#424b4b"), true)
+	draw_rect(Rect2(asphalt_left, 0.0, asphalt_width, viewport_size.y), Color(0.12, 0.16, 0.16, 0.12), true)
+	draw_line(Vector2(asphalt_left, 0.0), Vector2(asphalt_left, viewport_size.y), Color("#303a3a"), 2.0 * s)
+
+	# Worn lane dashes and a manhole near the driveway end of the street.
+	var center_x := asphalt_left + asphalt_width * 0.43
+	for dash_index in range(11):
+		var dash_y := float(dash_index) * viewport_size.y / 10.0
 		draw_line(
 			Vector2(center_x, dash_y),
-			Vector2(center_x, dash_y + 20.0 * s),
-			Color("#d1c58c"),
-			2.0 * s
+			Vector2(center_x, dash_y + 27.0 * s),
+			Color("#b8af7e"),
+			2.4 * s
 		)
-	_draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(22.0, 8.0) * s, Color("#303838"))
-	_draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(17.0, 5.0) * s, Color("#737b77"))
-	for drain_line in range(5):
-		var line_y := 72.0 * s + float(drain_line) * 2.0 * s
-		draw_line(Vector2(asphalt_left + asphalt_width * 0.75 - 13.0 * s, line_y), Vector2(asphalt_left + asphalt_width * 0.75 + 13.0 * s, line_y), Color("#3e4744"), 0.8 * s)
+	var manhole_center := Vector2(asphalt_left + asphalt_width * 0.20, viewport_size.y * 0.14)
+	_draw_ellipse(manhole_center, Vector2(23.0, 17.0) * s, Color("#303938"))
+	_draw_ellipse(manhole_center, Vector2(17.0, 12.0) * s, Color("#89918a"))
+	_draw_ellipse(manhole_center, Vector2(12.0, 8.0) * s, Color("#515b57"))
+	for drain_slot in range(6):
+		var slot_x := manhole_center.x - 9.0 * s + float(drain_slot) * 3.5 * s
+		draw_line(
+			Vector2(slot_x, manhole_center.y - 5.0 * s),
+			Vector2(slot_x, manhole_center.y + 5.0 * s),
+			Color("#343e3a"),
+			1.0 * s
+		)
+	# A long storm drain runs beside the curb.
+	draw_rect(
+		Rect2(asphalt_left + 2.0 * s, viewport_size.y * 0.60, 8.0 * s, 43.0 * s),
+		Color("#303938"),
+		true
+	)
+	for drain_line in range(7):
+		var line_y := viewport_size.y * 0.60 + float(drain_line) * 6.0 * s
+		draw_line(
+			Vector2(asphalt_left + 3.0 * s, line_y),
+			Vector2(asphalt_left + 9.0 * s, line_y),
+			Color("#7d8882"),
+			0.8 * s
+		)
 
-	# Compact blue car seen from above, parked along the road.
-	var car_center := Vector2(asphalt_left + asphalt_width * 0.50, viewport_size.y * 0.57)
-	draw_rect(Rect2(car_center + Vector2(-28.0, -55.0) * s, Vector2(56.0, 110.0) * s), Color("#242d34"), true)
-	draw_rect(Rect2(car_center + Vector2(-23.0, -61.0) * s, Vector2(46.0, 122.0) * s), Color("#283d60"), true)
+	# Large blue car, seen from above and angled slightly along the road.
+	var car_scale := s * 2.0
+	var car_center := Vector2(asphalt_left + asphalt_width * 0.60, viewport_size.y * 0.55)
+	_draw_ellipse(car_center + Vector2(0.0, 5.0) * car_scale, Vector2(31.0, 70.0) * car_scale, Color(0.08, 0.10, 0.10, 0.35))
 	var car_body := PackedVector2Array([
-		car_center + Vector2(-21.0, -58.0) * s,
-		car_center + Vector2(17.0, -58.0) * s,
-		car_center + Vector2(24.0, -43.0) * s,
-		car_center + Vector2(25.0, 43.0) * s,
-		car_center + Vector2(16.0, 58.0) * s,
-		car_center + Vector2(-19.0, 58.0) * s,
-		car_center + Vector2(-25.0, 42.0) * s,
-		car_center + Vector2(-24.0, -42.0) * s
+		car_center + Vector2(-19.0, -62.0) * car_scale,
+		car_center + Vector2(15.0, -62.0) * car_scale,
+		car_center + Vector2(25.0, -45.0) * car_scale,
+		car_center + Vector2(28.0, 43.0) * car_scale,
+		car_center + Vector2(18.0, 61.0) * car_scale,
+		car_center + Vector2(-17.0, 61.0) * car_scale,
+		car_center + Vector2(-28.0, 42.0) * car_scale,
+		car_center + Vector2(-26.0, -44.0) * car_scale
 	])
-	draw_colored_polygon(car_body, Color("#3f5f8e"))
-	draw_line(car_center + Vector2(-21.0, -44.0) * s, car_center + Vector2(21.0, -44.0) * s, Color("#8fa4b6"), 2.0 * s)
-	draw_rect(Rect2(car_center + Vector2(-17.0, -35.0) * s, Vector2(34.0, 31.0) * s), Color("#83a9b5"), true)
-	draw_rect(Rect2(car_center + Vector2(-17.0, 7.0) * s, Vector2(34.0, 29.0) * s), Color("#526f87"), true)
-	draw_line(car_center + Vector2(-15.0, -1.0) * s, car_center + Vector2(15.0, -1.0) * s, Color("#263744"), 2.0 * s)
-	for wheel_y in [-37.0, 28.0]:
-		draw_rect(Rect2(car_center + Vector2(-30.0, wheel_y) * s, Vector2(7.0, 20.0) * s), Color("#1a2022"), true)
-		draw_rect(Rect2(car_center + Vector2(23.0, wheel_y) * s, Vector2(7.0, 20.0) * s), Color("#1a2022"), true)
-	draw_rect(Rect2(car_center + Vector2(-12.0, -58.0) * s, Vector2(24.0, 4.0) * s), Color("#d6d5c5"), true)
-	draw_rect(Rect2(car_center + Vector2(-12.0, 54.0) * s, Vector2(24.0, 4.0) * s), Color("#d7bd84"), true)
+	draw_colored_polygon(car_body, Color("#294568"))
+	_draw_ellipse(car_center + Vector2(0.0, -1.0) * car_scale, Vector2(20.0, 51.0) * car_scale, Color("#42618d"))
+	draw_rect(
+		Rect2(car_center + Vector2(-18.0, -37.0) * car_scale, Vector2(36.0, 31.0) * car_scale),
+		Color("#8bb0bd"),
+		true
+	)
+	draw_rect(
+		Rect2(car_center + Vector2(-18.0, 6.0) * car_scale, Vector2(36.0, 31.0) * car_scale),
+		Color("#577991"),
+		true
+	)
+	draw_line(
+		car_center + Vector2(-17.0, -2.0) * car_scale,
+		car_center + Vector2(17.0, -2.0) * car_scale,
+		Color("#263744"),
+		2.0 * car_scale
+	)
+	for wheel_y in [-39.0, 27.0]:
+		draw_rect(
+			Rect2(car_center + Vector2(-31.0, wheel_y) * car_scale, Vector2(8.0, 21.0) * car_scale),
+			Color("#171d20"),
+			true
+		)
+		draw_rect(
+			Rect2(car_center + Vector2(23.0, wheel_y) * car_scale, Vector2(8.0, 21.0) * car_scale),
+			Color("#171d20"),
+			true
+		)
+	draw_rect(Rect2(car_center + Vector2(-11.0, -58.0) * car_scale, Vector2(22.0, 4.0) * car_scale), Color("#eee8d4"), true)
+	draw_rect(Rect2(car_center + Vector2(-11.0, 56.0) * car_scale, Vector2(22.0, 4.0) * car_scale), Color("#d8b77a"), true)
+
+	# A pale vehicle is cropped at the lower-right edge, as in the render.
+	var van_center := Vector2(viewport_size.x + 24.0 * s, viewport_size.y * 0.84)
+	var van_scale := s * 1.85
+	_draw_ellipse(van_center, Vector2(54.0, 90.0) * van_scale, Color("#383e3d"))
+	_draw_ellipse(van_center + Vector2(-3.0, -2.0) * van_scale, Vector2(49.0, 83.0) * van_scale, Color("#d6d0b9"))
+	_draw_ellipse(van_center + Vector2(-4.0, -42.0) * van_scale, Vector2(35.0, 27.0) * van_scale, Color("#647c85"))
+	_draw_ellipse(van_center + Vector2(-4.0, 27.0) * van_scale, Vector2(35.0, 27.0) * van_scale, Color("#b8b09b"))
+	draw_rect(
+		Rect2(van_center + Vector2(-49.0, -12.0) * van_scale, Vector2(16.0, 27.0) * van_scale),
+		Color("#8d3530"),
+		true
+	)
+	draw_rect(
+		Rect2(van_center + Vector2(22.0, -12.0) * van_scale, Vector2(16.0, 27.0) * van_scale),
+		Color("#8d3530"),
+		true
+	)
 
 
 func _draw_ellipse(center: Vector2, radii: Vector2, fill: Color) -> void:
