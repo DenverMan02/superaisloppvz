@@ -53,6 +53,8 @@ var _selected_plant: int = 0
 var _plants: Array[Node2D] = []
 var _sun_pickups: Array[Node2D] = []
 var _zombie_spawn_clock: float = 30.0
+var _elapsed_time: float = 0.0
+var _seed_recharge_remaining: Dictionary = {}
 var _message: String = "Place base plants, then drag compatible plants together to fuse them."
 var _message_clock: float = 6.0
 var _game_over: bool = false
@@ -78,13 +80,13 @@ func _create_render_overlays() -> void:
 	if not is_instance_valid(_foreground_tree):
 		_foreground_tree = ForegroundTreeScript.new() as Node2D
 		_foreground_tree.name = "ForegroundTree"
-		_foreground_tree.z_index = 100
+		_foreground_tree.z_index = 1000
 		add_child(_foreground_tree)
 
 	if not is_instance_valid(_foreground_hud):
 		_foreground_hud = BattlefieldHudScript.new() as Node2D
 		_foreground_hud.name = "BattlefieldHUD"
-		_foreground_hud.z_index = 200
+		_foreground_hud.z_index = 2000
 		_foreground_hud.call("configure", self)
 		add_child(_foreground_hud)
 
@@ -103,12 +105,14 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	if not _game_over:
+		_elapsed_time += delta
 		_zombie_spawn_clock -= delta
 		if _zombie_spawn_clock <= 0.0:
 			_spawn_zombie()
-			_zombie_spawn_clock = 24.0
+			_zombie_spawn_clock = _zombie_spawn_interval()
 		_update_combat_targets()
 
+	_process_seed_recharges(delta)
 	_cleanup_invalid_nodes()
 	_message_clock = maxf(_message_clock - delta, 0.0)
 	queue_redraw()
@@ -153,8 +157,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			for card_index in range(SEED_PLANT_TYPES.size()):
 				if _card_rect(card_index).has_point(mouse_position):
-					_selected_plant = int(SEED_PLANT_TYPES[card_index])
-					queue_redraw()
+					var card_plant_type := int(SEED_PLANT_TYPES[card_index])
+					var remaining_recharge := get_seed_recharge_remaining(card_plant_type)
+					if remaining_recharge > 0.0:
+						_set_message("%s is recharging (%.0f seconds)." % [
+							PlantScript.name_for_type(card_plant_type),
+							ceilf(remaining_recharge)
+						])
+					else:
+						_selected_plant = card_plant_type
+						queue_redraw()
 					get_viewport().set_input_as_handled()
 					return
 
@@ -796,6 +808,39 @@ func _card_rect(index: int) -> Rect2:
 	)
 
 
+func get_seed_recharge_seconds(plant_type: int) -> float:
+	match plant_type:
+		0, 3:
+			return 5.0
+		7:
+			return 20.0
+	return 0.0
+
+
+func get_seed_recharge_remaining(plant_type: int) -> float:
+	return maxf(float(_seed_recharge_remaining.get(plant_type, 0.0)), 0.0)
+
+
+func _process_seed_recharges(delta: float) -> void:
+	for plant_type in _seed_recharge_remaining.keys():
+		var remaining := maxf(float(_seed_recharge_remaining[plant_type]) - delta, 0.0)
+		if remaining <= 0.0:
+			_seed_recharge_remaining.erase(plant_type)
+		else:
+			_seed_recharge_remaining[plant_type] = remaining
+
+
+func _zombie_spawn_interval() -> float:
+	# Spawn intervals tighten gradually over the run, but never become frantic.
+	return maxf(12.0, 24.0 - _elapsed_time * 0.015)
+
+
+func _plant_render_order(cell: Vector2i) -> int:
+	# Lane is deliberately dominant: lower plants are drawn in front.
+	# Within a lane, plants farther left receive a higher render priority.
+	return cell.y * 32 + (column_count - cell.x)
+
+
 func _plant_icon_color(plant_type: int) -> Color:
 	match plant_type:
 		0:
@@ -810,6 +855,15 @@ func _plant_icon_color(plant_type: int) -> Color:
 func _place_plant(cell: Vector2i) -> void:
 	if _selected_plant < 0:
 		_set_message("Choose a seed packet first.")
+		return
+
+	var recharge_duration := get_seed_recharge_seconds(_selected_plant)
+	var recharge_remaining := get_seed_recharge_remaining(_selected_plant)
+	if recharge_remaining > 0.0:
+		_set_message("%s is recharging (%.0f seconds)." % [
+			PlantScript.name_for_type(_selected_plant),
+			ceilf(recharge_remaining)
+		])
 		return
 
 	for existing_plant in _plants:
@@ -832,11 +886,15 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.set("column_index", cell.x)
 	plant.set("cell_size", tile_size)
 	plant.position = _cell_center(cell, layout) + Vector2(0.0, tile_size.y * 0.055)
+	plant.z_index = _plant_render_order(cell)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
 	plant.connect("sun_produced", Callable(self, "_spawn_sun"))
+	plant.connect("sun_tower_collect_requested", Callable(self, "_auto_collect_sun_around"))
 	add_child(plant)
 	_plants.append(plant)
 	sun_amount -= cost
+	if recharge_duration > 0.0:
+		_seed_recharge_remaining[_selected_plant] = recharge_duration
 	_set_message("%s planted." % PlantScript.name_for_type(_selected_plant))
 
 
@@ -957,7 +1015,8 @@ func _spawn_sun(origin: Vector2, amount: int) -> void:
 	pickup.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pickup.global_position = origin
 	# Pickups intentionally render over the HUD, including the seed cards.
-	pickup.z_index = 300
+	pickup.z_index = 3000
+	pickup.connect("auto_collected", Callable(self, "_on_sun_pickup_auto_collected"))
 	add_child(pickup)
 	_sun_pickups.append(pickup)
 
@@ -973,6 +1032,32 @@ func _collect_sun_at(point: Vector2) -> bool:
 			_set_message("+%d sun" % collected_amount)
 			return true
 	return false
+
+
+func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: int) -> void:
+	var layout := _board_layout()
+	var tile_size: Vector2 = layout["cell_size"]
+	var pitch := tile_size + Vector2.ONE * float(layout["gap"])
+	var search_area := Rect2(center - pitch * 1.5, pitch * 3.0)
+	var total_attracted_sun := 0
+	var attracted_pickups := 0
+
+	for pickup in _sun_pickups:
+		if not is_instance_valid(pickup):
+			continue
+		if bool(pickup.get("_is_being_attracted")):
+			continue
+		if search_area.has_point(pickup.global_position):
+			total_attracted_sun += int(pickup.get("amount"))
+			attracted_pickups += 1
+			pickup.call("attract_to", center)
+
+	if attracted_pickups > 0:
+		_set_message("Sun Tower is pulling in %d sun." % total_attracted_sun)
+
+
+func _on_sun_pickup_auto_collected(amount: int) -> void:
+	sun_amount += amount
 
 
 func _update_combat_targets() -> void:
