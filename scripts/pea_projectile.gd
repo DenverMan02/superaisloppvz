@@ -10,6 +10,7 @@ signal impact_explosion_requested(origin: Vector2, lane_index: int)
 @export var is_solar_pea: bool = false
 @export var max_travel_distance: float = -1.0
 @export var is_explosive: bool = false
+@export var is_exploder_damage: bool = false
 @export var splash_cell_width: float = 88.0
 @export var knockback_distance: float = 0.0
 
@@ -74,7 +75,7 @@ func _detonate_splash(impact_position: Vector2) -> void:
 			continue
 		if absf(zombie.global_position.x - impact_position.x) > splash_cell_width * 0.5:
 			continue
-		zombie.call("take_damage", damage)
+		zombie.call("take_damage", damage, is_exploder_damage)
 		if knockback_distance > 0.0 and zombie.has_method("apply_knockback"):
 			zombie.call("apply_knockback", knockback_distance)
 
