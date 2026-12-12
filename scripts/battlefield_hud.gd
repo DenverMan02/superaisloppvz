@@ -104,7 +104,7 @@ func _draw_seed_bank() -> void:
 		draw_rect(rect, fill, true)
 		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
 
-		var icon_color := Color("#6ac44c") if plant_type == 0 else Color("#e99b3e")
+		var icon_color: Color = battlefield.call("_plant_icon_color", plant_type)
 		draw_circle(rect.position + Vector2(27.0, 27.0), 15.0, icon_color)
 		draw_circle(rect.position + Vector2(22.0, 22.0), 4.0, Color("#e2f0b2"))
 
