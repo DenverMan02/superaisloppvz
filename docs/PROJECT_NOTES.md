@@ -22,6 +22,18 @@
 - Fusion combinations are authored individually. Do not automatically generate every mathematically possible combination.
 - Individual fusion recipes are unlockable; a player must unlock a fusion to use it.
 
+### Wall-nut family and recipes
+
+- Wall-nut is a Tier 1 base plant and is available as the third seed packet.
+- Wall-nut has no stem. Wall-nut and all of its nut-family fusions use visible damaged forms with missing shell chunks at 50% and 25% health remaining.
+- Pure fusion line: Wall-nut + Wall-nut = Tall-nut; Tall-nut + Tall-nut = Jugger-nut.
+- Mixed recipes: Sunflower + Wall-nut = Sunflower Seeds; Peashooter + Wall-nut = Pea-nut; Tall-nut + Pea-nut = Three-nut.
+- Sunflower Seeds generates a 25-sun pickup for each 25% of its maximum health lost. This damage threshold is a prototype default and remains open to balance changes.
+- Pea-nut deals 30 damage per projectile (Peashooter currently deals 20) and only acquires targets up to four tiles ahead. Its projectiles also despawn after travelling four tiles.
+- Three-nut fires a three-projectile burst and currently shares Pea-nut's four-tile range restriction.
+- Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
+- The health values are applied when a plant is created; fusion preserves the receiving plant's remaining health percentage while scaling it to the result's maximum health.
+
 ### Plant leveling and perks
 
 - Plants can be upgraded using their seeds.
