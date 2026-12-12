@@ -16,7 +16,7 @@ To fuse, drag one plant and drop it directly onto an identical plant. Both plant
 
 - Two seed packets: Peashooter (100 sun) and Sunflower (50 sun).
 - Click-to-place on the configurable lawn.
-- Repeater/Gatling Pea attack patterns and Twin Sunflower/Sun Tower production rates, unlocked through fusion.
+- Repeater (one head with two firing tubes) and Gatling Pea (one head with four firing tubes and a helmet) attack patterns, plus multi-head flower production, unlocked through fusion.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
 - Clickable sun pickups and plant-based sun production.
 - Procedural placeholder drawings; no imported sprites or art packs.
@@ -31,9 +31,9 @@ These are playtest defaults, not locked balance:
 - Peashooter: 100 sun; one 20-damage pea per attack.
 - Repeater: two peas in a short burst.
 - Gatling Pea: four peas in a short burst.
-- Sunflower: 50 sun; 25 sun about every 12 seconds.
-- Twin Sunflower: 25 sun about every 6 seconds.
-- Sun Tower: 50 sun about every 10 seconds.
+- Sunflower: 50 sun; one 25-sun pickup about every 12 seconds.
+- Twin Sunflower: two separate 25-sun pickups about every 6 seconds (one per head).
+- Sun Tower: three separate 50-sun pickups about every 10 seconds (one per head).
 - Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
 - Starting sun: 150.
 
