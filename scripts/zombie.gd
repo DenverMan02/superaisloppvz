@@ -730,152 +730,233 @@ func _draw_zombie_hand(center: Vector2, direction: float) -> void:
 
 
 func _draw_gargantuar() -> void:
-	# Huge, broad-shouldered Gargantuar based on References/Zombies/Gargantuar.png.
-	_draw_zombie_ellipse(Vector2(0.0, 53.0), 57.0, 11.0, Color(0.04, 0.06, 0.04, 0.28), Color(0.0, 0.0, 0.0, 0.0), 0.0)
-
+	# A side-facing heavyweight based on References/Zombies/Gargantuar.png:
+	# large forward head, enormous arms, ragged leather vest and heavy boots.
+	_draw_zombie_ellipse(Vector2(0.0, 53.0), 67.0, 13.0, Color(0.04, 0.06, 0.04, 0.30), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 	var gait := sin(_walk_phase) * 3.0 if not is_instance_valid(_target_plant) else 0.0
-	# Purple trousers and enormous boots.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-38.0, -31.0), Vector2(-3.0, -25.0),
-			Vector2(-9.0, 35.0 + gait), Vector2(-27.0, 36.0 + gait),
-			Vector2(-43.0, 5.0)
-		]),
-		Color("#343750"), Color("#232638"), 4.0
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(2.0, -28.0), Vector2(39.0, -31.0),
-			Vector2(47.0, 27.0 - gait), Vector2(28.0, 37.0 - gait),
-			Vector2(8.0, 9.0)
-		]),
-		Color("#363a55"), Color("#232638"), 4.0
-	)
-	_draw_zombie_ellipse(Vector2(-30.0, 40.0 + gait), 28.0, 13.0, Color("#544239"), Color("#29272a"), 4.0)
-	_draw_zombie_ellipse(Vector2(33.0, 40.0 - gait), 29.0, 13.0, Color("#59463b"), Color("#29272a"), 4.0)
-	_draw_zombie_ellipse(Vector2(-38.0, 36.0 + gait), 11.0, 3.0, Color("#80634b"), Color("#80634b"), 0.0, -0.15)
-	_draw_zombie_ellipse(Vector2(25.0, 36.0 - gait), 11.0, 3.0, Color("#80634b"), Color("#80634b"), 0.0, -0.15)
 
-	# Massive grey-green torso with a ragged brown vest and harness.
-	_draw_zombie_ellipse(Vector2(2.0, -75.0), 58.0, 76.0, Color("#8f9f7d"), Color("#3e4b39"), 4.2)
+	# Purple trousers and broad, flattened boots.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-47.0, -128.0), Vector2(-27.0, -141.0),
-			Vector2(27.0, -137.0), Vector2(52.0, -112.0),
-			Vector2(46.0, -45.0), Vector2(26.0, -31.0),
-			Vector2(-33.0, -38.0), Vector2(-51.0, -65.0)
+			Vector2(-49.0, -43.0), Vector2(-5.0, -38.0),
+			Vector2(-10.0, 36.0 + gait), Vector2(-32.0, 40.0 + gait),
+			Vector2(-50.0, 10.0)
 		]),
-		Color("#51433d"), Color("#292a2b"), 4.0
+		Color("#353653"), Color("#252638"), 4.0
 	)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-45.0, -124.0), Vector2(-34.0, -130.0),
-			Vector2(-25.0, -77.0), Vector2(-34.0, -52.0),
-			Vector2(-49.0, -65.0)
+			Vector2(0.0, -39.0), Vector2(49.0, -43.0),
+			Vector2(52.0, 32.0 - gait), Vector2(30.0, 40.0 - gait),
+			Vector2(9.0, 10.0)
 		]),
-		Color("#6a5146"), Color("#3d302d"), 2.2
+		Color("#383a5b"), Color("#252638"), 4.0
 	)
-	# Cross-body straps and thick belts.
-	draw_line(Vector2(-38.0, -125.0), Vector2(37.0, -51.0), Color("#9b7847"), 8.0)
-	draw_line(Vector2(-38.0, -125.0), Vector2(37.0, -51.0), Color("#513d2c"), 2.0)
-	draw_line(Vector2(-42.0, -45.0), Vector2(43.0, -70.0), Color("#b18a4e"), 7.0)
-	draw_line(Vector2(-42.0, -45.0), Vector2(43.0, -70.0), Color("#5b432e"), 2.0)
-	_draw_zombie_ellipse(Vector2(4.0, -61.0), 7.0, 6.0, Color("#d2ac62"), Color("#42342c"), 2.0)
+	_draw_zombie_ellipse(Vector2(-37.0, 43.0 + gait), 34.0, 15.0, Color("#554238"), Color("#2b2625"), 4.2)
+	_draw_zombie_ellipse(Vector2(37.0, 43.0 - gait), 36.0, 15.5, Color("#5b4638"), Color("#2b2625"), 4.2)
+	_draw_zombie_ellipse(Vector2(-48.0, 39.0 + gait), 13.0, 3.5, Color("#86694c"), Color("#86694c"), 0.0, -0.12)
+	_draw_zombie_ellipse(Vector2(25.0, 39.0 - gait), 13.0, 3.5, Color("#8b6c4d"), Color("#8b6c4d"), 0.0, -0.12)
 
-	# Enormous arms: one braces the hammer and the other grips it near the end.
-	_draw_zombie_ellipse(Vector2(45.0, -83.0), 25.0, 48.0, Color("#9cac88"), Color("#465440"), 4.0, -0.28)
-	_draw_zombie_ellipse(Vector2(-43.0, -83.0), 22.0, 43.0, Color("#9cac88"), Color("#465440"), 4.0, 0.22)
-	_draw_zombie_ellipse(Vector2(50.0, -42.0), 19.0, 24.0, Color("#9cac88"), Color("#465440"), 3.0)
-	_draw_zombie_ellipse(Vector2(-38.0, -35.0), 19.0, 23.0, Color("#9cac88"), Color("#465440"), 3.0)
+	# Far arm sits behind the body, so the torso and vest overlap it naturally.
+	_draw_zombie_ellipse(Vector2(60.0, -109.0), 34.0, 57.0, Color("#9cad8a"), Color("#455440"), 4.0, -0.22)
+	_draw_zombie_ellipse(Vector2(75.0, -58.0), 32.0, 48.0, Color("#9cac88"), Color("#455440"), 4.0, -0.15)
 
-	# Large, low-set head and face.
-	_draw_zombie_ellipse(Vector2(-23.0, -143.0), 40.0, 42.0, Color("#a2b18b"), Color("#3d4b38"), 4.0)
-	_draw_zombie_ellipse(Vector2(-35.0, -160.0), 13.0, 4.0, Color("#bfcca3"), Color("#bfcca3"), 0.0, -0.25)
-	_draw_zombie_ellipse(Vector2(-47.0, -147.0), 10.0, 11.0, Color("#536047"), Color("#344331"), 2.0)
-	_draw_zombie_ellipse(Vector2(-47.0, -147.0), 7.5, 8.5, Color("#fff0c3"), Color("#c4bd8e"), 1.0)
-	_draw_zombie_ellipse(Vector2(-45.0, -147.0), 2.0, 2.3, Color("#172018"), Color("#172018"), 0.0)
-	_draw_zombie_ellipse(Vector2(-20.0, -151.0), 16.0, 18.0, Color("#4f5a43"), Color("#344331"), 2.0)
-	_draw_zombie_ellipse(Vector2(-20.0, -151.0), 13.0, 15.0, Color("#fff1c5"), Color("#c4bd8e"), 1.0)
-	_draw_zombie_ellipse(Vector2(-17.0, -151.0), 3.0, 3.4, Color("#172018"), Color("#172018"), 0.0)
-	_draw_zombie_ellipse(Vector2(-20.0, -129.0), 22.0, 12.0, Color("#657454"), Color("#3d4b38"), 2.0)
-	_draw_zombie_ellipse(Vector2(-19.0, -127.0), 17.0, 6.5, Color("#30252a"), Color("#30252a"), 0.0)
-	for tooth_index in range(4):
-		var tooth_x := -31.0 + float(tooth_index) * 9.0
+	# Huge belly and broad shoulders.
+	_draw_zombie_ellipse(Vector2(15.0, -87.0), 76.0, 91.0, Color("#91a181"), Color("#3d4b39"), 4.5)
+	_draw_zombie_ellipse(Vector2(-62.0, -112.0), 30.0, 50.0, Color("#93a482"), Color("#455440"), 4.0, 0.20)
+
+	# A battered sleeveless brown vest with uneven torn edges.
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-55.0, -145.0), Vector2(-31.0, -159.0),
+			Vector2(22.0, -155.0), Vector2(67.0, -130.0),
+			Vector2(72.0, -80.0), Vector2(60.0, -53.0),
+			Vector2(42.0, -60.0), Vector2(26.0, -49.0),
+			Vector2(8.0, -59.0), Vector2(-12.0, -49.0),
+			Vector2(-34.0, -62.0), Vector2(-52.0, -55.0),
+			Vector2(-65.0, -93.0)
+		]),
+		Color("#55443e"), Color("#2d2a2a"), 4.2
+	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-51.0, -145.0), Vector2(-34.0, -155.0),
+			Vector2(-23.0, -119.0), Vector2(-33.0, -82.0),
+			Vector2(-51.0, -91.0)
+		]),
+		Color("#79564b"), Color("#42322e"), 2.5
+	)
+
+	# A red shoulder collar, hanging strap, buckle and heavy waist belt.
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-48.0, -157.0), Vector2(-23.0, -164.0),
+			Vector2(-6.0, -146.0), Vector2(-18.0, -126.0),
+			Vector2(-37.0, -131.0)
+		]),
+		Color("#8d383a"), Color("#4a292b"), 3.0
+	)
+	draw_line(Vector2(-41.0, -151.0), Vector2(-31.0, -116.0), Color("#c06a62"), 3.0)
+	_draw_zombie_ellipse(Vector2(-30.0, -119.0), 7.0, 8.0, Color("#a8b0a5"), Color("#3e4541"), 2.0)
+	_draw_zombie_ellipse(Vector2(-30.0, -119.0), 2.3, 3.0, Color("#66716e"), Color("#66716e"), 0.0)
+	draw_line(Vector2(-46.0, -142.0), Vector2(55.0, -63.0), Color("#a17c49"), 9.0)
+	draw_line(Vector2(-46.0, -142.0), Vector2(55.0, -63.0), Color("#4e3b2c"), 2.0)
+	draw_line(Vector2(-52.0, -58.0), Vector2(61.0, -84.0), Color("#b18a4e"), 8.0)
+	draw_line(Vector2(-52.0, -58.0), Vector2(61.0, -84.0), Color("#4e3b2c"), 2.0)
+	_draw_zombie_ellipse(Vector2(8.0, -75.0), 8.0, 7.0, Color("#d0ad69"), Color("#48372b"), 2.0)
+
+	# Forward arm and forearm are fully visible outside the vest.
+	_draw_zombie_ellipse(Vector2(-74.0, -65.0), 30.0, 44.0, Color("#9cac88"), Color("#455440"), 4.0, 0.24)
+	_draw_zombie_ellipse(Vector2(-80.0, -30.0), 25.0, 28.0, Color("#a2b18a"), Color("#455440"), 3.5, 0.15)
+	draw_line(Vector2(-89.0, -90.0), Vector2(-67.0, -67.0), Color("#65785d"), 3.0)
+	draw_line(Vector2(50.0, -112.0), Vector2(77.0, -86.0), Color("#65785d"), 3.0)
+	draw_line(Vector2(58.0, -65.0), Vector2(83.0, -43.0), Color("#6e8063"), 3.0)
+
+	# Large forward head with the reference's lopsided eyes and square teeth.
+	_draw_zombie_ellipse(Vector2(-47.0, -166.0), 49.0, 51.0, Color("#a1b18b"), Color("#3b4937"), 4.4)
+	_draw_zombie_ellipse(Vector2(-65.0, -187.0), 15.0, 4.5, Color("#c1cea5"), Color("#c1cea5"), 0.0, -0.25)
+	_draw_zombie_ellipse(Vector2(-81.0, -164.0), 12.0, 13.0, Color("#4f5c44"), Color("#354332"), 2.0)
+	_draw_zombie_ellipse(Vector2(-81.0, -164.0), 9.0, 10.0, Color("#fff0c3"), Color("#c3bd8f"), 1.0)
+	_draw_zombie_ellipse(Vector2(-78.0, -164.0), 2.1, 2.5, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-42.0, -169.0), 20.0, 22.0, Color("#4f5a43"), Color("#344331"), 2.2)
+	_draw_zombie_ellipse(Vector2(-42.0, -169.0), 16.5, 18.5, Color("#fff1c5"), Color("#c4bd8e"), 1.1)
+	_draw_zombie_ellipse(Vector2(-38.0, -169.0), 3.2, 3.8, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-57.0, -145.0), 4.0, 7.0, Color("#657454"), Color("#3d4b38"), 1.2, -0.12)
+	_draw_zombie_ellipse(Vector2(-59.0, -143.0), 1.4, 2.2, Color("#252a25"), Color("#252a25"), 0.0)
+	_draw_zombie_ellipse(Vector2(-44.0, -140.0), 25.0, 13.0, Color("#647252"), Color("#3d4b38"), 2.0)
+	_draw_zombie_ellipse(Vector2(-44.0, -137.0), 21.0, 7.5, Color("#30252a"), Color("#30252a"), 0.0)
+	for tooth_index in range(5):
+		var tooth_x := -62.0 + float(tooth_index) * 9.0
 		_draw_zombie_polygon(
 			PackedVector2Array([
-				Vector2(tooth_x, -133.0), Vector2(tooth_x + 5.0, -133.0),
-				Vector2(tooth_x + 4.0, -127.0), Vector2(tooth_x + 1.0, -126.0)
+				Vector2(tooth_x, -144.0), Vector2(tooth_x + 6.0, -144.0),
+				Vector2(tooth_x + 5.0, -137.0), Vector2(tooth_x + 1.0, -137.0)
 			]),
 			Color("#e7dfc9"), Color("#e7dfc9"), 0.0
 		)
-	# A tiny tuft of hair and thick brow.
-	draw_line(Vector2(-49.0, -181.0), Vector2(-53.0, -187.0), Color("#344132"), 3.0)
-	draw_line(Vector2(-28.0, -183.0), Vector2(-29.0, -189.0), Color("#344132"), 3.0)
-	draw_line(Vector2(-57.0, -161.0), Vector2(-38.0, -166.0), Color("#46513e"), 4.0)
-	draw_line(Vector2(-29.0, -170.0), Vector2(-7.0, -171.0), Color("#46513e"), 4.0)
+	draw_line(Vector2(-89.0, -179.0), Vector2(-65.0, -185.0), Color("#46513e"), 4.0)
+	draw_line(Vector2(-59.0, -189.0), Vector2(-34.0, -190.0), Color("#46513e"), 4.0)
+	for hair_index in range(4):
+		var hair_x := -83.0 + float(hair_index) * 18.0
+		draw_line(Vector2(hair_x, -211.0), Vector2(hair_x - 3.0, -218.0), Color("#303c2f"), 2.4)
 
-	# The Gargantuar's hammer makes a raised arc before the impact frame.
+	# The telephone-pole hammer raises, then slams down at the impact frame.
 	var smash_progress := 0.0
 	if _gargantuar_smash_active:
 		smash_progress = 1.0 - _gargantuar_smash_remaining / _gargantuar_smash_duration
-	var hammer_angle := 0.0
+	var hammer_angle := -0.18
 	if _gargantuar_smash_active:
 		if smash_progress < 0.68:
 			var raise_progress := clampf(smash_progress / 0.68, 0.0, 1.0)
 			raise_progress = raise_progress * raise_progress * (3.0 - 2.0 * raise_progress)
-			hammer_angle = lerpf(0.0, -0.92, raise_progress)
+			hammer_angle = lerpf(-0.18, -1.05, raise_progress)
 		else:
 			var slam_progress := clampf((smash_progress - 0.68) / 0.32, 0.0, 1.0)
 			slam_progress = slam_progress * slam_progress * (3.0 - 2.0 * slam_progress)
-			hammer_angle = lerpf(-0.92, 0.72, slam_progress)
-	_draw_gargantuar_hammer(Vector2(-15.0, -15.0), hammer_angle)
+			hammer_angle = lerpf(-1.05, 0.52, slam_progress)
+	_draw_gargantuar_hammer(Vector2(-8.0, -18.0), hammer_angle)
 
-	# The small Imp rides on his back until the half-health throw.
+	# Hands overlap the pole shaft to show Gargantuar gripping his weapon.
+	_draw_zombie_ellipse(Vector2(-51.0, -14.0), 17.0, 13.0, Color("#99aa84"), Color("#40503c"), 3.0, -0.2)
+	_draw_zombie_ellipse(Vector2(52.0, -48.0), 18.0, 14.0, Color("#a2b18a"), Color("#40503c"), 3.0, 0.22)
+	for finger_index in range(3):
+		var finger_y := -22.0 + float(finger_index) * 6.0
+		draw_line(Vector2(-56.0, finger_y), Vector2(-38.0, finger_y + 2.0), Color("#b5c39a"), 2.4)
+		draw_line(Vector2(44.0, finger_y - 32.0), Vector2(61.0, finger_y - 30.0), Color("#b5c39a"), 2.4)
+
+	# A clearly recognizable Imp rides on the rear shoulder until thrown.
 	if not _gargantuar_has_thrown_imp or _gargantuar_throw_anim_remaining > 0.0:
 		var throw_progress := 0.0
 		if _gargantuar_throw_anim_remaining > 0.0:
 			throw_progress = 1.0 - _gargantuar_throw_anim_remaining / 0.72
-		_draw_gargantuar_imp(Vector2(47.0 - throw_progress * 65.0, -183.0 - sin(throw_progress * PI) * 24.0))
+		var rider_center := Vector2(55.0 - throw_progress * 54.0, -178.0 - sin(throw_progress * PI) * 17.0)
+		_draw_gargantuar_imp(rider_center)
 
 
 func _draw_gargantuar_hammer(pivot: Vector2, angle: float) -> void:
-	var near_end := pivot + Vector2(-112.0, 0.0).rotated(angle)
-	var far_end := pivot + Vector2(104.0, 0.0).rotated(angle)
-	draw_line(near_end, far_end, Color("#34251f"), 30.0)
-	draw_line(near_end, far_end, Color("#765036"), 23.0)
-	draw_line(near_end + Vector2(0.0, -5.0).rotated(angle), far_end + Vector2(0.0, -5.0).rotated(angle), Color("#a7794c"), 3.0)
+	# Long wooden telephone-pole shaft, with two bolted crosspieces.
+	var near_end := pivot + Vector2(-145.0, 25.0).rotated(angle)
+	var far_end := pivot + Vector2(130.0, -20.0).rotated(angle)
+	var direction := (far_end - near_end).normalized()
+	var across := direction.rotated(PI * 0.5)
+	var shaft_points := PackedVector2Array([
+		near_end + across * 12.0,
+		far_end + across * 12.0,
+		far_end - across * 12.0,
+		near_end - across * 12.0
+	])
+	_draw_zombie_polygon(shaft_points, Color("#765036"), Color("#30251f"), 4.0)
+	draw_line(near_end + across * 4.0, far_end + across * 4.0, Color("#a77a4d"), 3.0)
+	draw_line(near_end - across * 5.0, far_end - across * 5.0, Color("#4d3628"), 2.2)
+	for grain_index in range(4):
+		var grain_offset := across * (-7.0 + float(grain_index) * 4.5)
+		draw_line(near_end + direction * 18.0 + grain_offset, far_end - direction * 16.0 + grain_offset, Color("#9a7047"), 1.2)
 
-	for plank_offset in [-83.0, -31.0]:
-		var plank_center := pivot + Vector2(plank_offset, 0.0).rotated(angle)
-		var plank_points := PackedVector2Array([
-			Vector2(-13.0, -39.0), Vector2(13.0, -35.0),
-			Vector2(12.0, 38.0), Vector2(-15.0, 34.0)
+	for cross_position in [0.12, 0.34]:
+		var cross_center := near_end.lerp(far_end, cross_position)
+		var cross_points := PackedVector2Array([
+			cross_center - direction * 15.0 + across * 43.0,
+			cross_center + direction * 15.0 + across * 43.0,
+			cross_center + direction * 15.0 - across * 43.0,
+			cross_center - direction * 15.0 - across * 43.0
 		])
-		for point_index in range(plank_points.size()):
-			plank_points[point_index] = plank_center + plank_points[point_index].rotated(angle)
-		_draw_zombie_polygon(plank_points, Color("#62432f"), Color("#2e2420"), 3.0)
-		draw_line(
-			plank_center + Vector2(-6.0, -26.0).rotated(angle),
-			plank_center + Vector2(5.0, 25.0).rotated(angle),
-			Color("#9e774e"),
-			2.5
-		)
+		_draw_zombie_polygon(cross_points, Color("#60422e"), Color("#2b211e"), 3.6)
+		draw_line(cross_center + across * 35.0, cross_center - across * 35.0, Color("#9c744b"), 2.2)
 		for bolt_side in [-1.0, 1.0]:
-			var bolt_pos := plank_center + Vector2(0.0, bolt_side * 28.0).rotated(angle)
-			_draw_zombie_ellipse(bolt_pos, 4.2, 4.2, Color("#a2a6a1"), Color("#30343a"), 1.4)
+			var bolt_pos := cross_center + across * bolt_side * 34.0
+			_draw_zombie_ellipse(bolt_pos, 5.0, 5.0, Color("#b2b9b7"), Color("#30373a"), 1.5)
+			draw_line(bolt_pos + Vector2(-2.0, 0.0), bolt_pos + Vector2(2.0, 0.0), Color("#e0e3d6"), 1.0)
 
 
 func _draw_gargantuar_imp(center: Vector2) -> void:
-	# Small shoulder-riding Imp, visible until the throw animation completes.
-	_draw_zombie_ellipse(center + Vector2(0.0, 12.0), 18.0, 25.0, Color("#a1b18a"), Color("#3d4b38"), 2.4)
-	_draw_zombie_ellipse(center + Vector2(-7.0, 5.0), 5.5, 6.5, Color("#fff0c0"), Color("#374431"), 1.0)
-	_draw_zombie_ellipse(center + Vector2(5.0, 5.0), 7.0, 8.0, Color("#fff0c0"), Color("#374431"), 1.0)
-	_draw_zombie_ellipse(center + Vector2(-6.0, 5.0), 1.5, 1.7, Color("#172018"), Color("#172018"), 0.0)
-	_draw_zombie_ellipse(center + Vector2(6.0, 5.0), 1.7, 1.8, Color("#172018"), Color("#172018"), 0.0)
+	# Full recognizable Imp rider: large uneven-eyed green head, red shirt,
+	# blue shorts, dangling legs and shoes, plus hands gripping the harness.
+	var bob := sin(_animation_time * 2.6) * 1.4
+	var seat := center + Vector2(0.0, bob)
+
+	draw_line(seat + Vector2(-8.0, 20.0), seat + Vector2(-13.0, 38.0), Color("#465b8a"), 7.0)
+	draw_line(seat + Vector2(9.0, 18.0), seat + Vector2(15.0, 35.0), Color("#465b8a"), 7.0)
+	_draw_zombie_ellipse(seat + Vector2(-15.0, 39.0), 9.0, 4.5, Color("#574333"), Color("#302a25"), 1.5)
+	_draw_zombie_ellipse(seat + Vector2(17.0, 36.0), 9.0, 4.5, Color("#574333"), Color("#302a25"), 1.5)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			center + Vector2(-18.0, 18.0), center + Vector2(17.0, 16.0),
-			center + Vector2(15.0, 39.0), center + Vector2(-13.0, 41.0)
+			seat + Vector2(-16.0, 1.0), seat + Vector2(14.0, 0.0),
+			seat + Vector2(13.0, 22.0), seat + Vector2(-12.0, 23.0)
 		]),
-		Color("#a3373e"), Color("#702b32"), 2.0
+		Color("#333b66"), Color("#202944"), 2.0
 	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			seat + Vector2(-13.0, -28.0), seat + Vector2(9.0, -29.0),
+			seat + Vector2(19.0, -7.0), seat + Vector2(13.0, 8.0),
+			seat + Vector2(-15.0, 7.0), seat + Vector2(-21.0, -8.0)
+		]),
+		Color("#a93f43"), Color("#602a31"), 2.8
+	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			seat + Vector2(-9.0, -29.0), seat + Vector2(3.0, -30.0),
+			seat + Vector2(-1.0, -17.0), seat + Vector2(-12.0, -17.0)
+		]),
+		Color("#dfaa8a"), Color("#773b37"), 1.2
+	)
+	draw_line(seat + Vector2(-12.0, -14.0), seat + Vector2(-25.0, -4.0), Color("#354332"), 6.5)
+	draw_line(seat + Vector2(-25.0, -4.0), seat + Vector2(-33.0, 2.0), Color("#9fb18b"), 5.5)
+	draw_line(seat + Vector2(12.0, -14.0), seat + Vector2(22.0, -5.0), Color("#354332"), 6.5)
+	draw_line(seat + Vector2(22.0, -5.0), seat + Vector2(30.0, -1.0), Color("#9fb18b"), 5.5)
+	_draw_zombie_hand(seat + Vector2(-33.0, 2.0), -1.0)
+	_draw_zombie_hand(seat + Vector2(30.0, -1.0), 1.0)
+
+	_draw_zombie_ellipse(seat + Vector2(-2.0, -39.0), 22.0, 23.0, Color("#a5b58e"), Color("#3c4b38"), 2.8)
+	_draw_zombie_ellipse(seat + Vector2(-14.0, -43.0), 7.0, 8.0, Color("#526147"), Color("#374431"), 1.2)
+	_draw_zombie_ellipse(seat + Vector2(-14.0, -43.0), 5.6, 6.3, Color("#fff0c2"), Color("#c4bd8f"), 0.8)
+	_draw_zombie_ellipse(seat + Vector2(-12.5, -43.0), 1.5, 1.8, Color("#182018"), Color("#182018"), 0.0)
+	_draw_zombie_ellipse(seat + Vector2(3.0, -44.0), 9.0, 10.0, Color("#526147"), Color("#374431"), 1.2)
+	_draw_zombie_ellipse(seat + Vector2(3.0, -44.0), 7.4, 8.5, Color("#fff2c5"), Color("#c4bd8f"), 0.8)
+	_draw_zombie_ellipse(seat + Vector2(4.5, -44.0), 1.8, 2.0, Color("#182018"), Color("#182018"), 0.0)
+	_draw_zombie_ellipse(seat + Vector2(-2.0, -28.0), 13.0, 6.5, Color("#38272a"), Color("#38272a"), 0.0)
+	for tooth_index in range(3):
+		var tooth_x := -10.0 + float(tooth_index) * 8.0
+		draw_line(seat + Vector2(tooth_x, -32.0), seat + Vector2(tooth_x + 4.0, -26.0), Color("#eee6cc"), 2.4)
+	draw_line(seat + Vector2(-17.0, -58.0), seat + Vector2(-22.0, -63.0), Color("#344132"), 2.2)
+	draw_line(seat + Vector2(0.0, -61.0), seat + Vector2(0.0, -66.0), Color("#344132"), 2.2)
