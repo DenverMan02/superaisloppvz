@@ -1612,6 +1612,10 @@ func _draw_mashed_destruction(s: float) -> void:
 
 	# The reference's creamy mashed-potato beard/moustache is a large, connected
 	# cluster that covers the lower face, rather than a ring of small flames.
+	var mash_phase := _animation_time * 1.8 + _animation_phase + 0.9
+	var mash_breath := sin(mash_phase * 0.8) * 0.014
+	var mash_bob := sin(mash_phase) * 1.2 * s
+	draw_set_transform(Vector2(0.0, mash_bob), sin(mash_phase * 0.55) * 0.012, Vector2(1.0 + mash_breath, 1.0 - mash_breath))
 	var mash_color := Color("#f2d78c")
 	var mash_outline := Color("#a17a45")
 	_draw_ellipse(Vector2(0.0, 24.0) * s, 33.0 * s, 21.0 * s, mash_color, mash_outline, 3.0 * s)
@@ -1619,6 +1623,7 @@ func _draw_mashed_destruction(s: float) -> void:
 	_draw_ellipse(Vector2(22.0, 19.0) * s, 18.0 * s, 14.0 * s, Color("#ead087"), mash_outline, 2.5 * s, 0.35)
 	_draw_ellipse(Vector2(-5.0, 36.0) * s, 19.0 * s, 11.0 * s, Color("#e8c778"), mash_outline, 2.2 * s, -0.2)
 	_draw_ellipse(Vector2(11.0, 34.0) * s, 16.0 * s, 10.0 * s, Color("#f5df9e"), mash_outline, 2.0 * s, 0.2)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# A small angry mouth remains visible beneath the moustache.
 	_draw_ellipse(Vector2(4.0, 37.0) * s, 12.0 * s, 6.0 * s, Color("#502625"), Color("#502625"), 0.0)
 	_draw_outlined_polygon(
