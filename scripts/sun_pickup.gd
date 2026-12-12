@@ -64,6 +64,16 @@ func contains_point(point: Vector2) -> bool:
 	return global_position.distance_to(point) <= hit_radius
 
 
+func get_collection_position() -> Vector2:
+	# While falling, Sun Tower checks the tile this pickup will land on, not
+	# its temporary position high above the lawn.
+	return _fall_target_position if _is_falling else global_position
+
+
+func is_claimed_by_sun_tower() -> bool:
+	return _is_being_attracted or _attract_after_fall
+
+
 func attract_to(target: Vector2) -> void:
 	if _is_being_attracted or _attract_after_fall:
 		return
