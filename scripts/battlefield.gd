@@ -974,7 +974,7 @@ func _cancel_plant_drag() -> void:
 
 func _finish_plant_drag(drop_position: Vector2) -> void:
 	var source := _dragged_plant
-	if not is_instance_valid(source):
+	if not is_instance_valid(source) or source.is_queued_for_deletion():
 		_cancel_plant_drag()
 		return
 
