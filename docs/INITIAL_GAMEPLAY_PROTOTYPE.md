@@ -1,22 +1,26 @@
 # Initial gameplay prototype
 
-This prototype uses a **tiered fusion loop**. The seed bank offers the two Tier 1 base plants; Repeater, Gatling Pea, Twin Sunflower, Sun Tower, and Solar Pea are created through fusion rather than selected as ordinary seed packets. Solar Pea is the first specifically approved cross-species recipe.
+This prototype uses a **tiered fusion loop**. The seed bank offers three Tier 1 base plants: Peashooter, Sunflower, and Wall-nut. Repeater, Gatling Pea, Twin Sunflower, Sun Tower, Solar Pea, and the Wall-nut hybrids are created through fusion rather than selected as ordinary seed packets.
 
 ## Seed packets and fusion recipes
 
-| Tier | Pea line | Sun line |
-| --- | --- | --- |
-| 1 | Peashooter | Sunflower |
-| 2 | Repeater = Peashooter + Peashooter; Solar Pea = Peashooter + Sunflower (cross-fusion) | Twin Sunflower = Sunflower + Sunflower |
-| 3 | Gatling Pea = Repeater + Repeater | Sun Tower = Twin Sunflower + Twin Sunflower |
+| Tier | Pea line | Sun line | Nut line |
+| --- | --- | --- | --- |
+| 1 | Peashooter | Sunflower | Wall-nut |
+| 2 | Repeater = Peashooter + Peashooter; Solar Pea = Peashooter + Sunflower; Pea-nut = Peashooter + Wall-nut | Twin Sunflower = Sunflower + Sunflower; Sunflower Seeds = Sunflower + Wall-nut | Tall-nut = Wall-nut + Wall-nut |
+| 3 | Gatling Pea = Repeater + Repeater; Three-nut = Tall-nut + Pea-nut | Sun Tower = Twin Sunflower + Twin Sunflower | Jugger-nut = Tall-nut + Tall-nut |
 
-To fuse, drag one plant and drop it directly onto another. Self-fusion recipes require two identical plants of the same tier. The one approved cross-species exception is Peashooter + Sunflower = Solar Pea; either drag direction works. All other unlisted pairs are rejected. The dragged plant is consumed and the receiving plant upgrades in place. Fusion itself costs no additional sun; each original plant was already purchased. Tier 3 plants have no further fusion recipe yet.
+To fuse, drag one plant and drop it directly onto another. Self-fusion recipes require two identical plants of the same tier. Cross-species recipes are individually defined above; either drag direction works, and all other unlisted pairs are rejected. The dragged plant is consumed and the receiving plant upgrades in place. Fusion itself costs no additional sun; each original plant was already purchased.
 
 ## Included prototype systems
 
-- Two seed packets: Peashooter (100 sun) and Sunflower (50 sun).
+- Three seed packets: Peashooter (100 sun), Sunflower (50 sun), and Wall-nut (50 sun).
 - Click-to-place on the configurable lawn.
 - Repeater (one head with a single nozzle and a two-pea burst) and Gatling Pea (the Repeater design with a helmet and four-port muzzle) attack patterns, plus multi-head flower production, unlocked through fusion.
+- Wall-nut, Tall-nut, and Jugger-nut defensive forms. The nut family has no stem and visibly loses shell chunks at 50% and 25% health remaining.
+- Sunflower Seeds: a Wall-nut/Sunflower hybrid that produces a 25-sun pickup for each 25% of its maximum health lost.
+- Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It only acquires targets within four tiles, and its projectiles despawn after four tiles.
+- Three-nut: a Tall-nut/Pea-nut hybrid with a three-shot burst and the same four-tile range restriction.
 - Solar Pea cross-fusion: combine a Peashooter and Sunflower. It fires a normal pea for six shots, then a Solar Pea on the seventh; a Solar Pea projectile creates one 25-sun pickup when it hits a zombie.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
 - Clickable sun pickups and plant-based sun production.
@@ -37,6 +41,7 @@ These are playtest defaults, not locked balance:
 - Twin Sunflower: two separate 25-sun pickups about every 6 seconds (one per head).
 - Sun Tower: three separate 50-sun pickups about every 10 seconds (one per head).
 - Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
+- Wall-nut family maximum health placeholders: Wall-nut 1200, Tall-nut 1900, Jugger-nut 2800, Sunflower Seeds 1400, Pea-nut 1550, and Three-nut 2300.
 - Starting sun: 150.
 
 The board defaults to 5 lanes by 9 columns and reserves side margins for the house and road. The garden backdrop is drawn procedurally with a coordinated grass palette. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
@@ -48,3 +53,4 @@ The board defaults to 5 lanes by 9 columns and reserves side margins for the hou
 - The Sun Tower's final identity and ability.
 - The elemental matchup chart and each species' final element assignment. Elements remain empty until the chart is agreed.
 - Waves, additional zombie types, projectile special effects, and win conditions.
+- Final balancing of the Wall-nut family health values, Sunflower Seeds damage-to-sun threshold, and nut-shooter damage/range.
