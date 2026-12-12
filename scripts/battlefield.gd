@@ -21,22 +21,26 @@ const CARD_START_Y: float = 16.0
 	set(value):
 		lane_count = maxi(1, value)
 		queue_redraw()
+		_update_foreground_tree()
 
 @export_range(1, 30, 1) var column_count: int = 9:
 	set(value):
 		column_count = maxi(1, value)
 		queue_redraw()
+		_update_foreground_tree()
 
 # Larger default tiles let the lawn and its units use more of a 1080p viewport.
 @export var cell_size: Vector2 = Vector2(168.0, 150.0):
 	set(value):
 		cell_size = Vector2(maxf(value.x, 1.0), maxf(value.y, 1.0))
 		queue_redraw()
+		_update_foreground_tree()
 
 @export_range(0.0, 20.0, 0.5) var cell_gap: float = 3.0:
 	set(value):
 		cell_gap = maxf(value, 0.0)
 		queue_redraw()
+		_update_foreground_tree()
 
 @export var background_color: Color = Color("#507e4d")
 @export var board_border_color: Color = Color("#263b2d")
