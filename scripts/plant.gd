@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
