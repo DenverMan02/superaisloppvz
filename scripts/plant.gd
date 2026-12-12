@@ -2,8 +2,8 @@
 extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
-signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float)
-signal sun_produced(origin: Vector2, amount: int)
+signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float, sun_landing_position: Vector2)
+signal sun_produced(origin: Vector2, amount: int, landing_position: Vector2)
 signal sun_tower_collect_requested(origin: Vector2, lane_index: int, column_index: int)
 
 @export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut")
@@ -11,6 +11,7 @@ var plant_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export_range(0, 29, 1) var column_index: int = 0
 @export var cell_size: Vector2 = Vector2(88.0, 88.0)
+@export var tile_background_color: Color = Color("#62964d")
 @export var health: float = 300.0
 
 # The element chart is not finalized yet. Keep this explicit and empty rather
@@ -229,7 +230,8 @@ func take_damage(amount: float) -> void:
 		while damage_threshold > 0.0 and _damage_since_sun >= damage_threshold:
 			_damage_since_sun -= damage_threshold
 			var scale_factor := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-			sun_produced.emit(to_global(Vector2(0.0, -57.0 * scale_factor)), 25)
+			var spawn_position := to_global(Vector2(0.0, -57.0 * scale_factor))
+			sun_produced.emit(spawn_position, 25, _sun_landing_position())
 
 	if health <= 0.0:
 		queue_free()
@@ -334,7 +336,8 @@ func _emit_queued_shots() -> void:
 			_projectile_damage(),
 			560.0,
 			solar_shot,
-			_projectile_range_pixels()
+			_projectile_range_pixels(),
+			_sun_landing_position()
 		)
 
 	_queued_solar_shots.clear()
@@ -380,7 +383,7 @@ func _emit_produced_suns() -> void:
 		var spec: Dictionary = heads[head_index]
 		var radius: float = spec["radius"]
 		var spawn_position := _flower_head_world_position(head_index, s, Vector2(0.0, -radius * 1.12))
-		sun_produced.emit(spawn_position, _production_amount())
+		sun_produced.emit(spawn_position, _production_amount(head_index), _sun_landing_position())
 
 	# Sun Tower produces its normal three pickups first, then vacuums nearby
 	# sun from a centered 3x3-cell area.
@@ -474,12 +477,16 @@ func _sun_drop_count() -> int:
 	return 1
 
 
-func _production_amount() -> int:
-	# Each Sun Tower head produces a larger pickup; other flower heads
-	# produce one normal pickup each.
-	if plant_type == 5:
+func _production_amount(head_index: int) -> int:
+	# Sun Tower's side heads produce 25 each; its center head produces 50.
+	if plant_type == 5 and head_index == 2:
 		return 50
 	return 25
+
+
+func _sun_landing_position() -> Vector2:
+	# Plant nodes are lifted slightly above their cell center for their visuals.
+	return to_global(Vector2(0.0, -cell_size.y * 0.055))
 
 
 func _draw() -> void:
@@ -1150,35 +1157,76 @@ func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color
 
 func _draw_nut_damage(radius_x: float, radius_y: float, s: float) -> void:
 	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
+
 	if health_ratio <= 0.50:
-		# At half health, a chunk is missing from the upper-right shell edge.
-		_draw_outlined_polygon(
+		# Half-health damage removes one irregular bite from the upper-right
+		# edge. The grass-colored cutout follows the shell contour instead of
+		# sitting on top as a detached dark rectangle.
+		var upper_chip := PackedVector2Array([
+			Vector2(radius_x * 0.34, -radius_y * 1.10),
+			Vector2(radius_x * 0.78, -radius_y * 1.08),
+			Vector2(radius_x * 1.08, -radius_y * 0.70),
+			Vector2(radius_x * 0.91, -radius_y * 0.66),
+			Vector2(radius_x * 0.78, -radius_y * 0.78),
+			Vector2(radius_x * 0.69, -radius_y * 0.58),
+			Vector2(radius_x * 0.58, -radius_y * 0.72),
+			Vector2(radius_x * 0.47, -radius_y * 0.57),
+			Vector2(radius_x * 0.45, -radius_y * 0.84)
+		])
+		draw_colored_polygon(upper_chip, tile_background_color)
+		draw_polyline(
 			PackedVector2Array([
-				Vector2(radius_x * 0.56, -radius_y * 0.94),
-				Vector2(radius_x * 0.99, -radius_y * 0.70),
-				Vector2(radius_x * 0.82, -radius_y * 0.48),
-				Vector2(radius_x * 0.63, -radius_y * 0.58),
-				Vector2(radius_x * 0.45, -radius_y * 0.74)
+				Vector2(radius_x * 0.91, -radius_y * 0.66),
+				Vector2(radius_x * 0.78, -radius_y * 0.78),
+				Vector2(radius_x * 0.69, -radius_y * 0.58),
+				Vector2(radius_x * 0.58, -radius_y * 0.72),
+				Vector2(radius_x * 0.47, -radius_y * 0.57)
 			]),
-			Color("#523522"), Color("#e0b477"), 1.8 * s
+			Color("#9a622c"),
+			2.4 * s,
+			true
+		)
+		# A short crack branches inward from the chipped edge.
+		draw_line(
+			Vector2(radius_x * 0.69, -radius_y * 0.58),
+			Vector2(radius_x * 0.62, -radius_y * 0.43),
+			Color("#865323"),
+			1.8 * s
+		)
+
+	if health_ratio <= 0.25:
+		# Critical damage adds a broader, scalloped bite along the lower-left
+		# contour. It uses the same grass mask and a continuous exposed edge.
+		var lower_chip := PackedVector2Array([
+			Vector2(-radius_x * 1.10, radius_y * 0.18),
+			Vector2(-radius_x * 1.08, radius_y * 0.72),
+			Vector2(-radius_x * 0.70, radius_y * 1.08),
+			Vector2(-radius_x * 0.65, radius_y * 0.86),
+			Vector2(-radius_x * 0.82, radius_y * 0.74),
+			Vector2(-radius_x * 0.59, radius_y * 0.60),
+			Vector2(-radius_x * 0.78, radius_y * 0.48),
+			Vector2(-radius_x * 0.55, radius_y * 0.36),
+			Vector2(-radius_x * 0.84, radius_y * 0.25)
+		])
+		draw_colored_polygon(lower_chip, tile_background_color)
+		draw_polyline(
+			PackedVector2Array([
+				Vector2(-radius_x * 0.65, radius_y * 0.86),
+				Vector2(-radius_x * 0.82, radius_y * 0.74),
+				Vector2(-radius_x * 0.59, radius_y * 0.60),
+				Vector2(-radius_x * 0.78, radius_y * 0.48),
+				Vector2(-radius_x * 0.55, radius_y * 0.36),
+				Vector2(-radius_x * 0.84, radius_y * 0.25)
+			]),
+			Color("#9a622c"),
+			2.4 * s,
+			true
 		)
 		draw_line(
-			Vector2(radius_x * 0.57, -radius_y * 0.73),
-			Vector2(radius_x * 0.78, -radius_y * 0.60),
-			Color("#2f2119"), 2.0 * s
-		)
-	if health_ratio <= 0.25:
-		# Critical health adds a second missing chunk on the lower-left edge.
-		_draw_outlined_polygon(
-			PackedVector2Array([
-				Vector2(-radius_x * 0.98, radius_y * 0.22),
-				Vector2(-radius_x * 0.76, radius_y * 0.18),
-				Vector2(-radius_x * 0.71, radius_y * 0.42),
-				Vector2(-radius_x * 0.49, radius_y * 0.57),
-				Vector2(-radius_x * 0.80, radius_y * 0.77),
-				Vector2(-radius_x * 1.01, radius_y * 0.54)
-			]),
-			Color("#493020"), Color("#d9a96f"), 1.8 * s
+			Vector2(-radius_x * 0.59, radius_y * 0.60),
+			Vector2(-radius_x * 0.43, radius_y * 0.51),
+			Color("#865323"),
+			1.8 * s
 		)
 
 
