@@ -21,6 +21,8 @@ To fuse, drag one plant and drop it directly onto an identical plant. Both plant
 - Clickable sun pickups and plant-based sun production.
 - Procedural placeholder drawings; no imported sprites or art packs.
 - Keyboard shortcuts 1 and 2 for seed selection, Escape to deselect, and R to restart after game over.
+- First zombie arrives after 30 seconds; subsequent zombies arrive every 24 seconds.
+- The garden scene frames the lawn with a house on the left and a road on the right. These are procedural placeholders.
 
 ## Temporary prototype tuning
 
@@ -35,7 +37,7 @@ These are playtest defaults, not locked balance:
 - Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
 - Starting sun: 150.
 
-The board defaults to 5 lanes by 9 columns and uses larger tiles to occupy more of the viewport. The garden backdrop is drawn procedurally. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
+The board defaults to 5 lanes by 9 columns and reserves side margins for the house and road. The garden backdrop is drawn procedurally with a coordinated grass palette. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
 
 ## Still open
 
