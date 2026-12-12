@@ -13,9 +13,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	# The sun floats into place once, then stays anchored while its artwork animates.
 	var rise_time := minf(_age, 0.5)
-	var idle_time := maxf(_age - 0.5, 0.0)
-	position.y = _spawn_position.y - rise_time * 18.0 + sin(idle_time * 2.4) * 2.2
+	position.y = _spawn_position.y - rise_time * 18.0
 
 	if _age >= 11.0:
 		modulate = Color(1.0, 1.0, 1.0, clampf(12.0 - _age, 0.0, 1.0))
@@ -30,11 +30,30 @@ func contains_point(point: Vector2) -> bool:
 
 
 func _draw() -> void:
-	# The rays rotate slowly while the sun itself gently pulses and bobs.
-	for ray_index in range(8):
-		var angle := TAU * float(ray_index) / 8.0 + _age * 0.55
-		var direction := Vector2(cos(angle), sin(angle))
-		draw_line(direction * 13.0, direction * 20.0, Color("#ffbd3c"), 4.0)
-	var pulse := sin(_age * 4.0) * 0.9
-	draw_circle(Vector2.ZERO, 14.0 + pulse, Color("#ffd84c"))
-	draw_circle(Vector2(-4.0, -4.0), 4.0, Color("#fff4ad"))
+	# Procedural interpretation of References/Misc/Sun.webp: eight sharp,
+	# luminous rays around a glossy circular core.
+	draw_set_transform(Vector2.ZERO, _age * 0.34, Vector2.ONE)
+	_draw_sunburst(25.0, 13.5, Color("#fff02b"))
+	_draw_sunburst(20.0, 10.5, Color(1.0, 0.98, 0.56, 0.78))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Only the inner disk pulses in size; the rotating burst remains distinct.
+	var pulse := 1.0 + sin(_age * 3.8) * 0.055
+	var core_radius := 13.0 * pulse
+	draw_circle(Vector2.ZERO, core_radius + 2.0, Color("#f2c800"))
+	draw_circle(Vector2.ZERO, core_radius, Color("#ffe318"))
+	draw_circle(Vector2(-0.8, -1.0), core_radius * 0.79, Color("#ffed43"))
+
+	# A glossy highlight shifts gently around the center as the rays rotate.
+	var highlight_offset := Vector2(-2.8, -3.2).rotated(-_age * 0.34)
+	draw_circle(highlight_offset, core_radius * 0.34, Color("#fff9bc"))
+	draw_circle(highlight_offset + Vector2(1.0, 1.0), core_radius * 0.19, Color("#ffffff"))
+
+
+func _draw_sunburst(outer_radius: float, inner_radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for point_index in range(16):
+		var angle := -PI * 0.5 + float(point_index) * TAU / 16.0
+		var radius := outer_radius if point_index % 2 == 0 else inner_radius
+		points.append(Vector2(cos(angle), sin(angle)) * radius)
+	draw_colored_polygon(points, color)
