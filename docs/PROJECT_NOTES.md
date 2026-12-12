@@ -39,9 +39,11 @@
 ### Plant accessories (future feature)
 
 - The user would like to add plant accessories in the future.
-- Accessories should ideally carry over when plants fuse, so a plant's customization can persist through fusion rather than being discarded.
-- The accessory inheritance and visual transformation rules are not yet defined. The architecture should leave room for accessory data to be inherited or transformed by authored fusion recipes.
-- Accessories may eventually be cosmetic, functional, or a combination; this is an idea to explore, not a finalized system.
+- Accessories are equipped onto regular plants; **fusions cannot be equipped with accessories directly**.
+- Fusions inherit accessories from their ingredient plants.
+- Pure/self-fusions upgrade inherited accessories rather than simply carrying them over unchanged. This is especially relevant to multihead pure fusions such as Twin Sunflower.
+- Mixed-fusion accessory inheritance and pure-fusion accessory upgrades should be supported by data-driven rules. Exact conflict handling when ingredients carry different accessories, upgrade tiers, effects, and visual transformations remain to be designed.
+- Accessories may be cosmetic, functional, or a combination; the full system remains a future feature.
 
 ### Zombie leveling and equipment
 
@@ -66,7 +68,7 @@
 
 - Build modular systems from this point forward to avoid repeated rewrites as content expands.
 - Prefer separating reusable engine behavior from data/content definitions.
-- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, future plant accessory inheritance, zombie equipment/perk progressions, grid object and hazard definitions, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
+- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, future plant accessory inheritance and pure-fusion upgrade rules, zombie equipment/perk progressions, grid object and hazard definitions, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
 - Treat the three-base-ingredient guideline as a design constraint for authored recipes; do not assume every hybrid automatically has a full tier progression.
 
 ## Collaboration and source-of-truth rules
