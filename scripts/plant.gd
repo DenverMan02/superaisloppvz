@@ -215,80 +215,46 @@ func _production_amount() -> int:
 func _draw() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var height := cell_size.y
-
 	_draw_ground_shadow(Vector2(0.0, height * 0.36), cell_size.x * 0.27 * s, 7.0 * s)
-	_draw_stem_and_leaves(s)
 
 	match plant_type:
 		0:
-			# One classic pea head with one forward-facing pea tube.
-			var pea_center := Vector2(-8.0 * s, -45.0 * s)
-			_draw_pea_barrel(pea_center + Vector2(17.0 * s, -1.0 * s), pea_center + Vector2(57.0 * s, -1.0 * s), 24.0 * s, s)
-			_draw_pea_head(pea_center, 37.0 * s, Color("#62b64b"), s)
+			_draw_pea_plant(s, false)
 		1:
-			# Repeater is still ONE head: its distinctive feature is the pair
-			# of parallel pea tubes, not a second head.
-			var repeater_center := Vector2(-9.0 * s, -45.0 * s)
-			_draw_pea_barrel(repeater_center + Vector2(17.0 * s, -10.0 * s), repeater_center + Vector2(60.0 * s, -10.0 * s), 17.0 * s, s)
-			_draw_pea_barrel(repeater_center + Vector2(17.0 * s, 10.0 * s), repeater_center + Vector2(60.0 * s, 10.0 * s), 17.0 * s, s)
-			_draw_pea_head(repeater_center, 37.0 * s, Color("#62b64b"), s)
+			_draw_pea_plant(s, true)
 		2:
-			# Gatling Pea has one head, a four-tube firing cluster and a small helmet.
-			var gatling_center := Vector2(-12.0 * s, -44.0 * s)
-			for barrel_index in range(4):
-				var barrel_y := (-21.0 + float(barrel_index) * 14.0) * s
-				_draw_pea_barrel(
-					gatling_center + Vector2(18.0 * s, barrel_y),
-					gatling_center + Vector2(64.0 * s, barrel_y),
-					10.5 * s,
-					s
-				)
-			_draw_pea_head(gatling_center, 36.0 * s, Color("#589f43"), s)
-			_draw_gatling_helmet(gatling_center, s)
+			_draw_gatling_pea(s)
 		3:
-			_draw_sunflower_face(Vector2(0.0, -45.0 * s), 27.0 * s, s)
+			_draw_sunflower(s)
 		4:
-			# Two heads, each visibly capable of producing its own sun.
-			_draw_sunflower_face(Vector2(-33.0 * s, -47.0 * s), 22.0 * s, s)
-			_draw_sunflower_face(Vector2(33.0 * s, -47.0 * s), 22.0 * s, s)
+			_draw_twin_sunflower(s)
 		5:
 			_draw_sun_tower(s)
 
 
-func _draw_ground_shadow(center: Vector2, radius_x: float, radius_y: float) -> void:
+func _ellipse_points(center: Vector2, radius_x: float, radius_y: float, rotation: float = 0.0) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for point_index in range(24):
-		var angle := TAU * float(point_index) / 24.0
-		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
-	draw_colored_polygon(points, Color(0.14, 0.25, 0.12, 0.30))
+	for point_index in range(28):
+		var angle := TAU * float(point_index) / 28.0
+		var point := Vector2(cos(angle) * radius_x, sin(angle) * radius_y).rotated(rotation)
+		points.append(center + point)
+	return points
 
 
-func _draw_stem_and_leaves(s: float) -> void:
-	# A tapered central stem with distinct, pointed leaves.
-	draw_line(Vector2(0.0, 31.0 * s), Vector2(-1.0 * s, -38.0 * s), Color("#245d32"), 13.0 * s)
-	draw_line(Vector2(-1.0 * s, 28.0 * s), Vector2(-2.0 * s, -35.0 * s), Color("#70b84d"), 7.0 * s)
-
-	var left_leaf := PackedVector2Array([
-		Vector2(-4.0 * s, 13.0 * s),
-		Vector2(-28.0 * s, 1.0 * s),
-		Vector2(-61.0 * s, 4.0 * s),
-		Vector2(-50.0 * s, 25.0 * s),
-		Vector2(-25.0 * s, 36.0 * s),
-		Vector2(-2.0 * s, 28.0 * s)
-	])
-	_draw_outlined_polygon(left_leaf, Color("#4e9b42"), Color("#286638"), 4.0 * s)
-	draw_line(Vector2(-5.0 * s, 26.0 * s), Vector2(-49.0 * s, 9.0 * s), Color("#a1d66a"), 2.0 * s)
-
-	var right_leaf := PackedVector2Array([
-		Vector2(2.0 * s, 27.0 * s),
-		Vector2(25.0 * s, 5.0 * s),
-		Vector2(58.0 * s, 2.0 * s),
-		Vector2(55.0 * s, 21.0 * s),
-		Vector2(32.0 * s, 36.0 * s),
-		Vector2(4.0 * s, 35.0 * s)
-	])
-	_draw_outlined_polygon(right_leaf, Color("#66ae45"), Color("#286638"), 4.0 * s)
-	draw_line(Vector2(5.0 * s, 31.0 * s), Vector2(51.0 * s, 9.0 * s), Color("#b1df75"), 2.0 * s)
+func _draw_ellipse(
+	center: Vector2,
+	radius_x: float,
+	radius_y: float,
+	fill: Color,
+	outline: Color,
+	line_width: float,
+	rotation: float = 0.0
+) -> void:
+	var points := _ellipse_points(center, radius_x, radius_y, rotation)
+	draw_colored_polygon(points, fill)
+	if line_width > 0.0:
+		for point_index in range(points.size()):
+			draw_line(points[point_index], points[(point_index + 1) % points.size()], outline, line_width)
 
 
 func _draw_outlined_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
@@ -297,128 +263,298 @@ func _draw_outlined_polygon(points: PackedVector2Array, fill: Color, outline: Co
 		draw_line(points[point_index], points[(point_index + 1) % points.size()], outline, line_width)
 
 
-func _draw_pea_barrel(start: Vector2, finish: Vector2, thickness: float, s: float) -> void:
-	# Two-tone tube with a visible dark opening at the front.
-	draw_line(start, finish, Color("#285d32"), thickness + 5.0 * s)
-	draw_line(start, finish, Color("#70b94a"), thickness)
-	draw_line(
-		start + Vector2(0.0, -thickness * 0.24),
-		finish + Vector2(0.0, -thickness * 0.24),
-		Color("#a5d96d"),
-		maxf(2.0 * s, thickness * 0.12)
-	)
-	draw_circle(finish, thickness * 0.34, Color("#285d32"))
-	draw_circle(finish, thickness * 0.25, Color("#172f20"))
-	draw_circle(finish + Vector2(-1.5 * s, -1.5 * s), thickness * 0.09, Color("#83bd55"))
-
-
-func _draw_pea_head(center: Vector2, radius: float, base_color: Color, s: float) -> void:
-	# A single rounded pea head with two eyes. The muzzle is supplied by its tubes.
-	draw_circle(center, radius + 3.0 * s, Color("#245d32"))
-	draw_circle(center + Vector2(-2.0 * s, -2.0 * s), radius, base_color)
-	draw_circle(center + Vector2(-radius * 0.34, -radius * 0.43), radius * 0.31, base_color.lightened(0.22))
-	draw_arc(
-		center + Vector2(-radius * 0.12, radius * 0.35),
-		radius * 0.46,
-		0.15,
-		PI - 0.15,
-		16,
-		Color("#34743a"),
-		maxf(2.0 * s, radius * 0.07)
-	)
-
-	for eye_index in range(2):
-		var eye_offset := Vector2((-10.0 + float(eye_index) * 17.0) * s, -radius * 0.23)
-		var eye_center := center + eye_offset
-		draw_circle(eye_center, 7.7 * s, Color("#28512f"))
-		draw_circle(eye_center, 6.0 * s, Color("#fff2d8"))
-		draw_circle(eye_center + Vector2(1.8 * s, 0.7 * s), 3.1 * s, Color("#172b20"))
-		draw_circle(eye_center + Vector2(2.6 * s, -1.5 * s), 1.1 * s, Color.WHITE)
-
-
-func _draw_gatling_helmet(center: Vector2, s: float) -> void:
-	var helmet := PackedVector2Array([
-		center + Vector2(-34.0 * s, -15.0 * s),
-		center + Vector2(-30.0 * s, -42.0 * s),
-		center + Vector2(-15.0 * s, -57.0 * s),
-		center + Vector2(14.0 * s, -57.0 * s),
-		center + Vector2(31.0 * s, -43.0 * s),
-		center + Vector2(34.0 * s, -20.0 * s),
-		center + Vector2(22.0 * s, -25.0 * s),
-		center + Vector2(-22.0 * s, -25.0 * s)
+func _draw_leaf(center: Vector2, length: float, half_width: float, angle: float, s: float) -> void:
+	var direction := Vector2(cos(angle), sin(angle))
+	var side := Vector2(-direction.y, direction.x)
+	var base := center - direction * length * 0.5
+	var tip := center + direction * length * 0.5
+	var points := PackedVector2Array([
+		base,
+		center - direction * length * 0.12 + side * half_width,
+		tip,
+		center - direction * length * 0.12 - side * half_width
 	])
-	_draw_outlined_polygon(helmet, Color("#527b36"), Color("#244e2e"), 4.0 * s)
+	_draw_outlined_polygon(points, Color("#65ae45"), Color("#286238"), 3.0 * s)
+	draw_line(base + direction * length * 0.16, tip - direction * length * 0.13, Color("#a6d96a"), 1.5 * s)
+
+
+func _draw_base_rosette(s: float) -> void:
+	# Three broad basal leaves give every plant a planted, leafy silhouette.
+	_draw_leaf(Vector2(-13.0 * s, 27.0 * s), 43.0 * s, 13.0 * s, PI + 0.08, s)
+	_draw_leaf(Vector2(14.0 * s, 27.0 * s), 43.0 * s, 13.0 * s, -0.08, s)
+	_draw_leaf(Vector2(0.0, 27.0 * s), 31.0 * s, 12.0 * s, -PI * 0.5, s)
+
+
+func _draw_stem_segment(from: Vector2, to: Vector2, s: float) -> void:
+	draw_line(from, to, Color("#245d32"), 10.0 * s)
+	draw_line(from, to, Color("#63ad49"), 6.0 * s)
 	draw_line(
-		center + Vector2(-27.0 * s, -38.0 * s),
-		center + Vector2(25.0 * s, -38.0 * s),
-		Color("#9bc65b"),
-		3.0 * s
+		from + Vector2(-1.4 * s, 0.0),
+		to + Vector2(-1.4 * s, 0.0),
+		Color("#a1d46a"),
+		1.5 * s
 	)
 
 
-func _draw_sunflower_face(center: Vector2, radius: float, s: float) -> void:
-	# Long, pointed golden petals radiate from a textured brown seed head.
-	for petal_index in range(20):
-		var angle := TAU * float(petal_index) / 20.0
+func _draw_pea_plant(s: float, is_repeater: bool) -> void:
+	_draw_base_rosette(s)
+	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(-4.0 * s, -17.0 * s), s)
+	_draw_stem_segment(Vector2(-4.0 * s, -17.0 * s), Vector2(-13.0 * s, -48.0 * s), s)
+	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
+
+	if is_repeater:
+		# Repeater keeps a single shooter head and nozzle. Its leafy crown and
+		# determined eyebrows distinguish it; its two-shot burst is gameplay logic.
+		_draw_leaf(Vector2(-38.0 * s, -66.0 * s), 34.0 * s, 13.0 * s, -2.0, s)
+		_draw_leaf(Vector2(-48.0 * s, -51.0 * s), 33.0 * s, 12.0 * s, 2.8, s)
+		_draw_leaf(Vector2(-31.0 * s, -80.0 * s), 29.0 * s, 10.0 * s, -1.7, s)
+
+	var head_center := Vector2(-12.0 * s, -49.0 * s)
+	var head_color := Color("#62b84a") if not is_repeater else Color("#6ac44c")
+	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, true)
+	if is_repeater:
+		_draw_pea_brows(head_center, 38.0 * s, s)
+
+
+func _draw_pea_head(
+	center: Vector2,
+	radius: float,
+	base_color: Color,
+	s: float,
+	show_eyes: bool = true,
+	show_muzzle: bool = true
+) -> void:
+	# A round pea-shaped cranium and a broad, forward-facing trumpet opening.
+	draw_circle(center + Vector2(0.0, 2.0 * s), radius + 3.0 * s, Color("#245d32"))
+	draw_circle(center, radius, Color("#438b35"))
+	draw_circle(center + Vector2(-2.0 * s, -2.0 * s), radius - 2.0 * s, base_color)
+	_draw_ellipse(
+		center + Vector2(-10.0 * s, -13.0 * s),
+		radius * 0.52,
+		radius * 0.32,
+		Color("#a5df63"),
+		Color("#a5df63"),
+		0.0,
+		-0.35
+	)
+	_draw_ellipse(
+		center + Vector2(-1.0 * s, radius * 0.43),
+		radius * 0.68,
+		radius * 0.20,
+		Color("#4d9e3c"),
+		Color("#4d9e3c"),
+		0.0
+	)
+
+	if show_eyes:
+		for eye_index in range(2):
+			var eye_x := (-0.27 if eye_index == 0 else 0.16) * radius
+			var eye_y := -0.25 * radius + (2.0 * s if eye_index == 1 else 0.0)
+			var eye_center := center + Vector2(eye_x, eye_y)
+			_draw_ellipse(eye_center, 4.8 * s, 7.1 * s, Color("#111a14"), Color("#111a14"), 0.0)
+			_draw_ellipse(eye_center + Vector2(-0.8 * s, -1.2 * s), 1.7 * s, 2.7 * s, Color.WHITE, Color.WHITE, 0.0)
+
+	if show_muzzle:
+		_draw_pea_muzzle(center, radius, s)
+
+
+func _draw_pea_muzzle(center: Vector2, radius: float, s: float) -> void:
+	var muzzle_center := center + Vector2(radius * 0.66, -radius * 0.02)
+	_draw_ellipse(muzzle_center, radius * 0.58, radius * 0.53, Color("#2a6d2d"), Color("#20532b"), 3.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), radius * 0.46, radius * 0.43, Color("#8bd44f"), Color("#347b32"), 2.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(2.0 * s, 1.0 * s), radius * 0.31, radius * 0.34, Color("#1a351d"), Color("#245629"), 2.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(-radius * 0.18, -radius * 0.24), radius * 0.20, radius * 0.08, Color("#c4f07c"), Color("#c4f07c"), 0.0, -0.35)
+
+
+func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
+	draw_line(
+		center + Vector2(-0.49 * radius, -0.48 * radius),
+		center + Vector2(-0.08 * radius, -0.39 * radius),
+		Color("#28602e"),
+		4.5 * s
+	)
+	draw_line(
+		center + Vector2(0.03 * radius, -0.43 * radius),
+		center + Vector2(0.36 * radius, -0.57 * radius),
+		Color("#28602e"),
+		4.5 * s
+	)
+
+
+func _draw_gatling_pea(s: float) -> void:
+	_draw_base_rosette(s)
+	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(-5.0 * s, -19.0 * s), s)
+	_draw_stem_segment(Vector2(-5.0 * s, -19.0 * s), Vector2(-13.0 * s, -48.0 * s), s)
+	_draw_leaf(Vector2(-24.0 * s, -19.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
+
+	var head_center := Vector2(-13.0 * s, -49.0 * s)
+	_draw_gatling_helmet(head_center, 38.0 * s, s)
+	_draw_pea_head(head_center, 38.0 * s, Color("#5fa847"), s, false, false)
+	# A cool tinted visor and compact four-port muzzle make this unmistakably
+	# the armored Gatling evolution rather than a generic pea head.
+	_draw_ellipse(
+		head_center + Vector2(-3.0 * s, -7.0 * s),
+		25.0 * s,
+		13.0 * s,
+		Color("#398da4"),
+		Color("#23546b"),
+		2.0 * s,
+		-0.12
+	)
+	_draw_ellipse(
+		head_center + Vector2(-10.0 * s, -12.0 * s),
+		7.0 * s,
+		4.0 * s,
+		Color("#85d9d5"),
+		Color("#85d9d5"),
+		0.0,
+		-0.15
+	)
+	_draw_gatling_muzzle(head_center, 38.0 * s, s)
+
+
+func _draw_gatling_helmet(center: Vector2, radius: float, s: float) -> void:
+	var helmet := PackedVector2Array([
+		center + Vector2(-0.91 * radius, -0.24 * radius),
+		center + Vector2(-0.82 * radius, -0.83 * radius),
+		center + Vector2(-0.36 * radius, -1.18 * radius),
+		center + Vector2(0.36 * radius, -1.15 * radius),
+		center + Vector2(0.83 * radius, -0.76 * radius),
+		center + Vector2(0.90 * radius, -0.25 * radius),
+		center + Vector2(0.42 * radius, -0.40 * radius),
+		center + Vector2(-0.48 * radius, -0.40 * radius)
+	])
+	_draw_outlined_polygon(helmet, Color("#815a32"), Color("#3c3926"), 4.0 * s)
+	var helmet_plate := PackedVector2Array([
+		center + Vector2(-0.52 * radius, -0.91 * radius),
+		center + Vector2(-0.16 * radius, -1.07 * radius),
+		center + Vector2(0.48 * radius, -0.88 * radius),
+		center + Vector2(0.57 * radius, -0.66 * radius),
+		center + Vector2(-0.50 * radius, -0.64 * radius)
+	])
+	_draw_outlined_polygon(helmet_plate, Color("#b18448"), Color("#574326"), 2.0 * s)
+	_draw_ellipse(center + Vector2(-0.50 * radius, -0.56 * radius), 2.6 * s, 2.6 * s, Color("#d1a65a"), Color("#4f3d26"), 1.0 * s)
+	_draw_ellipse(center + Vector2(0.52 * radius, -0.56 * radius), 2.6 * s, 2.6 * s, Color("#d1a65a"), Color("#4f3d26"), 1.0 * s)
+
+
+func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
+	var muzzle_center := center + Vector2(radius * 0.68, -radius * 0.02)
+	_draw_ellipse(muzzle_center, radius * 0.60, radius * 0.54, Color("#235d2c"), Color("#183f25"), 3.0 * s)
+	_draw_ellipse(muzzle_center, radius * 0.48, radius * 0.43, Color("#80c94c"), Color("#2e7430"), 2.0 * s)
+	for port_index in range(4):
+		var port_x := -1.0 if port_index % 2 == 0 else 1.0
+		var port_y := -1.0 if port_index < 2 else 1.0
+		var port_center := muzzle_center + Vector2(port_x * 5.8 * s, port_y * 5.8 * s)
+		_draw_ellipse(port_center, 5.2 * s, 5.2 * s, Color("#244b2d"), Color("#173923"), 1.4 * s)
+		_draw_ellipse(port_center, 3.5 * s, 3.5 * s, Color("#0d2117"), Color("#0d2117"), 0.0)
+
+
+func _draw_flower_branch(from: Vector2, to: Vector2, s: float) -> void:
+	_draw_stem_segment(from, to, s)
+
+
+func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
+	# Wide, rounded golden petals; the warm seed disk and face sit in front.
+	for petal_index in range(18):
+		var angle := TAU * float(petal_index) / 18.0
 		var direction := Vector2(cos(angle), sin(angle))
-		var tangent := Vector2(-direction.y, direction.x)
-		var inner := center + direction * radius * 0.72
-		var outer := center + direction * radius * 1.55
-		var shoulder := inner.lerp(outer, 0.58)
-		var half_width := radius * (0.23 if petal_index % 2 == 0 else 0.19)
-		var petal := PackedVector2Array([
-			inner + tangent * half_width * 0.52,
-			shoulder + tangent * half_width,
-			outer,
-			shoulder - tangent * half_width,
-			inner - tangent * half_width * 0.52
-		])
-		_draw_outlined_polygon(petal, Color("#f4ad2f") if petal_index % 2 == 0 else Color("#ffd04a"), Color("#bd7627"), 1.8 * s)
-		draw_line(
-			inner.lerp(outer, 0.26),
-			inner.lerp(outer, 0.78),
-			Color("#ffe58c"),
-			1.2 * s
+		var petal_center := center + direction * radius * 1.12
+		var petal_color := Color("#fff17a") if petal_index % 2 == 0 else Color("#ffd94b")
+		_draw_ellipse(
+			petal_center,
+			radius * 0.31,
+			radius * 0.59,
+			petal_color,
+			Color("#b88c22"),
+			1.7 * s,
+			angle - PI * 0.5
 		)
 
-	# A dark, seeded center makes it read as a sunflower rather than a yellow smiley.
-	draw_circle(center, radius * 0.94, Color("#75401f"))
-	draw_circle(center, radius * 0.82, Color("#9a5525"))
-	draw_circle(center, radius * 0.70, Color("#74401f"))
-	for seed_index in range(18):
-		var outer_seed_angle := TAU * float(seed_index) / 18.0
-		var outer_seed_position := center + Vector2(cos(outer_seed_angle), sin(outer_seed_angle)) * radius * 0.52
-		draw_circle(outer_seed_position, 1.5 * s, Color("#d58b37"))
-	for seed_index in range(12):
-		var inner_seed_angle := TAU * (float(seed_index) + 0.5) / 12.0
-		var inner_seed_position := center + Vector2(cos(inner_seed_angle), sin(inner_seed_angle)) * radius * 0.31
-		draw_circle(inner_seed_position, 1.2 * s, Color("#d58b37"))
-
-	# Keep the expression understated; the flower's silhouette does the work.
-	draw_circle(center + Vector2(-radius * 0.24, -radius * 0.10), radius * 0.055, Color("#281d16"))
-	draw_circle(center + Vector2(radius * 0.24, -radius * 0.10), radius * 0.055, Color("#281d16"))
-	draw_arc(
-		center + Vector2(0.0, radius * 0.07),
-		radius * 0.25,
-		0.24,
-		PI - 0.24,
-		12,
-		Color("#281d16"),
-		maxf(1.5 * s, radius * 0.045)
+	# Orange-brown seed disk with a darker lower edge, rather than a plain yellow face.
+	draw_circle(center + Vector2(0.0, radius * 0.04), radius * 1.04, Color("#6f3c20"))
+	draw_circle(center + Vector2(0.0, -radius * 0.01), radius * 0.96, Color("#b96b28"))
+	draw_circle(center + Vector2(-radius * 0.06, -radius * 0.10), radius * 0.84, Color("#e69a38"))
+	_draw_ellipse(
+		center + Vector2(0.0, radius * 0.30),
+		radius * 0.82,
+		radius * 0.46,
+		Color("#9d5528"),
+		Color("#9d5528"),
+		0.0
 	)
+
+	# Small oval seed marks are arranged in rings and sit behind the facial features.
+	for ring_index in range(4):
+		var seed_count := 12 + ring_index * 7
+		var ring_radius := radius * (0.22 + float(ring_index) * 0.16)
+		for seed_index in range(seed_count):
+			var seed_angle := TAU * (float(seed_index) + float(ring_index) * 0.37) / float(seed_count)
+			var seed_center := center + Vector2(cos(seed_angle), sin(seed_angle)) * ring_radius
+			_draw_ellipse(
+				seed_center,
+				1.2 * s,
+				2.0 * s,
+				Color("#f4bd60"),
+				Color("#c77e31"),
+				0.6 * s,
+				seed_angle
+			)
+
+	for eye_side in range(2):
+		var eye_x := (-0.29 if eye_side == 0 else 0.29) * radius
+		var eye_center := center + Vector2(eye_x, -0.16 * radius)
+		_draw_ellipse(eye_center, 0.105 * radius, 0.20 * radius, Color("#271b16"), Color("#271b16"), 0.0)
+		_draw_ellipse(eye_center + Vector2(-0.025 * radius, -0.055 * radius), 0.035 * radius, 0.075 * radius, Color.WHITE, Color.WHITE, 0.0)
+
+	draw_arc(
+		center + Vector2(0.0, radius * 0.13),
+		radius * 0.51,
+		0.18,
+		PI - 0.18,
+		24,
+		Color("#2d1c15"),
+		2.2 * s
+	)
+
+
+func _draw_sunflower_stem(head_center: Vector2, s: float) -> void:
+	var stem_top := head_center + Vector2(0.0, 17.0 * s)
+	_draw_flower_branch(Vector2(0.0, 29.0 * s), stem_top, s)
+	_draw_leaf(Vector2(-14.0 * s, -1.0 * s), 30.0 * s, 9.0 * s, PI + 0.2, s)
+	_draw_leaf(Vector2(14.0 * s, 8.0 * s), 30.0 * s, 9.0 * s, -0.25, s)
+
+
+func _draw_sunflower(s: float) -> void:
+	_draw_base_rosette(s)
+	var head_center := Vector2(0.0, -48.0 * s)
+	_draw_sunflower_stem(head_center, s)
+	_draw_sunflower_head(head_center, 23.0 * s, s)
+
+
+func _draw_twin_sunflower(s: float) -> void:
+	_draw_base_rosette(s)
+	var left_head := Vector2(-25.0 * s, -44.0 * s)
+	var right_head := Vector2(26.0 * s, -59.0 * s)
+	_draw_flower_branch(Vector2(-2.0 * s, 29.0 * s), left_head + Vector2(0.0, 16.0 * s), s)
+	_draw_flower_branch(Vector2(2.0 * s, 29.0 * s), right_head + Vector2(0.0, 16.0 * s), s)
+	_draw_leaf(Vector2(-28.0 * s, -1.0 * s), 30.0 * s, 9.0 * s, PI + 0.18, s)
+	_draw_leaf(Vector2(21.0 * s, 2.0 * s), 31.0 * s, 9.0 * s, -0.22, s)
+	_draw_sunflower_head(left_head, 19.0 * s, s)
+	_draw_sunflower_head(right_head, 19.0 * s, s)
 
 
 func _draw_sun_tower(s: float) -> void:
-	# Three full sunflower heads on a branching stalk: two lower heads and one crown.
-	draw_line(Vector2(0.0, 28.0 * s), Vector2(0.0, -45.0 * s), Color("#245d32"), 12.0 * s)
-	draw_line(Vector2(-1.0 * s, 26.0 * s), Vector2(-1.0 * s, -42.0 * s), Color("#70b84d"), 6.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(-43.0 * s, -52.0 * s), Color("#245d32"), 8.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(43.0 * s, -52.0 * s), Color("#245d32"), 8.0 * s)
-	draw_line(Vector2(-1.0 * s, -18.0 * s), Vector2(0.0, -78.0 * s), Color("#245d32"), 8.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(-43.0 * s, -52.0 * s), Color("#70b84d"), 4.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(43.0 * s, -52.0 * s), Color("#70b84d"), 4.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(0.0, -88.0 * s), Color("#70b84d"), 4.0 * s)
-
-	_draw_sunflower_face(Vector2(-42.0 * s, -49.0 * s), 17.0 * s, s)
-	_draw_sunflower_face(Vector2(42.0 * s, -49.0 * s), 17.0 * s, s)
-	_draw_sunflower_face(Vector2(0.0, -82.0 * s), 18.0 * s, s)
+	# Three independent flowering branches: lower-left, lower-right, and a higher crown.
+	_draw_base_rosette(s)
+	var left_head := Vector2(-34.0 * s, -46.0 * s)
+	var right_head := Vector2(34.0 * s, -53.0 * s)
+	var crown_head := Vector2(0.0, -83.0 * s)
+	_draw_flower_branch(Vector2(-4.0 * s, 29.0 * s), left_head + Vector2(0.0, 14.0 * s), s)
+	_draw_flower_branch(Vector2(4.0 * s, 29.0 * s), right_head + Vector2(0.0, 14.0 * s), s)
+	_draw_flower_branch(Vector2(0.0, 21.0 * s), crown_head + Vector2(0.0, 13.0 * s), s)
+	_draw_leaf(Vector2(-29.0 * s, 0.0), 28.0 * s, 8.5 * s, PI + 0.16, s)
+	_draw_leaf(Vector2(28.0 * s, -2.0 * s), 29.0 * s, 8.5 * s, -0.16, s)
+	_draw_leaf(Vector2(-1.0 * s, -33.0 * s), 27.0 * s, 8.0 * s, -PI * 0.5, s)
+	_draw_sunflower_head(left_head, 16.0 * s, s)
+	_draw_sunflower_head(right_head, 16.0 * s, s)
+	_draw_sunflower_head(crown_head, 16.0 * s, s)
