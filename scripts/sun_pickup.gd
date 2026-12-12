@@ -1,10 +1,14 @@
 extends Node2D
 ## Clickable sun pickup with a short float-in and lifetime.
 
+signal auto_collected(amount: int)
+
 @export var amount: int = 25
 
 var _age: float = 0.0
 var _spawn_position: Vector2 = Vector2.ZERO
+var _is_being_attracted: bool = false
+var _attraction_target: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -13,20 +17,38 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
-	# The sun floats into place once, then stays anchored while its artwork animates.
-	var rise_time := minf(_age, 0.5)
-	position.y = _spawn_position.y - rise_time * 18.0
 
-	if _age >= 11.0:
-		modulate = Color(1.0, 1.0, 1.0, clampf(12.0 - _age, 0.0, 1.0))
+	if _is_being_attracted:
+		global_position = global_position.move_toward(_attraction_target, 900.0 * delta)
+		if global_position.distance_to(_attraction_target) <= 12.0:
+			auto_collected.emit(amount)
+			queue_free()
+			return
+	else:
+		# The sun floats into place once, then stays anchored while its artwork animates.
+		var rise_time := minf(_age, 0.5)
+		position.y = _spawn_position.y - rise_time * 18.0
+
+	if _age >= 14.0:
+		modulate = Color(1.0, 1.0, 1.0, clampf(15.0 - _age, 0.0, 1.0))
 	queue_redraw()
-	if _age >= 12.0:
+	if _age >= 15.0:
 		queue_free()
 
 
 func contains_point(point: Vector2) -> bool:
+	if _is_being_attracted:
+		return false
 	var hit_radius := 25.0 * maxf(absf(scale.x), absf(scale.y))
 	return global_position.distance_to(point) <= hit_radius
+
+
+func attract_to(target: Vector2) -> void:
+	if _is_being_attracted:
+		return
+	_is_being_attracted = true
+	_attraction_target = target
+	modulate = Color.WHITE
 
 
 func _draw() -> void:
@@ -45,7 +67,8 @@ func _draw() -> void:
 	draw_circle(Vector2(-0.8, -1.0), core_radius * 0.79, Color("#ffed43"))
 
 	# A glossy highlight shifts gently around the center as the rays rotate.
-	var highlight_offset := Vector2(-2.8, -3.2).rotated(-_age * 0.34)
+	# The white specular shine stays fixed while only the outer rays rotate.
+	var highlight_offset := Vector2(-2.8, -3.2)
 	draw_circle(highlight_offset, core_radius * 0.34, Color("#fff9bc"))
 	draw_circle(highlight_offset + Vector2(1.0, 1.0), core_radius * 0.19, Color("#ffffff"))
 
