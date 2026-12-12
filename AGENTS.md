@@ -7,12 +7,15 @@ Instructions for AI coding agents working in this repository.
 - Project: **superaisloppvz**, an early-stage Plants vs. Zombies-inspired Godot game.
 - Engine baseline: **Godot 4.8** (see `project.godot`).
 - The repository currently contains the Godot project configuration, project icon, Git settings, README, and `github.py` Git helper.
-- Gameplay scope, mechanics, art direction, architecture, and progression are **not yet decided**. Treat them as open design questions, not established requirements.
+- The visual direction, plant-fusion structure, and presence of elemental affinities are approved (see below).
+- Specific plant/zombie rosters, fusion recipes, elemental types and interaction rules, wave design, economy, progression, and technical architecture remain open design questions. Treat them as undecided until discussed.
 
 ## Approved creative direction
 
 - **No conventional graphics or imported game-art sprites.** Visuals are to be generated procedurally in code and/or authored as custom SVG. Do not introduce raster sprites, downloaded art packs, or conventional external graphics unless the user explicitly changes this direction.
-- **Core gimmick: PVZ3-style plant fusion.** Plants can be fused with other plants in the same tier. The exact fusion rules, outcomes, limits, economy, and progression are still open design questions; do not assume or implement details until discussed.
+- **Core gimmick: PVZ3-style tiered plant fusion.** Plants belong to Tier 1, Tier 2, or Tier 3. Fusion is only allowed between plants in the same tier; cross-tier fusion is not allowed.
+- Valid same-tier combinations have specifically designed fusion outcomes. Self-fusion is supported where defined (for example, Peashooter + Peashooter = Repeater). Do not assume that every possible pair is valid or invent recipes; the actual fusion table must be agreed on.
+- **Elemental affinities:** Plants and zombies can each have elements. Elements interact with one another and can affect gameplay. The element roster, matchup rules, effects, and stacking/precedence behavior are not decided yet; do not invent them as settled rules.
 
 ## Working principles
 
