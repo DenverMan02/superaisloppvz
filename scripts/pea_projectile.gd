@@ -39,6 +39,8 @@ func _process(delta: float) -> void:
 		var enemy := enemy_node as Node2D
 		if enemy == null:
 			continue
+		if enemy.has_method("is_airborne_thrown_imp") and bool(enemy.call("is_airborne_thrown_imp")):
+			continue
 		if int(enemy.get("lane_index")) != lane_index:
 			continue
 		if max_travel_distance > 0.0 and enemy.global_position.x - _start_x > max_travel_distance:
@@ -72,6 +74,8 @@ func _detonate_splash(impact_position: Vector2) -> void:
 			continue
 		var zombie := zombie_node as Node2D
 		if zombie == null or int(zombie.get("lane_index")) != lane_index:
+			continue
+		if zombie.has_method("is_airborne_thrown_imp") and bool(zombie.call("is_airborne_thrown_imp")):
 			continue
 		if absf(zombie.global_position.x - impact_position.x) > splash_cell_width * 0.5:
 			continue
