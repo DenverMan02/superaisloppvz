@@ -10,12 +10,13 @@ This prototype uses a **tiered fusion loop**. The seed bank offers three Tier 1 
 | 2 | Repeater = Peashooter + Peashooter; Solar Pea = Peashooter + Sunflower; Pea-nut = Peashooter + Wall-nut | Twin Sunflower = Sunflower + Sunflower; Sunflower Seeds = Sunflower + Wall-nut | Tall-nut = Wall-nut + Wall-nut |
 | 3 | Gatling Pea = Repeater + Repeater; Three-nut = Tall-nut + Pea-nut | Sun Tower = Twin Sunflower + Twin Sunflower | Jugger-nut = Tall-nut + Tall-nut |
 
-To fuse, drag one plant and drop it directly onto another. Self-fusion recipes require two identical plants of the same tier. Cross-species recipes are individually defined above; either drag direction works, and all other unlisted pairs are rejected. The dragged plant is consumed and the receiving plant upgrades in place. Fusion itself costs no additional sun; each original plant was already purchased.
+To fuse, drag one plant and drop it directly onto another, or select a seed packet and click an existing plant to attempt a fusion using that seed. Self-fusion recipes require two identical plants of the same tier. Cross-species recipes are individually defined above; either drag direction works, and all other unlisted pairs are rejected. Drag fusion consumes the dragged plant and upgrades the receiving plant without an extra sun cost. Direct seed fusion charges the seed packet's normal sun cost and starts its recharge. Every resulting fusion starts at full health.
 
 ## Included prototype systems
 
 - Three seed packets: Peashooter (100 sun), Sunflower (50 sun), and Wall-nut (50 sun).
-- Click-to-place on the configurable lawn.
+- Click-to-place on the configurable lawn. Seed packet selection toggles off when the same card/number is pressed again and clears automatically when its packet is used or enters recharge.
+- Direct seed fusion: with a packet selected, click an existing plant (or its occupied tile) to attempt a recipe fusion without dragging.
 - Repeater (one head with a single nozzle) fires a two-pea volley, while Gatling Pea (the Repeater design with a helmet and four-port muzzle) fires a four-pea volley; each volley uses one shooting animation. Multi-head flower production is also unlocked through fusion.
 - Wall-nut, Tall-nut, and Jugger-nut defensive forms. The nut family has no stem and visibly loses shell chunks at 50% and 25% health remaining.
 - Sunflower Seeds: a Wall-nut/Sunflower hybrid that produces a 25-sun pickup for each 25% of its maximum health lost.
@@ -28,7 +29,7 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 - Sun Tower produces two 25-sun pickups and one 50-sun pickup, then attracts and automatically collects sun whose landing tiles are within its centered 3x3-cell area. Pickups land first, then fly to the tower.
 - Seed packet recharge: Peashooter and Sunflower 5 seconds; Wall-nut 20 seconds. The HUD shows the remaining recharge time.
 - Procedural placeholder drawings; no imported sprites or art packs.
-- Keyboard shortcuts 1, 2, and 3 for seed selection, Escape to deselect, and R to restart after game over. A HUD button toggles between normal speed and 1.5x speed.
+- Keyboard shortcuts 1, 2, and 3 toggle seed selection, Escape deselects the current tool, F2 toggles the debug zombie spawner, and R restarts after game over. HUD buttons toggle normal/1.5x speed and select the shovel; the shovel removes clicked plants without a sun refund. The debug panel spawns Basic, Conehead, or Buckethead Zombies immediately in random lanes.
 - First zombie arrives after 30 seconds. Subsequent spawn intervals begin at 24 seconds and shorten gradually as the run continues, down to a 12-second minimum.
 - The garden scene frames the lawn with a house on the left and a road on the right. These are procedural placeholders.
 
@@ -49,6 +50,9 @@ These are playtest defaults, not locked balance:
 - Spawn mix: Basic only for the first 60 seconds; a 30% Conehead chance from 60–120 seconds; then 55% Basic, 30% Conehead, and 15% Buckethead.
 - Wall-nut family maximum health placeholders: Wall-nut 1200, Tall-nut 1900, Jugger-nut 2800, Sunflower Seeds 1400, Pea-nut 1550, and Three-nut 2300.
 - Repeater and Gatling Pea volley projectiles are spaced farther apart for visibility.
+- Pea-nut and Three-nut are shifted slightly upward to keep their full silhouettes within their tile.
+- Damaged nut polygons are triangulated before filling, keeping shell color visible around transparent missing sections.
+- Conehead and Buckethead headgear is lowered and made taller so it covers the upper part of the zombie face slightly.
 - Wall-nut damage states at 50% and 25% health use irregular, transparent notches built into the shell contour. No tile-colored overlay is painted over the nut.
 - Starting sun: 150.
 
