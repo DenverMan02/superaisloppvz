@@ -208,18 +208,18 @@ func _draw() -> void:
 		1:
 			_draw_pea_head(Vector2(-25.0 * s, -45.0 * s), 32.0 * s, Color("#5eb149"), s)
 			_draw_pea_head(Vector2(30.0 * s, -48.0 * s), 32.0 * s, Color("#79c454"), s)
-	2:
+		2:
 			_draw_pea_head(Vector2(-8.0 * s, -44.0 * s), 36.0 * s, Color("#438f3d"), s)
 			for barrel_index in range(4):
 				var barrel_y := (-64.0 + float(barrel_index) * 13.0) * s
 				draw_circle(Vector2(43.0 * s, barrel_y), 9.0 * s, Color("#286535"))
 				draw_circle(Vector2(44.0 * s, barrel_y), 6.0 * s, Color("#91d55e"))
-	3:
+		3:
 			_draw_sunflower_face(Vector2(0.0, -43.0 * s), 29.0 * s, s)
-	4:
+		4:
 			_draw_sunflower_face(Vector2(-29.0 * s, -44.0 * s), 23.0 * s, s)
 			_draw_sunflower_face(Vector2(30.0 * s, -47.0 * s), 23.0 * s, s)
-	5:
+		5:
 			_draw_sun_tower(Vector2(0.0, -43.0 * s), s)
 
 
@@ -256,7 +256,7 @@ func _draw_stem_and_leaves(s: float) -> void:
 		Vector2(4.0 * s, 34.0 * s)
 	])
 	_draw_outlined_polygon(right_leaf, Color("#66ae45"), Color("#286638"), 4.0 * s)
-	draw_line(Vector2(4.0 * s, 30.0 * s), Vector2(49.0 * s, 8.0 * s), Color("#b1df75"), 2.0 * s
+	draw_line(Vector2(4.0 * s, 30.0 * s), Vector2(49.0 * s, 8.0 * s), Color("#b1df75"), 2.0 * s)
 
 
 func _draw_outlined_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
