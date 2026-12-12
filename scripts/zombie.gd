@@ -903,7 +903,7 @@ func _draw_gargantuar_hammer(pivot: Vector2, angle: float) -> void:
 		_draw_zombie_polygon(cross_points, Color("#60422e"), Color("#2b211e"), 3.6)
 		draw_line(cross_center + across * 35.0, cross_center - across * 35.0, Color("#9c744b"), 2.2)
 		for bolt_side in [-1.0, 1.0]:
-			var bolt_pos := cross_center + across * bolt_side * 34.0
+			var bolt_pos: Vector2 = cross_center + across * float(bolt_side) * 34.0
 			_draw_zombie_ellipse(bolt_pos, 5.0, 5.0, Color("#b2b9b7"), Color("#30373a"), 1.5)
 			draw_line(bolt_pos + Vector2(-2.0, 0.0), bolt_pos + Vector2(2.0, 0.0), Color("#e0e3d6"), 1.0)
 
