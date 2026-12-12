@@ -104,12 +104,19 @@ func _process(delta: float) -> void:
 
 	var is_flag_swinging := (zombie_type == 3 or zombie_type == 4) and _flag_swing_active
 	var is_biting := is_instance_valid(_target_plant)
+	var thrown_imp_airborne := _throw_arc_remaining > 0.0
 
 	if zombie_type == 7:
 		_process_gargantuar_smash(delta)
 	elif is_flag_swinging:
 		# The flag zombie plants his feet for the rally animation and ignores
 		# plant biting until the lane-wide speed buff is issued.
+		_bite_amount = 0.0
+	elif thrown_imp_airborne:
+		# A freshly thrown Imp travels through its arc before it can latch onto
+		# a plant and begin biting.
+		_target_plant = null
+		position.x -= speed * _speed_boost_multiplier * delta
 		_bite_amount = 0.0
 	elif is_biting:
 		_bite_clock -= delta
