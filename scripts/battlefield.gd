@@ -1325,8 +1325,9 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	var base_zombie_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.scale = base_zombie_scale
 	if zombie_type == 6:
-		zombie.scale = base_zombie_scale * 0.62
-		zombie.position.y += 35.0 * base_zombie_scale.y * (1.0 - 0.62)
+		# The zombie's own drawing transform scales the rig to 62% once.
+		# Keep the node at the normal lane scale so it doesn't get shrunk twice.
+		zombie.scale = base_zombie_scale
 	elif zombie_type == 7:
 		# The custom Gargantuar art has a deeper foot line and is naturally
 		# much taller/wider than the standard zombie rig.
@@ -1344,18 +1345,19 @@ func _on_gargantuar_imp_thrown(origin: Vector2, lane_index: int) -> void:
 	var origin_board: Vector2 = to_local(origin)
 	var tile_size: Vector2 = layout["cell_size"]
 	var board_origin: Vector2 = layout["origin"]
+	var gap: float = layout["gap"]
+	var lane_ground_y := board_origin.y + float(lane_index) * (tile_size.y + gap) + tile_size.y * 0.5
 	var imp := ZombieScript.new() as Node2D
 	imp.process_mode = Node.PROCESS_MODE_PAUSABLE
 	imp.set("zombie_type", 6)
 	imp.set("lane_index", lane_index)
 	imp.z_index = lane_index * 32 + column_count + 1
 	# The imp is thrown ahead of the Gargantuar, toward the house.
-	imp.position = origin_board + Vector2(-tile_size.x * 0.72, 0.0)
+	imp.position = Vector2(origin_board.x - tile_size.x * 0.72, lane_ground_y)
 	imp.set("exit_x", board_origin.x - tile_size.x * 0.55)
 	imp.set("speed", 48.0 * (tile_size.x / 88.0))
 	var base_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
-	imp.scale = base_scale * 0.62
-	imp.position.y += 35.0 * base_scale.y * (1.0 - 0.62)
+	imp.scale = base_scale
 	imp.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	imp.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
 	imp.connect("imp_thrown", Callable(self, "_on_gargantuar_imp_thrown"))
