@@ -36,6 +36,12 @@ func _draw() -> void:
 	draw_rect(speed_rect, Color("#a2b394"), false, 1.8)
 	_draw_speedometer_icon(speed_rect.get_center())
 
+	var pause_rect: Rect2 = battlefield.call("pause_button_rect")
+	var paused := bool(battlefield.get("_is_paused"))
+	draw_rect(pause_rect, Color("#789b61") if paused else Color("#354b39"), true)
+	draw_rect(pause_rect, Color("#a2b394"), false, 1.8)
+	_draw_pause_icon(pause_rect.get_center(), paused)
+
 	var shovel_rect: Rect2 = battlefield.call("shovel_button_rect")
 	var shovel_active := bool(battlefield.get("_shovel_active"))
 	draw_rect(shovel_rect, Color("#354b39") if not shovel_active else Color("#789b61"), true)
@@ -112,6 +118,19 @@ func _draw() -> void:
 				Color("#fff1c6")
 			)
 
+	if bool(battlefield.get("_is_paused")) and not bool(battlefield.get("_game_over")):
+		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.0, 0.0, 0.0, 0.48), true)
+		if font != null:
+			draw_string(
+				font,
+				viewport_size * 0.5 + Vector2(-72.0, 12.0),
+				"PAUSED",
+				HORIZONTAL_ALIGNMENT_CENTER,
+				144.0,
+				30,
+				Color("#fff1d0")
+			)
+
 	if bool(battlefield.get("_game_over")):
 		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.0, 0.0, 0.0, 0.62), true)
 		if font != null:
@@ -134,6 +153,22 @@ func _draw() -> void:
 				Color("#fff0d0")
 			)
 
+
+
+func _draw_pause_icon(center: Vector2, paused: bool) -> void:
+	var icon_color := Color("#fff1d0")
+	if paused:
+		# Resume triangle.
+		var play_points := PackedVector2Array([
+			center + Vector2(-7.0, -11.0),
+			center + Vector2(11.0, 0.0),
+			center + Vector2(-7.0, 11.0)
+		])
+		draw_colored_polygon(play_points, icon_color)
+	else:
+		# Two solid pause bars.
+		draw_rect(Rect2(center + Vector2(-9.0, -11.0), Vector2(5.0, 22.0)), icon_color, true)
+		draw_rect(Rect2(center + Vector2(4.0, -11.0), Vector2(5.0, 22.0)), icon_color, true)
 
 
 func _draw_speedometer_icon(center: Vector2) -> void:
@@ -175,9 +210,12 @@ func _draw_seed_bank() -> void:
 		var fill := Color("#29392d") if not is_selected else Color("#435c35")
 		var outline := Color("#60745b") if not is_selected else Color("#ffe078")
 		var recharge_remaining := float(battlefield.call("get_seed_recharge_remaining", plant_type))
+		var can_afford := bool(battlefield.call("can_afford_seed_packet", plant_type))
 		draw_rect(rect, fill, true)
 		if recharge_remaining > 0.0:
 			draw_rect(rect, Color(0.0, 0.0, 0.0, 0.52), true)
+		elif not can_afford:
+			draw_rect(rect, Color(0.0, 0.0, 0.0, 0.38), true)
 		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
 
 		var icon_color: Color = battlefield.call("_plant_icon_color", plant_type)
@@ -221,7 +259,7 @@ func _draw_seed_bank() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT,
 					CARD_WIDTH - 62.0,
 					15,
-					Color("#ffdc55")
+					Color("#ffdc55") if can_afford else Color("#e58a7c")
 				)
 
 
