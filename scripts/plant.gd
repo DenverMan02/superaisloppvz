@@ -182,10 +182,10 @@ static func fusion_result_for_pair(first_type: int, second_type: int) -> int:
 	return fusion_result_for_type(first_type)
 
 func set_plant_type(value: int) -> void:
-	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
 	plant_type = value
 	_max_health = max_health_for_type(plant_type)
-	health = _max_health * health_ratio
+	# Fusion is a full restoration: the resulting plant starts at max health.
+	health = _max_health
 	_damage_since_sun = 0.0
 	_total_shots_fired = 0
 	_fire_clock = 0.0
@@ -547,7 +547,19 @@ func _draw_ellipse(
 
 
 func _draw_outlined_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
-	draw_colored_polygon(points, fill)
+	# Triangulate concave silhouettes before filling. This keeps the shell color
+	# intact when damage adds inward notches to the perimeter.
+	var triangles := Geometry2D.triangulate_polygon(points)
+	if triangles.is_empty():
+		draw_colored_polygon(points, fill)
+	else:
+		for triangle_index in range(0, triangles.size(), 3):
+			var triangle := PackedVector2Array([
+				points[triangles[triangle_index]],
+				points[triangles[triangle_index + 1]],
+				points[triangles[triangle_index + 2]]
+			])
+			draw_colored_polygon(triangle, fill)
 	for point_index in range(points.size()):
 		draw_line(points[point_index], points[(point_index + 1) % points.size()], outline, line_width)
 
@@ -975,7 +987,7 @@ func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 	var body_tilt := sin(body_time * 0.58) * 0.018 + _shoot_stem_bend * 0.06
 	var body_bob := sin(body_time) * 1.5 * s
 	var body_scale := Vector2(1.0 + body_breath, 1.0 - body_breath)
-	var body_offset := Vector2(0.0, body_bob)
+	var body_offset := Vector2(0.0, -9.0 * s + body_bob)
 	draw_set_transform(body_offset, body_tilt, body_scale)
 
 	var body_points: PackedVector2Array
@@ -1007,14 +1019,14 @@ func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 
 	var body_size := Vector2(48.0, 76.0) * s
 	var upper_notch := PackedVector2Array([
-		Vector2(0.58, -0.73), Vector2(0.43, -0.69),
-		Vector2(0.57, -0.53), Vector2(0.39, -0.44),
-		Vector2(0.72, -0.37)
+		Vector2(0.61, -0.72), Vector2(0.47, -0.67),
+		Vector2(0.56, -0.55), Vector2(0.40, -0.51),
+		Vector2(0.57, -0.43)
 	])
 	var lower_notch := PackedVector2Array([
-		Vector2(-0.38, 0.86), Vector2(-0.30, 0.68),
-		Vector2(-0.53, 0.61), Vector2(-0.43, 0.45),
-		Vector2(-0.76, 0.51)
+		Vector2(-0.10, 0.92), Vector2(-0.20, 0.82),
+		Vector2(-0.36, 0.88), Vector2(-0.40, 0.74),
+		Vector2(-0.55, 0.80)
 	])
 	var upper_after_index := 4 if has_third_head else 2
 	var lower_after_index := 12 if has_third_head else 9
@@ -1117,14 +1129,14 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 		Vector2(0.29, -0.94), Vector2(-0.05, -0.96)
 	])
 	var upper_notch := PackedVector2Array([
-		Vector2(0.70, -0.43), Vector2(0.54, -0.40),
-		Vector2(0.61, -0.55), Vector2(0.43, -0.60),
-		Vector2(0.50, -0.76)
+		Vector2(0.70, -0.50), Vector2(0.62, -0.40),
+		Vector2(0.62, -0.55), Vector2(0.50, -0.48),
+		Vector2(0.55, -0.68)
 	])
 	var lower_notch := PackedVector2Array([
-		Vector2(-0.82, 0.55), Vector2(-0.64, 0.49),
-		Vector2(-0.70, 0.66), Vector2(-0.52, 0.69),
-		Vector2(-0.43, 0.86)
+		Vector2(-0.83, 0.51), Vector2(-0.70, 0.49),
+		Vector2(-0.75, 0.60), Vector2(-0.60, 0.61),
+		Vector2(-0.59, 0.73)
 	])
 	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
 	var shell_points := _nut_outline_with_damage(
@@ -1158,14 +1170,14 @@ func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color
 		Vector2(-0.96, -0.25), Vector2(-0.85, -0.73)
 	])
 	var upper_notch := PackedVector2Array([
-		Vector2(0.70, -0.84), Vector2(0.56, -0.78),
-		Vector2(0.67, -0.65), Vector2(0.50, -0.57),
-		Vector2(0.78, -0.51)
+		Vector2(0.84, -0.85), Vector2(0.71, -0.82),
+		Vector2(0.77, -0.72), Vector2(0.61, -0.67),
+		Vector2(0.82, -0.59)
 	])
 	var lower_notch := PackedVector2Array([
-		Vector2(-0.58, 0.91), Vector2(-0.46, 0.78),
-		Vector2(-0.68, 0.73), Vector2(-0.58, 0.57),
-		Vector2(-0.86, 0.62)
+		Vector2(-0.50, 0.94), Vector2(-0.48, 0.82),
+		Vector2(-0.64, 0.85), Vector2(-0.72, 0.72),
+		Vector2(-0.88, 0.79)
 	])
 	var shell_points := _nut_outline_with_damage(
 		unit_points, radius_x, radius_y, 3, 9, upper_notch, lower_notch
@@ -1254,14 +1266,14 @@ func _draw_peanut_lobe(center: Vector2, radius_x: float, radius_y: float, s: flo
 		Vector2(-0.67, -0.81)
 	])
 	var upper_notch := PackedVector2Array([
-		Vector2(0.52, -0.76), Vector2(0.35, -0.69),
-		Vector2(0.51, -0.55), Vector2(0.32, -0.44),
-		Vector2(0.62, -0.35)
+		Vector2(0.61, -0.76), Vector2(0.45, -0.69),
+		Vector2(0.54, -0.57), Vector2(0.38, -0.52),
+		Vector2(0.62, -0.42)
 	])
 	var lower_notch := PackedVector2Array([
-		Vector2(-0.35, 0.80), Vector2(-0.31, 0.63),
-		Vector2(-0.52, 0.57), Vector2(-0.43, 0.42),
-		Vector2(-0.71, 0.48)
+		Vector2(-0.34, 0.85), Vector2(-0.31, 0.72),
+		Vector2(-0.49, 0.75), Vector2(-0.54, 0.62),
+		Vector2(-0.67, 0.68)
 	])
 	var damaged_points := _nut_outline_with_damage(
 		unit_points, radius_x, radius_y, 2, 10, upper_notch, lower_notch
