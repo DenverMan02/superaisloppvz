@@ -212,12 +212,13 @@ func _draw() -> void:
 
 	if zombie_type == 3 and _flag_swing_active:
 		# Raise both hands during the rally swing.
-		left_elbow = Vector2(-22.0, -31.0)
-		right_elbow = Vector2(18.0, -34.0)
-		left_wrist = Vector2(-32.0, -22.0)
-		right_wrist = Vector2(23.0, -31.0)
-		left_hand = Vector2(-34.0, -13.0)
-		right_hand = Vector2(18.0, -39.0)
+		var flag_swing := sin(_animation_time * 15.0) * 5.0
+		left_elbow = Vector2(-22.0 - flag_swing * 0.35, -31.0)
+		right_elbow = Vector2(18.0 + flag_swing * 0.35, -34.0)
+		left_wrist = Vector2(-32.0 - flag_swing, -22.0 - absf(flag_swing) * 0.2)
+		right_wrist = Vector2(23.0 + flag_swing, -31.0 - absf(flag_swing) * 0.25)
+		left_hand = Vector2(-34.0 - flag_swing, -13.0)
+		right_hand = Vector2(18.0 + flag_swing, -39.0 - absf(flag_swing) * 0.3)
 	elif zombie_type == 3:
 		# Keep one hand clamped around the flag pole while shuffling.
 		var arm_swing := gait * 3.0
@@ -308,22 +309,23 @@ func _draw_flag_banner() -> void:
 	# Based on References/Zombies/FlagZombie.png: a tall wooden pole and a
 	# rippling red brain banner, kept behind the zombie's body and gripping hand.
 	var wave_phase := _animation_time * 4.5 + (0.9 if _flag_swing_active else 0.0)
-	var wave := sin(wave_phase) * 4.0
-	var lower_wave := sin(wave_phase - 0.8) * 3.0
+	var swing_motion := sin(_animation_time * 15.0) * 5.0 if _flag_swing_active else 0.0
+	var wave := sin(wave_phase) * (7.0 if _flag_swing_active else 4.0)
+	var lower_wave := sin(wave_phase - 0.8) * (5.0 if _flag_swing_active else 3.0)
 	var pole_bottom := Vector2(-31.0, -6.0)
-	var pole_top := Vector2(-9.0, -145.0)
+	var pole_top := Vector2(-9.0 + swing_motion * 0.45, -145.0)
 	draw_line(pole_bottom + Vector2(2.0, 0.0), pole_top + Vector2(2.0, 0.0), Color("#342319"), 9.0)
 	draw_line(pole_bottom, pole_top, Color("#704522"), 6.0)
 	draw_line(pole_bottom + Vector2(-1.0, 0.0), pole_top + Vector2(-1.0, 0.0), Color("#b7894d"), 1.8)
 
 	var banner := PackedVector2Array([
-		Vector2(-9.0, -137.0),
-		Vector2(13.0, -145.0 + wave * 0.35),
-		Vector2(43.0, -140.0 + wave),
-		Vector2(53.0, -129.0 + lower_wave),
-		Vector2(49.0, -98.0 + lower_wave * 0.6),
-		Vector2(22.0, -91.0 + wave * 0.45),
-		Vector2(-6.0, -96.0)
+		Vector2(-9.0 + swing_motion * 0.45, -137.0),
+		Vector2(13.0 + swing_motion * 0.60, -145.0 + wave * 0.35),
+		Vector2(43.0 + swing_motion, -140.0 + wave),
+		Vector2(53.0 + swing_motion, -129.0 + lower_wave),
+		Vector2(49.0 + swing_motion * 0.75, -98.0 + lower_wave * 0.6),
+		Vector2(22.0 + swing_motion * 0.35, -91.0 + wave * 0.45),
+		Vector2(-6.0 + swing_motion * 0.15, -96.0)
 	])
 	draw_colored_polygon(banner, Color("#d20f1b"))
 	for point_index in range(banner.size()):
