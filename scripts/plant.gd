@@ -473,30 +473,26 @@ func _draw_flexible_stem(from: Vector2, to: Vector2, bend: float, s: float) -> v
 	# Draw a visibly curved stalk in battlefield-local coordinates. The root
 	# stays planted; the full stalk endpoint swings left/right with the head.
 	var control := from.lerp(to, 0.5) + Vector2(sin(bend) * 20.0 * s, 0.0)
-	var previous := from
+	var points := PackedVector2Array([from])
 	for segment_index in range(1, 9):
 		var t := float(segment_index) / 8.0
 		var inverse_t := 1.0 - t
 		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
-		draw_line(previous, point, Color("#245d32"), 10.0 * s)
-		previous = point
+		points.append(point)
 
-	previous = from
-	for segment_index in range(1, 9):
-		var t := float(segment_index) / 8.0
-		var inverse_t := 1.0 - t
-		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
-		draw_line(previous, point, Color("#63ad49"), 6.0 * s)
-		previous = point
+	_draw_stem_curve(points, Color("#245d32"), 10.0 * s, Vector2.ZERO)
+	_draw_stem_curve(points, Color("#63ad49"), 6.0 * s, Vector2.ZERO)
+	_draw_stem_curve(points, Color("#a1d46a"), 1.5 * s, Vector2(-1.4 * s, 0.0))
 
-	previous = from + Vector2(-1.4 * s, 0.0)
-	for segment_index in range(1, 9):
-		var t := float(segment_index) / 8.0
-		var inverse_t := 1.0 - t
-		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
-		point += Vector2(-1.4 * s, 0.0)
-		draw_line(previous, point, Color("#a1d46a"), 1.5 * s)
-		previous = point
+
+func _draw_stem_curve(points: PackedVector2Array, tint: Color, width: float, offset: Vector2) -> void:
+	for point_index in range(1, points.size()):
+		draw_line(
+			points[point_index - 1] + offset,
+			points[point_index] + offset,
+			tint,
+			width
+		)
 
 
 func _draw_pea_plant(
