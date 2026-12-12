@@ -152,6 +152,7 @@ func _draw() -> void:
 	# while plants and zombies (CanvasItem children) still render above it.
 	var layout := _board_layout()
 	var fit_scale: float = layout["scale"]
+	_draw_tree(Vector2(55.0 * fit_scale, viewport_size.y + 25.0 * fit_scale), fit_scale)
 	_draw_seed_bank()
 
 	var font := ThemeDB.fallback_font
