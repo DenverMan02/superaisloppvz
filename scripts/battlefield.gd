@@ -918,7 +918,7 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	preview.set("lane_index", int(plant.get("lane_index")))
 	preview.set("column_index", int(plant.get("column_index")))
 	preview.set("cell_size", plant.get("cell_size"))
-	preview.z_index = 20
+	preview.z_index = 1500
 	preview.position = plant.position
 	add_child(preview)
 	preview.set("health", float(plant.get("health")))
@@ -974,6 +974,9 @@ func _spawn_zombie() -> void:
 
 	var zombie := ZombieScript.new() as Node2D
 	zombie.set("lane_index", lane)
+	# Keep zombies in front of plants in their own lane while preserving the
+	# same lower-lane-first depth ordering used by planted units.
+	zombie.z_index = lane * 32 + column_count + 1
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
 	zombie.set("speed", 24.0 * (tile_size.x / 88.0))
@@ -1038,7 +1041,8 @@ func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: in
 	var layout := _board_layout()
 	var tile_size: Vector2 = layout["cell_size"]
 	var pitch := tile_size + Vector2.ONE * float(layout["gap"])
-	var search_area := Rect2(center - pitch * 1.5, pitch * 3.0)
+	var cell_center := _cell_center(Vector2i(column_index, lane_index), layout)
+	var search_area := Rect2(cell_center - pitch * 1.5, pitch * 3.0)
 	var total_attracted_sun := 0
 	var attracted_pickups := 0
 
