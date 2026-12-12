@@ -2,7 +2,7 @@
 extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
-signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool)
+signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float)
 signal sun_produced(origin: Vector2, amount: int)
 
 @export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut")
