@@ -926,6 +926,8 @@ func _spawn_sun(origin: Vector2, amount: int) -> void:
 	pickup.set("amount", amount)
 	pickup.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pickup.global_position = origin
+	# Pickups intentionally render over the HUD, including the seed cards.
+	pickup.z_index = 300
 	add_child(pickup)
 	_sun_pickups.append(pickup)
 
