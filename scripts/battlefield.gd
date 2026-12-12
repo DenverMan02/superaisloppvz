@@ -714,12 +714,13 @@ func _place_plant(cell: Vector2i) -> void:
 		return
 
 	var layout := _board_layout()
+	var tile_size: Vector2 = layout["cell_size"]
 	var plant := PlantScript.new() as Node2D
 	plant.set("plant_type", _selected_plant)
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
-	plant.set("cell_size", layout["cell_size"])
-	plant.position = _cell_center(cell, layout) + Vector2(0.0, Vector2(layout["cell_size"]).y * 0.055)
+	plant.set("cell_size", tile_size)
+	plant.position = _cell_center(cell, layout) + Vector2(0.0, tile_size.y * 0.055)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
 	plant.connect("sun_produced", Callable(self, "_spawn_sun"))
 	add_child(plant)
