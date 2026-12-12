@@ -222,32 +222,32 @@ func _draw() -> void:
 	match plant_type:
 		0:
 			# One classic pea head with one forward-facing pea tube.
-			var center := Vector2(-8.0 * s, -45.0 * s)
-			_draw_pea_barrel(center + Vector2(17.0 * s, -1.0 * s), center + Vector2(57.0 * s, -1.0 * s), 24.0 * s, s)
-			_draw_pea_head(center, 37.0 * s, Color("#62b64b"), s)
+			var pea_center := Vector2(-8.0 * s, -45.0 * s)
+			_draw_pea_barrel(pea_center + Vector2(17.0 * s, -1.0 * s), pea_center + Vector2(57.0 * s, -1.0 * s), 24.0 * s, s)
+			_draw_pea_head(pea_center, 37.0 * s, Color("#62b64b"), s)
 		1:
 			# Repeater is still ONE head: its distinctive feature is the pair
 			# of parallel pea tubes, not a second head.
-			var center := Vector2(-9.0 * s, -45.0 * s)
-			_draw_pea_barrel(center + Vector2(17.0 * s, -10.0 * s), center + Vector2(60.0 * s, -10.0 * s), 17.0 * s, s)
-			_draw_pea_barrel(center + Vector2(17.0 * s, 10.0 * s), center + Vector2(60.0 * s, 10.0 * s), 17.0 * s, s)
-			_draw_pea_head(center, 37.0 * s, Color("#62b64b"), s)
-	2:
+			var repeater_center := Vector2(-9.0 * s, -45.0 * s)
+			_draw_pea_barrel(repeater_center + Vector2(17.0 * s, -10.0 * s), repeater_center + Vector2(60.0 * s, -10.0 * s), 17.0 * s, s)
+			_draw_pea_barrel(repeater_center + Vector2(17.0 * s, 10.0 * s), repeater_center + Vector2(60.0 * s, 10.0 * s), 17.0 * s, s)
+			_draw_pea_head(repeater_center, 37.0 * s, Color("#62b64b"), s)
+		2:
 			# Gatling Pea has one head, a four-tube firing cluster and a small helmet.
-			var center := Vector2(-12.0 * s, -44.0 * s)
+			var gatling_center := Vector2(-12.0 * s, -44.0 * s)
 			for barrel_index in range(4):
 				var barrel_y := (-21.0 + float(barrel_index) * 14.0) * s
 				_draw_pea_barrel(
-					center + Vector2(18.0 * s, barrel_y),
-					center + Vector2(64.0 * s, barrel_y),
+					gatling_center + Vector2(18.0 * s, barrel_y),
+					gatling_center + Vector2(64.0 * s, barrel_y),
 					10.5 * s,
 					s
 				)
-			_draw_pea_head(center, 36.0 * s, Color("#589f43"), s)
-			_draw_gatling_helmet(center, s)
-	3:
+			_draw_pea_head(gatling_center, 36.0 * s, Color("#589f43"), s)
+			_draw_gatling_helmet(gatling_center, s)
+		3:
 			_draw_sunflower_face(Vector2(0.0, -45.0 * s), 27.0 * s, s)
-	4:
+		4:
 			# Two heads, each visibly capable of producing its own sun.
 			_draw_sunflower_face(Vector2(-33.0 * s, -47.0 * s), 22.0 * s, s)
 			_draw_sunflower_face(Vector2(33.0 * s, -47.0 * s), 22.0 * s, s)
