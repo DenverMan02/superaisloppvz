@@ -29,8 +29,22 @@ func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
 	_draw_seed_bank()
 
+	var speed_rect: Rect2 = battlefield.call("speed_button_rect")
+	var fast_forward := bool(battlefield.get("_is_fast_forward"))
+	draw_rect(speed_rect, Color("#29392d") if not fast_forward else Color("#526b37"), true)
+	draw_rect(speed_rect, Color("#8d9e73") if not fast_forward else Color("#ffe078"), false, 2.0)
+
 	var font := ThemeDB.fallback_font
 	if font != null:
+		draw_string(
+			font,
+			speed_rect.position + Vector2(17.0, 25.0),
+			"1.5x SPEED" if not fast_forward else "NORMAL SPEED",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			speed_rect.size.x - 20.0,
+			16,
+			Color("#fff0c6")
+		)
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
