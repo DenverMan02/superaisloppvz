@@ -36,7 +36,43 @@ func _draw() -> void:
 	draw_rect(speed_rect, Color("#a2b394"), false, 1.8)
 	_draw_speedometer_icon(speed_rect.get_center())
 
+	var shovel_rect: Rect2 = battlefield.call("shovel_button_rect")
+	var shovel_active := bool(battlefield.get("_shovel_active"))
+	draw_rect(shovel_rect, Color("#354b39") if not shovel_active else Color("#789b61"), true)
+	draw_rect(shovel_rect, Color("#a2b394"), false, 1.8)
+	_draw_shovel_icon(shovel_rect.get_center())
+
+	var debug_rect: Rect2 = battlefield.call("debug_toggle_rect")
+	var debug_mode := bool(battlefield.get("_debug_mode"))
+	draw_rect(debug_rect, Color("#354b39") if not debug_mode else Color("#789b61"), true)
+	draw_rect(debug_rect, Color("#a2b394"), false, 1.8)
+
 	var font := ThemeDB.fallback_font
+	if font != null:
+		draw_string(
+			font,
+			debug_rect.position + Vector2(11.0, 30.0),
+			"DBG",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			debug_rect.size.x - 12.0,
+			16,
+			Color("#fff1d0")
+		)
+		if debug_mode:
+			var debug_labels := ["BASIC", "CONE", "BUCKET"]
+			for zombie_type in range(debug_labels.size()):
+				var spawn_rect: Rect2 = battlefield.call("debug_spawn_button_rect", zombie_type)
+				draw_rect(spawn_rect, Color("#29392d"), true)
+				draw_rect(spawn_rect, Color("#a2b394"), false, 1.2)
+				draw_string(
+					font,
+					spawn_rect.position + Vector2(6.0, 20.0),
+					debug_labels[zombie_type],
+					HORIZONTAL_ALIGNMENT_CENTER,
+					spawn_rect.size.x - 12.0,
+					12,
+					Color("#fff1d0")
+				)
 	if font != null:
 		draw_string(
 			font,
@@ -111,6 +147,22 @@ func _draw_speedometer_icon(center: Vector2) -> void:
 		draw_line(inner_point, outer_point, icon_color, 1.8)
 	draw_line(arc_center, arc_center + Vector2(8.0, -8.0), Color("#ffe07a"), 2.8)
 	draw_circle(arc_center, 3.0, icon_color)
+
+
+
+func _draw_shovel_icon(center: Vector2) -> void:
+	# A small hand-drawn shovel: wooden handle and a broad metal blade.
+	draw_line(center + Vector2(-5.0, -13.0), center + Vector2(5.0, 4.0), Color("#4a3525"), 6.0)
+	draw_line(center + Vector2(-5.0, -13.0), center + Vector2(5.0, 4.0), Color("#d6ad6d"), 2.4)
+	var blade := PackedVector2Array([
+		center + Vector2(2.0, 0.0),
+		center + Vector2(15.0, 5.0),
+		center + Vector2(9.0, 17.0),
+		center + Vector2(-2.0, 8.0)
+	])
+	draw_colored_polygon(blade, Color("#b7c2bd"))
+	for point_index in range(blade.size()):
+		draw_line(blade[point_index], blade[(point_index + 1) % blade.size()], Color("#41514f"), 1.4)
 
 
 func _draw_seed_bank() -> void:
