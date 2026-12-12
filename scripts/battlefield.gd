@@ -1283,7 +1283,7 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	zombie.z_index = lane * 32 + column_count + 1
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
-	var zombie_speed := 29.0 if zombie_type == 3 else 24.0
+	var zombie_speed := 28.0 if zombie_type == 3 else 24.0
 	zombie.set("speed", zombie_speed * (tile_size.x / 88.0))
 	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
