@@ -251,8 +251,8 @@ func _draw() -> void:
 			# Two heads, each visibly capable of producing its own sun.
 			_draw_sunflower_face(Vector2(-33.0 * s, -47.0 * s), 22.0 * s, s)
 			_draw_sunflower_face(Vector2(33.0 * s, -47.0 * s), 22.0 * s, s)
-	5:
-		_draw_sun_tower(s)
+		5:
+			_draw_sun_tower(s)
 
 
 func _draw_ground_shadow(center: Vector2, radius_x: float, radius_y: float) -> void:
