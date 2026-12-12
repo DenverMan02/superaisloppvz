@@ -9,8 +9,11 @@ extends Node2D
 func _process(delta: float) -> void:
 	position.x += speed * delta
 
-	for enemy in get_tree().get_nodes_in_group("zombies"):
-		if not is_instance_valid(enemy):
+	for enemy_node in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(enemy_node):
+			continue
+		var enemy := enemy_node as Node2D
+		if enemy == null:
 			continue
 		if int(enemy.get("lane_index")) != lane_index:
 			continue
