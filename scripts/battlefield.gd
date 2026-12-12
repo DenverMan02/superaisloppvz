@@ -410,7 +410,7 @@ func _collect_sun_at(point: Vector2) -> bool:
 			var collected_amount := int(pickup.get("amount"))
 			sun_amount += collected_amount
 			pickup.queue_free()
-			_set_message("+%d sun" % int(pickup.amount))
+			_set_message("+%d sun" % collected_amount)
 			return true
 	return false
 
