@@ -11,6 +11,7 @@ var _fall_start_position: Vector2 = Vector2.ZERO
 var _fall_target_position: Vector2 = Vector2.ZERO
 var _fall_elapsed: float = 0.0
 var _fall_duration: float = 0.62
+var _attract_after_fall: bool = false
 var _is_being_attracted: bool = false
 var _attraction_target: Vector2 = Vector2.ZERO
 
@@ -24,6 +25,7 @@ func begin_fall(start_position: Vector2, landing_position: Vector2) -> void:
 	_fall_start_position = start_position
 	_fall_target_position = landing_position
 	_fall_elapsed = 0.0
+	_fall_duration = clampf(start_position.distance_to(landing_position) / 360.0, 0.35, 1.8)
 	_is_falling = true
 
 
@@ -39,10 +41,14 @@ func _process(delta: float) -> void:
 	elif _is_falling:
 		_fall_elapsed += delta
 		var progress := clampf(_fall_elapsed / maxf(_fall_duration, 0.01), 0.0, 1.0)
-		var eased_progress := progress * progress * (3.0 - 2.0 * progress)
-		global_position = _fall_start_position.lerp(_fall_target_position, eased_progress)
+		# Accelerating movement reads as a drop rather than a slow float.
+		var fall_progress := progress * progress
+		global_position = _fall_start_position.lerp(_fall_target_position, fall_progress)
 		if progress >= 1.0:
 			_is_falling = false
+			if _attract_after_fall:
+				_is_being_attracted = true
+				_attract_after_fall = false
 
 	if _age >= 14.0:
 		modulate = Color(1.0, 1.0, 1.0, clampf(15.0 - _age, 0.0, 1.0))
@@ -52,18 +58,21 @@ func _process(delta: float) -> void:
 
 
 func contains_point(point: Vector2) -> bool:
-	if _is_being_attracted:
+	if _is_being_attracted or _attract_after_fall:
 		return false
 	var hit_radius := 25.0 * maxf(absf(scale.x), absf(scale.y))
 	return global_position.distance_to(point) <= hit_radius
 
 
 func attract_to(target: Vector2) -> void:
-	if _is_being_attracted:
+	if _is_being_attracted or _attract_after_fall:
 		return
-	_is_being_attracted = true
-	_is_falling = false
 	_attraction_target = target
+	if _is_falling:
+		# Finish landing on the original tile before Sun Tower pulls this in.
+		_attract_after_fall = true
+	else:
+		_is_being_attracted = true
 	modulate = Color.WHITE
 
 
