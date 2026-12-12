@@ -206,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _debug_mode and not _game_over:
-				for zombie_type in range(4):
+				for zombie_type in range(7):
 					if debug_spawn_button_rect(zombie_type).has_point(mouse_position):
 						_spawn_zombie(zombie_type)
 						get_viewport().set_input_as_handled()
@@ -906,7 +906,7 @@ func debug_toggle_rect() -> Rect2:
 
 func debug_spawn_button_rect(zombie_type: int) -> Rect2:
 	var viewport_size := get_viewport_rect().size
-	return Rect2(Vector2(viewport_size.x - 280.0 + float(zombie_type) * 68.0, 156.0), Vector2(64.0, 30.0))
+	return Rect2(Vector2(viewport_size.x - 480.0 + float(zombie_type) * 68.0, 156.0), Vector2(64.0, 30.0))
 
 
 func debug_infinite_sun_rect() -> Rect2:
@@ -1244,28 +1244,36 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 
 
 func _choose_zombie_type() -> int:
-	# Introduce support units after the opening. Flag Zombies are uncommon:
-	# they briefly stop to rally the other zombies in their lane.
+	# The opening remains Basic-only. Imp and Flag support appear after 60s;
+	# Rally and Brickhead join the late-game mix after 120s.
 	if _elapsed_time < 60.0:
 		return 0
 	var roll := randf()
 	if _elapsed_time < 120.0:
 		if roll < 0.10:
-			return 3
-		if roll < 0.40:
-			return 1
+			return 3 # Flag
+		if roll < 0.22:
+			return 6 # Imp
+		if roll < 0.52:
+			return 1 # Conehead
 		return 0
-	if roll < 0.05:
-		return 3
+	if roll < 0.03:
+		return 4 # Rally
+	if roll < 0.06:
+		return 5 # Brickhead
+	if roll < 0.11:
+		return 3 # Flag
+	if roll < 0.21:
+		return 6 # Imp
+	if roll < 0.36:
+		return 2 # Buckethead
 	if roll < 0.60:
-		return 0
-	if roll < 0.85:
-		return 1
-	return 2
+		return 1 # Conehead
+	return 0 # Basic
 
 
 func _spawn_zombie(zombie_type_override: int = -1) -> void:
-	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 3)
+	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 6)
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
 	var tile_size: Vector2 = layout["cell_size"]
@@ -1283,9 +1291,22 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	zombie.z_index = lane * 32 + column_count + 1
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
-	var zombie_speed := 28.0 if zombie_type == 3 else 24.0
+	var zombie_speed := 24.0
+	match zombie_type:
+		3:
+			zombie_speed = 28.0 # Flag
+		4:
+			zombie_speed = 30.0 # Rally
+		5:
+			zombie_speed = 20.0 # Brickhead's heavy armor
+		6:
+			zombie_speed = 48.0 # Imp: twice Basic speed
 	zombie.set("speed", zombie_speed * (tile_size.x / 88.0))
-	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
+	var base_zombie_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
+	zombie.scale = base_zombie_scale
+	if zombie_type == 6:
+		zombie.scale = base_zombie_scale * 0.62
+		zombie.position.y += 35.0 * base_zombie_scale.y * (1.0 - 0.62)
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	zombie.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
 	add_child(zombie)
@@ -1293,7 +1314,7 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	_set_message("A %s has entered lane %d." % [ZombieScript.name_for_type(zombie_type), lane + 1])
 
 
-func _on_flag_boost_requested(lane_index: int) -> void:
+func _on_flag_boost_requested(lane_index: int, boost_multiplier: float, boost_duration: float) -> void:
 	var boosted_zombies := 0
 	for zombie_node in get_tree().get_nodes_in_group("zombies"):
 		if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
@@ -1301,11 +1322,15 @@ func _on_flag_boost_requested(lane_index: int) -> void:
 		if int(zombie_node.get("lane_index")) != lane_index:
 			continue
 		if zombie_node.has_method("apply_speed_boost"):
-			zombie_node.call("apply_speed_boost", 1.5, 5.0)
+			zombie_node.call("apply_speed_boost", boost_multiplier, boost_duration)
 			boosted_zombies += 1
-	_set_message("Flag Zombie rallied lane %d! %d zombies move 1.5x faster for 5 seconds." % [
+	var caller_name := "Rally Zombie" if boost_multiplier > 1.5 else "Flag Zombie"
+	_set_message("%s rallied lane %d! %d zombies move %.1fx faster for %.1f seconds." % [
+		caller_name,
 		lane_index + 1,
-		boosted_zombies
+		boosted_zombies,
+		boost_multiplier,
+		boost_duration
 	])
 
 
