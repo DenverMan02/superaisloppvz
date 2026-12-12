@@ -26,9 +26,10 @@ var _gargantuar_smash_remaining: float = 0.0
 var _gargantuar_smash_duration: float = 0.82
 var _gargantuar_smash_cooldown: float = 0.55
 var _throw_arc_remaining: float = 0.0
-var _throw_arc_duration: float = 0.72
-var _throw_arc_height: float = 58.0
-var _throw_arc_base_y: float = 0.0
+var _throw_arc_duration: float = 1.2
+var _throw_arc_height: float = 110.0
+var _throw_arc_start: Vector2 = Vector2.ZERO
+var _throw_arc_target: Vector2 = Vector2.ZERO
 var _target_plant: Node2D
 var _bite_clock: float = 0.55
 var _hit_flash: float = 0.0
@@ -135,9 +136,10 @@ func _process(delta: float) -> void:
 	if _throw_arc_remaining > 0.0:
 		_throw_arc_remaining = maxf(_throw_arc_remaining - delta, 0.0)
 		var throw_progress := 1.0 - _throw_arc_remaining / _throw_arc_duration
-		position.y = _throw_arc_base_y - sin(throw_progress * PI) * _throw_arc_height
+		position = _throw_arc_start.lerp(_throw_arc_target, throw_progress)
+		position.y -= sin(throw_progress * PI) * _throw_arc_height
 		if _throw_arc_remaining <= 0.0:
-			position.y = _throw_arc_base_y
+			position = _throw_arc_target
 
 	_walk_phase += delta * (5.0 + speed * _speed_boost_multiplier * 0.035)
 
@@ -190,10 +192,13 @@ func _process_gargantuar_smash(delta: float) -> void:
 			_gargantuar_smash_remaining = _gargantuar_smash_duration
 
 
-func start_thrown_arc(landing_y: float) -> void:
-	_throw_arc_base_y = landing_y
+func start_thrown_arc(landing_position: Vector2) -> void:
+	_throw_arc_start = position
+	_throw_arc_target = landing_position
+	var flight_distance := _throw_arc_start.distance_to(_throw_arc_target)
+	_throw_arc_duration = clampf(flight_distance / 700.0, 1.0, 1.65)
+	_throw_arc_height = clampf(flight_distance * 0.10, 85.0, 145.0)
 	_throw_arc_remaining = _throw_arc_duration
-	position.y = landing_y
 
 
 func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
@@ -573,6 +578,11 @@ func _draw_headgear() -> void:
 
 
 func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> void:
+	# Scale the masonry down around the head center; it should frame the face,
+	# not become a second oversized head.
+	var armor_scale := 0.70
+	var head_pivot := Vector2(-3.0, -55.0)
+	draw_set_transform(head_pivot * (1.0 - armor_scale), 0.0, Vector2.ONE * armor_scale)
 	# A compact masonry helmet inspired by the reference: two staggered orange
 	# brick courses frame the face, leaving a broad, uninterrupted eye opening.
 	var brick := Color("#df5a1b")
@@ -655,6 +665,7 @@ func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> v
 		]),
 		Color("#aab8bb"), Color("#46585d"), 2.2
 	)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: Vector2) -> void:
