@@ -7,12 +7,13 @@ Instructions for AI coding agents working in this repository.
 - Project: **superaisloppvz**, an early-stage Plants vs. Zombies-inspired Godot game.
 - Engine baseline: **Godot 4.8** (see `project.godot`).
 - The repository currently contains the Godot project configuration, project icon, Git settings, README, and `github.py` Git helper.
-- The visual direction, plant-fusion structure, and presence of elemental affinities are approved (see below).
+- The visual direction, plant-fusion structure, elemental matchup system, and configurable battlefield dimensions are approved (see below).
 - Specific plant/zombie rosters, fusion recipes, elemental types and interaction rules, wave design, economy, progression, and technical architecture remain open design questions. Treat them as undecided until discussed.
 
 ## Approved creative direction
 
 - **No conventional graphics or imported game-art sprites.** Visuals are to be generated procedurally in code and/or authored as custom SVG. Do not introduce raster sprites, downloaded art packs, or conventional external graphics unless the user explicitly changes this direction.
+- **Battlefield layout:** The default lawn is **5 lanes × 9 columns**. Both dimensions must remain easy to adjust (for example, through exported scene properties or a centralized configuration), rather than being scattered as hardcoded values. The initial procedural grid prototype exposes editable lane and column counts.
 - **Core gimmick: PVZ3-style tiered plant fusion.** Plants belong to Tier 1, Tier 2, or Tier 3. Fusion is only allowed between plants in the same tier; cross-tier fusion is not allowed.
 - Valid same-tier combinations have specifically designed fusion outcomes. Self-fusion is supported where defined (for example, Peashooter + Peashooter = Repeater). Do not assume that every possible pair is valid or invent recipes; the actual fusion table must be agreed on.
 - **Elemental matchups:** Plants and zombies can each have one or more assigned elements. Elements use a rock-paper-scissors-style combat matchup system: some elements are strong against or counter others (for example, Fire is strong against Ice, and Electric is strong against Water). This is not intended to use Pokémon's type system.
