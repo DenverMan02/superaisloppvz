@@ -765,13 +765,9 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 		return
 
 	var target_type := int(target.get("plant_type"))
-	if source_type != target_type 	or PlantScript.tier_for_type(source_type) != PlantScript.tier_for_type(target_type):
-		_set_message("Fusion requires two identical plants from the same tier.")
-		return
-
-	var result_type: int = PlantScript.fusion_result_for_type(source_type)
+	var result_type: int = PlantScript.fusion_result_for_pair(source_type, target_type)
 	if result_type < 0:
-		_set_message("%s is already at the highest fusion tier." % PlantScript.name_for_type(source_type))
+		_set_message("Those plants don't have an approved fusion recipe.")
 		return
 
 	target.call("set_plant_type", result_type)
@@ -801,7 +797,13 @@ func _spawn_zombie() -> void:
 	_set_message("A basic zombie has entered lane %d." % (lane + 1))
 
 
-func _spawn_projectile(origin: Vector2, lane_index: int, damage: float, projectile_speed: float) -> void:
+func _spawn_projectile(
+	origin: Vector2,
+	lane_index: int,
+	damage: float,
+	projectile_speed: float,
+	is_solar_pea: bool
+) -> void:
 	if _game_over:
 		return
 	var pea := ProjectileScript.new() as Node2D
@@ -810,6 +812,8 @@ func _spawn_projectile(origin: Vector2, lane_index: int, damage: float, projecti
 	pea.set("lane_index", lane_index)
 	pea.set("damage", damage)
 	pea.set("speed", projectile_speed * (tile_size.x / 88.0))
+	pea.set("is_solar_pea", is_solar_pea)
+	pea.connect("solar_sun_requested", Callable(self, "_spawn_sun"))
 	pea.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pea.global_position = origin
 	add_child(pea)
