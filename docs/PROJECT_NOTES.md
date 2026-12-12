@@ -24,7 +24,7 @@
 
 ### Wall-nut family and recipes
 
-- Wall-nut is a Tier 1 base plant and is available as the third seed packet.
+- Wall-nut is a Tier 1 base plant and is available as the third seed packet. Potato Mine is the fourth Tier 1 seed packet.
 - Wall-nut has no stem. Wall-nut and all of its nut-family fusions use visible damaged forms with missing shell chunks at 50% and 25% health remaining.
 - Pure fusion line: Wall-nut + Wall-nut = Tall-nut; Tall-nut + Tall-nut = Jugger-nut.
 - Mixed recipes: Sunflower + Wall-nut = Sunflower Seeds; Peashooter + Wall-nut = Pea-nut; Tall-nut + Pea-nut = Three-nut.
@@ -36,7 +36,7 @@
 - Seed packets toggle selection: clicking a selected packet (or pressing its number again) deselects it. Packets automatically deselect when a plant is placed or a seed-based fusion consumes them; packets cannot remain selected while recharging.
 - With a seed packet selected, clicking an occupied plant/tile attempts a direct fusion using that seed as an ingredient. Successful direct seed fusion costs the normal packet sun cost and starts the packet's normal recharge; invalid recipes or insufficient sun do not consume the seed. Dragging plant onto plant remains supported and does not charge a seed cost.
 - The shovel is a one-use HUD tool. While active, clicking a plant removes it without refunding sun, then automatically deselects the shovel. Selecting a seed packet or pressing Escape also exits shovel mode.
-- Seed packet recharge begins after successful placement or direct seed fusion: Peashooter 5 seconds, Sunflower 5 seconds, and Wall-nut 20 seconds. Recharge state is shown on the seed cards and prevents reuse until ready.
+- Seed packet recharge begins after successful placement or direct seed fusion: Peashooter 5 seconds, Sunflower 5 seconds, Wall-nut 20 seconds, and Potato Mine 20 seconds. Recharge state is shown on the seed cards and prevents reuse until ready.
 - Seed packets cannot be selected when current sun is below their cost. Unaffordable packets are visually dimmed and show their price in a warning color; clicking them leaves no seed selected and reports the shortfall.
 - Sun pickups expire after 15 seconds. Their outer rays rotate, but the small white specular shine remains fixed.
 - Zombie spawning begins after 30 seconds. Subsequent spawn intervals begin at 24 seconds, shorten gradually with elapsed run time by 0.015 seconds per elapsed second, and bottom out at 12 seconds. Basic Zombies spawn alone during the first 60 seconds; from 60–120 seconds, there is a 30% Conehead chance; after 120 seconds, the spawn mix is 55% Basic, 30% Conehead, and 15% Buckethead.
@@ -60,6 +60,21 @@
 - Pea-nut fires one projectile from each of its two muzzles in a single volley. Repeater and Gatling Pea projectile spacing should be visibly wide enough to read as separate peas.
 - Tall-nut uses its full 82-unit shell height and is shifted upward in its tile; Jugger-nut uses its full 116-unit shell height and is shifted further upward. Do not shrink them to prevent their base extending into the next tile. Wall-nut is nudged slightly upward to keep its base inside the tile.
 - Tall-nut and Jugger-nut should have one mouth, not two.
+
+
+### Potato Mine family and recipes
+
+- Potato Mine is a Tier 1 seed packet: 25 sun, 20-second recharge, and a 15-second arming period. When armed, it detonates on zombie contact in its own 1x1 tile.
+- Pure fusion line: Potato Mine + Potato Mine = Devastater; Devastater + Devastater = Mashed Destruction.
+- Devastater detonates immediately on contact without arming. Its 3x3 area deals full damage in the central 1x1 tile and reduced damage in the surrounding tiles.
+- Mashed Destruction also detonates immediately on contact without arming. Its 5x5 area deals full damage in the central 3x3 and reduced damage in the outer ring.
+- Mixed recipes: Sunflower + Potato Mine = Golden Yukon; Wall-nut + Potato Mine = Explode-O-Nut; Peashooter + Potato Mine = Bambazooka. The "all-nut" recipe wording was interpreted as Wall-nut for this implementation.
+- Golden Yukon detonates immediately on contact without arming, in a 1x1 area, and creates a 50-sun pickup after the explosion.
+- Explode-O-Nut does **not** explode on contact. It detonates only when it is destroyed, in a 3x3 area with much lower damage than Devastater.
+- Bambazooka does **not** explode on contact. It has a deliberately slow shooting cycle; its projectile detonates in a 1x1 area on impact and slightly knocks back all zombies in that area.
+- Potato Mine and all five mine-family fusions carry the internal `exploder` element tag. The tag is metadata for future elemental logic and does not itself grant contact detonation. Contact, death, and projectile triggers are selected explicitly per plant type.
+- Current prototype explosion tuning placeholders: Potato Mine/Golden Yukon 1800 damage; Devastater 1800 central / 650 outer; Mashed Destruction 1800 inner 3x3 / 650 outer; Explode-O-Nut 250; Bambazooka 100. Revisit during playtesting.
+- The procedural designs were guided by the supplied images in `References/Plants/` (PotatoMine, Devastater, Mashed Destruction, Golden Yukon, Explode-O-Nut, and Bambazooka); those reference images are not runtime sprites.
 
 ### Plant leveling and perks
 
