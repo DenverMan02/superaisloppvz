@@ -8,7 +8,7 @@ Instructions for AI coding agents working in this repository.
 - Engine baseline: **Godot 4.8** (see `project.godot`).
 - The repository currently contains the Godot project configuration, project icon, Git settings, README, and `github.py` Git helper.
 - The visual direction, plant-fusion structure, elemental matchup system, and configurable battlefield dimensions are approved (see below).
-- Specific plant/zombie rosters, fusion recipes, elemental types and interaction rules, wave design, economy, progression, and technical architecture remain open design questions. Treat them as undecided until discussed.
+- The plant roster and fusion recipes are being added incrementally; consult `docs/INITIAL_GAMEPLAY_PROTOTYPE.md`, `docs/PROJECT_NOTES.md`, and the current source for approved/implemented content. Do not treat unlisted plants, recipes, elemental types, wave design, economy, progression, or future systems as decided.
 
 ## Approved creative direction
 
