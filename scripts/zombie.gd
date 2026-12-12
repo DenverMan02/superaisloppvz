@@ -29,8 +29,10 @@ func _process(delta: float) -> void:
 		_target_plant = null
 		position.x -= speed * delta
 
-	_hit_flash = maxf(_hit_flash - delta, 0.0)
-	queue_redraw()
+	if _hit_flash > 0.0:
+		_hit_flash = maxf(_hit_flash - delta, 0.0)
+		if _hit_flash <= 0.0:
+			modulate = Color.WHITE
 
 	if position.x <= exit_x:
 		reached_house.emit()
@@ -47,14 +49,14 @@ func set_target_plant(value: Node2D) -> void:
 func take_damage(amount: float) -> void:
 	health -= amount
 	_hit_flash = 0.12
+	# Node2D.modulate affects every part of the zombie, not just its jacket.
+	modulate = Color("#fff0d0")
 	if health <= 0.0:
 		queue_free()
 
 
 func _draw() -> void:
 	var jacket := Color("#687a78")
-	if _hit_flash > 0.0:
-		jacket = Color("#d5aaa0")
 
 	# Legs and shoes.
 	draw_line(Vector2(-7.0, 10.0), Vector2(-10.0, 27.0), Color("#363d4b"), 7.0)
