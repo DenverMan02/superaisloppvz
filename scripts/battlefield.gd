@@ -47,13 +47,16 @@ const CARD_START_Y: float = 16.0
 @export var tile_color_a: Color = Color("#62964d")
 @export var tile_color_b: Color = Color("#6da454")
 @export var tile_outline_color: Color = Color("#4c7b3e")
+@export var is_night_level: bool = false
 
 var sun_amount: int = 150
 var _selected_plant: int = 0
 var _plants: Array[Node2D] = []
 var _sun_pickups: Array[Node2D] = []
 var _zombie_spawn_clock: float = 30.0
+var _sky_sun_spawn_clock: float = 10.0
 var _elapsed_time: float = 0.0
+var _is_fast_forward: bool = false
 var _seed_recharge_remaining: Dictionary = {}
 var _message: String = "Place base plants, then drag compatible plants together to fuse them."
 var _message_clock: float = 6.0
@@ -73,6 +76,8 @@ func _ready() -> void:
 		queue_redraw()
 		return
 	randomize()
+	_is_fast_forward = false
+	Engine.time_scale = 1.0
 	queue_redraw()
 
 
@@ -110,6 +115,13 @@ func _process(delta: float) -> void:
 		if _zombie_spawn_clock <= 0.0:
 			_spawn_zombie()
 			_zombie_spawn_clock = _zombie_spawn_interval()
+
+		if not is_night_level:
+			_sky_sun_spawn_clock -= delta
+			if _sky_sun_spawn_clock <= 0.0:
+				_spawn_sky_sun()
+				_sky_sun_spawn_clock = 10.0
+
 		_update_combat_targets()
 
 	_process_seed_recharges(delta)
@@ -148,6 +160,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var mouse_position := get_local_mouse_position()
 		if event.pressed:
+			if speed_button_rect().has_point(mouse_position):
+				_toggle_game_speed()
+				get_viewport().set_input_as_handled()
+				return
+
 			if _collect_sun_at(mouse_position):
 				get_viewport().set_input_as_handled()
 				return
@@ -798,6 +815,17 @@ func _card_rect(index: int) -> Rect2:
 	)
 
 
+func speed_button_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 168.0, 101.0), Vector2(150.0, 38.0))
+
+
+func _toggle_game_speed() -> void:
+	_is_fast_forward = not _is_fast_forward
+	Engine.time_scale = 1.5 if _is_fast_forward else 1.0
+	_set_message("Game speed: 1.5x" if _is_fast_forward else "Game speed: 1x")
+
+
 func get_seed_recharge_seconds(plant_type: int) -> float:
 	match plant_type:
 		0, 3:
@@ -887,6 +915,10 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
 	plant.set("cell_size", tile_size)
+	plant.set(
+		"tile_background_color",
+		tile_color_a if (cell.x + cell.y) % 2 == 0 else tile_color_b
+	)
 	plant.position = _cell_center(cell, layout) + Vector2(0.0, tile_size.y * 0.055)
 	plant.z_index = _plant_render_order(cell)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
@@ -920,6 +952,7 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	preview.set("lane_index", int(plant.get("lane_index")))
 	preview.set("column_index", int(plant.get("column_index")))
 	preview.set("cell_size", plant.get("cell_size"))
+	preview.set("tile_background_color", plant.get("tile_background_color"))
 	preview.z_index = 1500
 	preview.position = plant.position
 	add_child(preview)
@@ -995,7 +1028,8 @@ func _spawn_projectile(
 	damage: float,
 	projectile_speed: float,
 	is_solar_pea: bool,
-	max_travel_distance: float
+	max_travel_distance: float,
+	sun_landing_position: Vector2
 ) -> void:
 	if _game_over:
 		return
@@ -1007,23 +1041,37 @@ func _spawn_projectile(
 	pea.set("speed", projectile_speed * (tile_size.x / 88.0))
 	pea.set("is_solar_pea", is_solar_pea)
 	pea.set("max_travel_distance", max_travel_distance)
+	pea.set("sun_landing_position", sun_landing_position)
 	pea.connect("solar_sun_requested", Callable(self, "_spawn_sun"))
 	pea.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pea.global_position = origin
 	add_child(pea)
 
 
-func _spawn_sun(origin: Vector2, amount: int) -> void:
+func _spawn_sun(origin: Vector2, amount: int, landing_position: Vector2) -> void:
 	var pickup := SunPickupScript.new() as Node2D
 	var tile_size: Vector2 = _board_layout()["cell_size"]
 	pickup.set("amount", amount)
 	pickup.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
-	pickup.global_position = origin
 	# Pickups intentionally render over the HUD, including the seed cards.
 	pickup.z_index = 3000
 	pickup.connect("auto_collected", Callable(self, "_on_sun_pickup_auto_collected"))
 	add_child(pickup)
+	pickup.call("begin_fall", origin, landing_position)
 	_sun_pickups.append(pickup)
+
+
+func _spawn_sky_sun() -> void:
+	if is_night_level or lane_count <= 0 or column_count <= 0:
+		return
+	var layout := _board_layout()
+	var origin: Vector2 = layout["origin"]
+	var tile_size: Vector2 = layout["cell_size"]
+	var lane := randi_range(0, lane_count - 1)
+	var column := randi_range(0, column_count - 1)
+	var tile_center := _cell_center(Vector2i(column, lane), layout)
+	var sky_position := Vector2(tile_center.x, origin.y - tile_size.y * 1.15)
+	_spawn_sun(to_global(sky_position), 25, to_global(tile_center))
 
 
 func _collect_sun_at(point: Vector2) -> bool:
