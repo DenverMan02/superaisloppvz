@@ -37,6 +37,7 @@ func _draw() -> void:
 	_draw_speedometer_icon(speed_rect.get_center())
 
 	var font := ThemeDB.fallback_font
+	if font != null:
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
