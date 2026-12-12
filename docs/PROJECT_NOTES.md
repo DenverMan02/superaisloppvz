@@ -1,0 +1,53 @@
+# Project Notes
+
+> Persistent continuity notes for AI-assisted development. This file records agreed design decisions and working rules; the source code remains authoritative for implemented behavior.
+
+## Project identity
+
+- This is an original PvZ-style lawn-defense game inspired by the broader fusion concept. It is **not** intended to be a direct recreation of PvZ Fusion.
+- Godot 4.8 project.
+- The default battlefield is 5 lanes by 9 columns, and should remain easy to configure.
+- Repository: https://github.com/DenverMan02/superaisloppvz
+
+## Core design decisions
+
+### Fusion and tiers
+
+- Plants can fuse only with plants of the same tier.
+- A plant can be repeatedly self-fused to progress through its tier line; every base plant has a Tier 3 equivalent.
+- Mixed-plant fusion behavior is already established by the existing Solar Pea implementation. Treat that implementation as the precedent; inspect the actual source before changing or re-describing its mechanics.
+- Not every hybrid needs a Tier 3 equivalent.
+- Hybrids may participate in further fusions with other hybrids or pure fusions when a specific recipe is deliberately designed and supported.
+- Soft complexity rule: no fusion should require more than **three individual base-plant ingredients** in total. For example, Solar Pea + Mine Nut would exceed the intended complexity limit; Solar Pea + Tall Nut would fit the ingredient-count rule. These are illustrative examples, not planned recipes.
+- Fusion combinations are authored individually. Do not automatically generate every mathematically possible combination.
+- Individual fusion recipes are unlockable; a player must unlock a fusion to use it.
+
+### Content and progression
+
+- Start with a curated plant selection, then expand the roster over time.
+- Progression includes unlocks and levels.
+- Levels are campaign stages consisting of wave-based lawn battles.
+- No additional game modes are planned at this stage. Focus on the campaign and core gameplay loop first.
+
+### Architecture direction
+
+- Build modular systems from this point forward to avoid repeated rewrites as content expands.
+- Prefer separating reusable engine behavior from data/content definitions.
+- Plant definitions, fusion recipes, unlock requirements, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
+- Treat the three-base-ingredient guideline as a design constraint for authored recipes; do not assume every hybrid automatically has a full tier progression.
+
+## Collaboration and source-of-truth rules
+
+- **GitHub is the project source of truth.** Do not rely on conversational memory when repository files can answer the question.
+- At the start of project work, inspect this file and the relevant current source/docs before proposing or making changes.
+- Update this file when meaningful design decisions, architecture rules, or project-wide conventions are agreed.
+- Keep implementation status distinct from plans: only mark something implemented after verifying it in the repository.
+- When changing code, inspect the current file and its surrounding dependencies first; avoid blindly applying remembered patches.
+- Make changes directly on the agreed working branch (currently `main`, unless the user says otherwise), then verify the resulting commit and affected files.
+- The user tests the Godot build and provides visual/functional feedback. Do not claim a Godot runtime test was performed unless one actually was.
+
+## Current planning status
+
+- The design decisions above are agreed.
+- The next step is to review the current project structure and implementation, then develop the detailed roadmap and modularization plan with the user.
+- `docs/ROADMAP.md` is currently a placeholder and should be developed collaboratively rather than treated as an existing plan.
