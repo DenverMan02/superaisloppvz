@@ -1,0 +1,88 @@
+# Project Notes
+
+> Persistent continuity notes for AI-assisted development. This file records agreed design decisions and working rules; the source code remains authoritative for implemented behavior.
+
+## Project identity
+
+- This is an original PvZ-style lawn-defense game inspired by the broader fusion concept. It is **not** intended to be a direct recreation of PvZ Fusion.
+- Godot 4.8 project.
+- The default battlefield is 5 lanes by 9 columns, and should remain easy to configure.
+- Repository: https://github.com/DenverMan02/superaisloppvz
+
+## Core design decisions
+
+### Fusion and tiers
+
+- Plants can fuse only with plants of the same tier.
+- A plant can be repeatedly self-fused to progress through its tier line; every base plant has a Tier 3 equivalent.
+- Mixed-plant fusion behavior is already established by the existing Solar Pea implementation. Treat that implementation as the precedent; inspect the actual source before changing or re-describing its mechanics.
+- Not every hybrid needs a Tier 3 equivalent.
+- Hybrids may participate in further fusions with other hybrids or pure fusions when a specific recipe is deliberately designed and supported.
+- Soft complexity rule: no fusion should require more than **three individual base-plant ingredients** in total. For example, Solar Pea + Mine Nut would exceed the intended complexity limit; Solar Pea + Tall Nut would fit the ingredient-count rule. These are illustrative examples, not planned recipes.
+- Fusion combinations are authored individually. Do not automatically generate every mathematically possible combination.
+- Individual fusion recipes are unlockable; a player must unlock a fusion to use it.
+
+### Plant leveling and perks
+
+- Plants can be upgraded using their seeds.
+- Leveling should primarily grant roguelike-style perks rather than only straightforward raw-stat increases.
+- Reaching half of a plant's maximum level unlocks a perk; reaching its maximum level unlocks another perk.
+- Each plant has predetermined perks for its half-maximum-level and maximum-level milestones; perks are not randomly rolled from a pool.
+- A plant's unlocked perks are inherited by every fusion that contains that plant.
+- A fusion has its own predetermined unlocks/perks, and those unlocks must never duplicate an unlock belonging to one of its components.
+- Duplicate inherited perks are deduplicated: if two ingredients provide the same perk, the resulting fusion receives only one copy.
+- Example: Repeater's unlocked perks also apply to Gatling Pea because Gatling Pea contains Repeater.
+- Example: if Peashooter and Sunflower both contribute the same carryover perk to Solar Pea, Solar Pea receives that perk only once.
+- Perk inheritance, uniqueness, and deduplication are core fusion/plant-progression rules and should be supported by the modular architecture, rather than implemented as one-off exceptions.
+- Exact maximum levels and seed acquisition remain to be designed.
+
+### Plant accessories (future feature)
+
+- The user would like to add plant accessories in the future.
+- Accessories are equipped onto regular plants; **fusions cannot be equipped with accessories directly**.
+- Fusions inherit accessories from their ingredient plants.
+- Pure/self-fusions upgrade inherited accessories rather than simply carrying them over unchanged. This is especially relevant to multihead pure fusions such as Twin Sunflower.
+- Mixed-fusion accessory inheritance and pure-fusion accessory upgrades should be supported by data-driven rules. Exact conflict handling when ingredients carry different accessories, upgrade tiers, effects, and visual transformations remain to be designed.
+- Accessories may be cosmetic, functional, or a combination; the full system remains a future feature.
+
+### Zombie leveling and equipment
+
+- Zombie leveling follows the plant-leveling structure in broad terms, but zombie perks are shared more broadly across archetypes. Many different zombie types can reuse roughly the same perk progression; for example, Basic Zombies and Bucketheads may have largely similar perks.
+- At the half-maximum-level and maximum-level milestones, a zombie gains an item or an upgrade to an item.
+- Example: a Basic Zombie gains a silly little hat at half level. The hat functions like a weaker version of a Conehead's cone.
+- Zombie milestone rewards are equipment/item-based, distinguishing their progression from plant milestone perks. Exact item lists, upgrade behavior, and level caps remain to be designed.
+
+### Grid objects and hazards
+
+- The game should feature a substantial variety of grid objects and hazards to keep lawn battles varied and interesting.
+- These should be treated as meaningful gameplay elements, not merely decorative scenery. Their exact categories, behaviors, interactions, and placement rules remain to be designed.
+
+### Content and progression
+
+- Start with a curated plant selection, then expand the roster over time.
+- Progression includes unlocks and levels.
+- Levels are campaign stages consisting of wave-based lawn battles.
+- No additional game modes are planned at this stage. Focus on the campaign and core gameplay loop first.
+
+### Architecture direction
+
+- Build modular systems from this point forward to avoid repeated rewrites as content expands.
+- Prefer separating reusable engine behavior from data/content definitions.
+- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, future plant accessory inheritance and pure-fusion upgrade rules, zombie equipment/perk progressions, grid object and hazard definitions, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
+- Treat the three-base-ingredient guideline as a design constraint for authored recipes; do not assume every hybrid automatically has a full tier progression.
+
+## Collaboration and source-of-truth rules
+
+- **GitHub is the project source of truth.** Do not rely on conversational memory when repository files can answer the question.
+- At the start of project work, inspect this file and the relevant current source/docs before proposing or making changes.
+- Update this file when meaningful design decisions, architecture rules, or project-wide conventions are agreed.
+- Keep implementation status distinct from plans: only mark something implemented after verifying it in the repository.
+- When changing code, inspect the current file and its surrounding dependencies first; avoid blindly applying remembered patches.
+- Make changes directly on the agreed working branch (currently `main`, unless the user says otherwise), then verify the resulting commit and affected files.
+- The user tests the Godot build and provides visual/functional feedback. Do not claim a Godot runtime test was performed unless one actually was.
+
+## Current planning status
+
+- The design decisions above are agreed.
+- The next step is to review the current project structure and implementation, then develop the detailed roadmap and modularization plan with the user.
+- `docs/ROADMAP.md` is currently a placeholder and should be developed collaboratively rather than treated as an existing plan.
