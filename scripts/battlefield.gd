@@ -598,7 +598,9 @@ func _draw_board() -> void:
 		if plant_lane < 0 or plant_lane >= lane_count or plant_column < 0 or plant_column >= column_count:
 			continue
 		var shadow_center := _cell_center(Vector2i(plant_column, plant_lane), layout)
-		shadow_center.y += tile_size.y * 0.37
+		var plant_scale := minf(tile_size.x / 168.0, tile_size.y / 150.0)
+		var plant_base_y := shadow_center.y + tile_size.y * 0.055 + 42.5 * plant_scale
+		shadow_center.y = plant_base_y + tile_size.y * 0.015
 		_draw_ellipse(
 			shadow_center,
 			Vector2(tile_size.x * 0.20, tile_size.y * 0.055),
