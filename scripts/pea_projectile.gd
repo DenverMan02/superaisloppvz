@@ -20,6 +20,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_age += delta
 	position.x += speed * delta
+	var reached_range_limit := false
+	if max_travel_distance > 0.0:
+		var range_end_x := _start_x + max_travel_distance
+		if global_position.x >= range_end_x:
+			global_position.x = range_end_x
+			reached_range_limit = true
 	queue_redraw()
 
 	for enemy_node in get_tree().get_nodes_in_group("zombies"):
@@ -29,6 +35,8 @@ func _process(delta: float) -> void:
 		if enemy == null:
 			continue
 		if int(enemy.get("lane_index")) != lane_index:
+			continue
+		if max_travel_distance > 0.0 and enemy.global_position.x - _start_x > max_travel_distance:
 			continue
 		var enemy_half_width := 28.0 * absf(enemy.scale.x)
 		var projectile_radius := 8.0 * absf(scale.x)
@@ -40,7 +48,7 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 
-	if max_travel_distance > 0.0 and global_position.x - _start_x >= max_travel_distance:
+	if reached_range_limit:
 		queue_free()
 		return
 
