@@ -23,7 +23,9 @@ func _ready() -> void:
 func begin_fall(start_position: Vector2, landing_position: Vector2) -> void:
 	global_position = start_position
 	_fall_start_position = start_position
-	_fall_target_position = landing_position
+	# Drop straight down: the tile controls the landing row, while the
+	# pickup keeps the X coordinate where it was produced or entered the lawn.
+	_fall_target_position = Vector2(start_position.x, landing_position.y)
 	_fall_elapsed = 0.0
 	_fall_duration = clampf(start_position.distance_to(landing_position) / 360.0, 0.35, 1.8)
 	_is_falling = true
