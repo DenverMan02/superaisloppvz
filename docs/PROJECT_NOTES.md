@@ -33,6 +33,9 @@
 - Three-nut fires a three-projectile volley from its three heads and shares Pea-nut's four-tile range restriction.
 - Repeater's two peas and Gatling Pea's four peas launch together as one volley within a single shooting animation (one wind-up, launch, and recoil). Three-nut launches its three head shots together in one animation.
 - Plant dragging uses a separate, unconnected visual preview; the authoritative plant remains anchored in its original cell until fusion succeeds, so targeting, firing, and zombie bites are not affected by pointer movement. If the source plant dies during a drag, its `tree_exiting` signal immediately cleans up the preview and clears the drag state; mouse release also guards against invalid or queued-for-deletion sources.
+- Seed packets toggle selection: clicking a selected packet (or pressing its number again) deselects it. Packets automatically deselect when a plant is placed or a seed-based fusion consumes them; packets cannot remain selected while recharging.
+- With a seed packet selected, clicking an occupied plant/tile attempts a direct fusion using that seed as an ingredient. Successful direct seed fusion costs the normal packet sun cost and starts the packet's normal recharge; invalid recipes or insufficient sun do not consume the seed. Dragging plant onto plant remains supported and does not charge a seed cost.
+- The shovel is a toggleable HUD tool. While active, clicking a plant removes it without refunding sun; selecting a seed packet or pressing Escape exits shovel mode.
 - Seed packet recharge begins after a successful placement: Peashooter 5 seconds, Sunflower 5 seconds, and Wall-nut 20 seconds. Recharge state is shown on the seed cards and prevents reuse until ready.
 - Sun pickups expire after 15 seconds. Their outer rays rotate, but the small white specular shine remains fixed.
 - Zombie spawning begins after 30 seconds. Subsequent spawn intervals begin at 24 seconds, shorten gradually with elapsed run time by 0.015 seconds per elapsed second, and bottom out at 12 seconds. Basic Zombies spawn alone during the first 60 seconds; from 60–120 seconds, there is a 30% Conehead chance; after 120 seconds, the spawn mix is 55% Basic, 30% Conehead, and 15% Buckethead.
@@ -42,12 +45,13 @@
 - Solar Pea bonus sun drops near the projectile impact point and uses the nearest lawn tile, rather than returning to the Solar Pea's original tile.
 - During daytime levels, a 25-sun pickup falls from the sky onto a random lawn tile every 10 seconds. Night levels disable these ambient sky drops; the level's `is_night_level` property controls this.
 - The HUD includes a clickable speedometer-icon toggle between normal speed and 1.5x speed. The active button surface is lighter; there is no text label or emoji. This changes `Engine.time_scale` and resets to normal when a new battlefield scene loads.
-- Wall-nut family damage forms are transparent irregular notches built directly into each shell polygon. No lawn/tile-colored overlay is painted over the nut, so plants or scenery behind missing shell sections remain visible.
+- Debug mode can be toggled with F2 or the HUD's DBG button. Its panel spawns a Basic, Conehead, or Buckethead immediately in a random lane; it is a testing tool and does not replace normal timed spawning.
+- Wall-nut family damage forms are transparent irregular notches built directly into each shell polygon. No lawn/tile-colored overlay is painted over the nut, so plants or scenery behind missing shell sections remain visible. Concave shell contours are triangulated before filling so the remaining shell keeps its proper color while degraded.
 - Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
-- The health values are applied when a plant is created; fusion preserves the receiving plant's remaining health percentage while scaling it to the result's maximum health.
+- The health values are applied when a plant is created. Every successful fusion fully restores the resulting plant to its new maximum health, regardless of the ingredients' previous health.
 - Visual identity: Wall-nut uses a relatively flat shell fill, scalloped side ridges, and no central seam. Tall-nut keeps its taller squared-off silhouette; Jugger-nut is the same Tall-nut design made substantially taller, not a separate armored character.
 - Sunflower Seeds intentionally remains a Wall-nut with sunflower petals.
-- Pea-nut is one connected peanut-shaped plant body with an upper and lower head. Three-nut is also one connected plant body, adding a side-upper Repeater-derived head. Multiple faces/heads must not be drawn as separate miniature plants.
+- Pea-nut is one connected peanut-shaped plant body with an upper and lower head. Three-nut is also one connected plant body, adding a side-upper Repeater-derived head. Multiple faces/heads must not be drawn as separate miniature plants. Both hybrids receive a small upward drawing offset so their bodies stay inside their tile.
 - Wall-nut's face should not have decorative eyebrows ("nutbrows") or an extra circular facial mark. Its shell should stay relatively flat.
 - Tall-nut and Jugger-nut should use the simplified flat shell treatment and remain fully inside one battlefield tile; Jugger-nut is Tall-nut made taller, not wider/armored.
 - Peanut-style pea muzzles should be tan/brown to match the peanut flesh rather than green; avoid detached dark shell patches.
@@ -80,7 +84,7 @@
 
 ### Zombie leveling and equipment
 
-- Implemented prototype enemy variants: Basic Zombie (200 health), Conehead Zombie (200 health plus 360 cone armor), and Buckethead Zombie (200 health plus 1100 bucket armor). Pea damage depletes armor first; the cone or bucket disappears when armor reaches zero, exposing the remaining 200-health zombie.
+- Implemented prototype enemy variants: Basic Zombie (200 health), Conehead Zombie (200 health plus 360 cone armor), and Buckethead Zombie (200 health plus 1100 bucket armor). Pea damage depletes armor first; the cone or bucket disappears when armor reaches zero, exposing the remaining 200-health zombie. Both headgear shapes sit lower and are taller so they overlap the upper face slightly.
 - Zombie leveling follows the plant-leveling structure in broad terms, but zombie perks are shared more broadly across archetypes. Many different zombie types can reuse roughly the same perk progression; for example, Basic Zombies and Bucketheads may have largely similar perks.
 - At the half-maximum-level and maximum-level milestones, a zombie gains an item or an upgrade to an item.
 - Example: a Basic Zombie gains a silly little hat at half level. The hat functions like a weaker version of a Conehead's cone.
