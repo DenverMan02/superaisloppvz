@@ -1324,11 +1324,7 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	zombie.set("speed", zombie_speed * (tile_size.x / 88.0))
 	var base_zombie_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.scale = base_zombie_scale
-	if zombie_type == 6:
-		# The zombie's own drawing transform scales the rig to 62% once.
-		# Keep the node at the normal lane scale so it doesn't get shrunk twice.
-		zombie.scale = base_zombie_scale
-	elif zombie_type == 7:
+	if zombie_type == 7:
 		# The custom Gargantuar art has a deeper foot line and is naturally
 		# much taller/wider than the standard zombie rig.
 		zombie.position.y -= 24.0 * base_zombie_scale.y
