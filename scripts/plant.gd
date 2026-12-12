@@ -2,7 +2,7 @@
 extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
-signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float, sun_landing_position: Vector2)
+signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float)
 signal sun_produced(origin: Vector2, amount: int, landing_position: Vector2)
 signal sun_tower_collect_requested(origin: Vector2, lane_index: int, column_index: int)
 
@@ -335,8 +335,7 @@ func _emit_queued_shots() -> void:
 			_projectile_damage(),
 			560.0,
 			solar_shot,
-			_projectile_range_pixels(),
-			_sun_landing_position()
+			_projectile_range_pixels()
 		)
 
 	_queued_solar_shots.clear()
