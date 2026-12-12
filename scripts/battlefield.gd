@@ -790,7 +790,7 @@ func _spawn_zombie() -> void:
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
 	zombie.set("speed", 24.0 * (tile_size.x / 88.0))
-	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
+	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	add_child(zombie)
 	_zombie_count += 1
