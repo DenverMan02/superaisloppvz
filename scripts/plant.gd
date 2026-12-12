@@ -25,7 +25,20 @@ var _production_clock: float = 0.0
 var _animation_time: float = 0.0
 var _animation_phase: float = 0.0
 var _blink_amount: float = 0.0
-var _shoot_recoil: float = 0.0
+
+# A small hand-built rig: the root and basal leaves stay fixed while the
+# flexible upper stem carries the head through its idle and firing poses.
+var _shoot_phase: int = 0
+var _shoot_phase_clock: float = 0.0
+var _shoot_extension: float = 0.0
+var _shoot_rotation: float = 0.0
+var _queued_solar_shots: Array[bool] = []
+
+# Flower production raises every head, holds at the top while suns spawn,
+# then lowers the heads back onto their idle stems.
+var _sun_animation_phase: int = 0
+var _sun_animation_clock: float = 0.0
+var _sun_reach: float = 0.0
 
 
 func _ready() -> void:
@@ -38,9 +51,9 @@ func _process(delta: float) -> void:
 	_animation_time += delta
 	var blink_phase := fposmod(_animation_time + _animation_phase, 4.6)
 	_blink_amount = sin(blink_phase / 0.16 * PI) if blink_phase < 0.16 else 0.0
-	_shoot_recoil = move_toward(_shoot_recoil, 0.0, delta * 7.0)
 
 	if is_shooter():
+		_process_shoot_animation(delta)
 		_process_shooter(delta)
 	else:
 		_process_sun_production(delta)
@@ -132,6 +145,14 @@ func set_plant_type(value: int) -> void:
 	_shots_remaining = 0
 	_total_shots_fired = 0
 	_fire_clock = 0.0
+	_queued_solar_shots.clear()
+	_shoot_phase = 0
+	_shoot_phase_clock = 0.0
+	_shoot_extension = 0.0
+	_shoot_rotation = 0.0
+	_sun_animation_phase = 0
+	_sun_animation_clock = 0.0
+	_sun_reach = 0.0
 	_production_clock = _production_interval() * 0.55
 	queue_redraw()
 
@@ -144,6 +165,7 @@ func set_target_available(value: bool) -> void:
 	_has_target = value
 	if not _has_target:
 		_shots_remaining = 0
+		_queued_solar_shots.clear()
 		_fire_clock = minf(_fire_clock, 0.12)
 
 
@@ -160,11 +182,9 @@ func _process_shooter(delta: float) -> void:
 	if _shots_remaining > 0:
 		_burst_clock -= delta
 		if _burst_clock <= 0.0:
-			var muzzle := global_position + Vector2(cell_size.x * 0.23, -cell_size.y * 0.16)
 			_total_shots_fired += 1
-			_shoot_recoil = 1.0
 			var solar_shot := plant_type == 6 and _total_shots_fired % 7 == 0
-			projectile_requested.emit(muzzle, lane_index, 20.0, 560.0, solar_shot)
+			_queued_solar_shots.append(solar_shot)
 			_shots_remaining -= 1
 			_burst_clock = _burst_gap()
 			if _shots_remaining == 0:
@@ -177,20 +197,135 @@ func _process_shooter(delta: float) -> void:
 		_burst_clock = 0.0
 
 
+func _process_shoot_animation(delta: float) -> void:
+	if _shoot_phase == 0:
+		if _queued_solar_shots.is_empty():
+			_shoot_extension = 0.0
+			_shoot_rotation = 0.0
+			return
+		_shoot_phase = 1
+		_shoot_phase_clock = 0.0
+
+	_shoot_phase_clock += delta
+	match _shoot_phase:
+		1:
+			var pull_amount := clampf(_shoot_phase_clock / 0.08, 0.0, 1.0)
+			pull_amount = pull_amount * pull_amount * (3.0 - 2.0 * pull_amount)
+			_shoot_extension = lerpf(0.0, -5.0, pull_amount)
+			_shoot_rotation = lerpf(0.0, -0.045, pull_amount)
+			if _shoot_phase_clock >= 0.08:
+				_shoot_phase = 2
+				_shoot_phase_clock = 0.0
+		2:
+			var thrust_amount := clampf(_shoot_phase_clock / 0.055, 0.0, 1.0)
+			_shoot_extension = lerpf(-5.0, 7.0, thrust_amount)
+			_shoot_rotation = lerpf(-0.045, 0.075, thrust_amount)
+			if _shoot_phase_clock >= 0.055:
+				_emit_queued_shot()
+				_shoot_phase = 3
+				_shoot_phase_clock = 0.0
+		3:
+			# Spring-like recoil: the head overshoots neutral, then settles.
+			_shoot_extension = 7.0 * exp(-17.0 * _shoot_phase_clock) * cos(24.0 * _shoot_phase_clock)
+			_shoot_rotation = _shoot_extension * 0.006
+			if _shoot_phase_clock >= 0.22:
+				_shoot_phase = 0
+				_shoot_phase_clock = 0.0
+				_shoot_extension = 0.0
+				_shoot_rotation = 0.0
+
+
+func _emit_queued_shot() -> void:
+	if _queued_solar_shots.is_empty():
+		return
+
+	var solar_shot: bool = _queued_solar_shots.pop_front()
+	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
+	var pivot := Vector2(0.0, 29.0 * s)
+	var head_center := _pea_head_center(s)
+	var muzzle_center := head_center + Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
+	var angle := _pea_stem_angle()
+	var muzzle_local := pivot + (muzzle_center - pivot).rotated(angle)
+	projectile_requested.emit(to_global(muzzle_local), lane_index, 20.0, 560.0, solar_shot)
+
+
 func _process_sun_production(delta: float) -> void:
-	_production_clock -= delta
-	if _production_clock <= 0.0:
-		var head_count := _sun_drop_count()
-		var sun_value := _production_amount()
-		var horizontal_spacing := cell_size.x * 0.34
-		for head_index in range(head_count):
-			var centered_index := float(head_index) - float(head_count - 1) * 0.5
-			var spawn_position := global_position + Vector2(
-				centered_index * horizontal_spacing,
-				-cell_size.y * 0.34 - absf(centered_index) * cell_size.y * 0.035
-			)
-			sun_produced.emit(spawn_position, sun_value)
-		_production_clock = _production_interval()
+	match _sun_animation_phase:
+		0:
+			_production_clock -= delta
+			if _production_clock <= 0.0:
+				_sun_animation_phase = 1
+				_sun_animation_clock = 0.0
+		1:
+			_sun_animation_clock += delta
+			var raise_amount := clampf(_sun_animation_clock / 0.24, 0.0, 1.0)
+			_sun_reach = raise_amount * raise_amount * (3.0 - 2.0 * raise_amount)
+			if raise_amount >= 1.0:
+				_sun_animation_phase = 2
+				_sun_animation_clock = 0.0
+		2:
+			_sun_reach = 1.0
+			_sun_animation_clock += delta
+			if _sun_animation_clock >= 0.12:
+				_emit_produced_suns()
+				_sun_animation_phase = 3
+				_sun_animation_clock = 0.0
+		3:
+			_sun_animation_clock += delta
+			var lower_amount := clampf(_sun_animation_clock / 0.30, 0.0, 1.0)
+			var eased_lower := lower_amount * lower_amount * (3.0 - 2.0 * lower_amount)
+			_sun_reach = 1.0 - eased_lower
+			if lower_amount >= 1.0:
+				_sun_reach = 0.0
+				_sun_animation_phase = 0
+				_sun_animation_clock = 0.0
+				_production_clock = _production_interval()
+
+
+func _emit_produced_suns() -> void:
+	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
+	var heads := _flower_head_specs(s)
+	for head_index in range(heads.size()):
+		var spec: Dictionary = heads[head_index]
+		var radius: float = spec["radius"]
+		var spawn_position := _flower_head_world_position(head_index, s, Vector2(0.0, -radius * 1.12))
+		sun_produced.emit(spawn_position, _production_amount())
+
+
+func _pea_stem_angle() -> float:
+	return sin(_animation_time * 1.15 + _animation_phase) * 0.045 + _shoot_rotation
+
+
+func _pea_head_center(s: float) -> Vector2:
+	return Vector2(-1.0 * s, -49.0 * s) + Vector2(_shoot_extension * s, -_shoot_extension * 0.12 * s)
+
+
+func _flower_stem_angle(head_index: int) -> float:
+	return sin(_animation_time * 1.1 + _animation_phase + float(head_index) * 0.83) * 0.038
+
+
+func _flower_head_specs(s: float) -> Array[Dictionary]:
+	var heads: Array[Dictionary] = []
+	match plant_type:
+		3:
+			heads.append({"root": Vector2(0.0, 29.0 * s), "center": Vector2(0.0, -48.0 * s), "radius": 23.0 * s})
+		4:
+			heads.append({"root": Vector2(-2.0 * s, 29.0 * s), "center": Vector2(-25.0 * s, -44.0 * s), "radius": 19.0 * s})
+			heads.append({"root": Vector2(2.0 * s, 29.0 * s), "center": Vector2(26.0 * s, -59.0 * s), "radius": 19.0 * s})
+		5:
+			heads.append({"root": Vector2(-2.0 * s, 29.0 * s), "center": Vector2(-40.0 * s, -43.0 * s), "radius": 21.0 * s})
+			heads.append({"root": Vector2(2.0 * s, 29.0 * s), "center": Vector2(40.0 * s, -48.0 * s), "radius": 21.0 * s})
+			heads.append({"root": Vector2(0.0, 21.0 * s), "center": Vector2(0.0, -68.0 * s), "radius": 21.0 * s})
+	return heads
+
+
+func _flower_head_world_position(head_index: int, s: float, extra_offset: Vector2 = Vector2.ZERO) -> Vector2:
+	var heads := _flower_head_specs(s)
+	var spec: Dictionary = heads[head_index]
+	var root: Vector2 = spec["root"]
+	var center: Vector2 = spec["center"] + Vector2(0.0, -14.0 * s * _sun_reach) + extra_offset
+	var angle := _flower_stem_angle(head_index)
+	return to_global(root + (center - root).rotated(angle))
 
 
 func _shot_count() -> int:
@@ -244,14 +379,6 @@ func _production_amount() -> int:
 
 func _draw() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-	var sway := sin(_animation_time * 1.35 + _animation_phase) * 0.025
-	var bob := sin(_animation_time * 2.2 + _animation_phase) * 1.2 * s
-	var pivot := Vector2(0.0, 29.0 * s)
-	var recoil := Vector2(-_shoot_recoil * 3.5 * s, bob)
-
-	# Rotate around the plant's base so stems and heads sway while the roots
-	# stay planted. A quick recoil gives each shot a little physical weight.
-	draw_set_transform(pivot - pivot.rotated(sway) + recoil, sway, Vector2.ONE)
 
 	match plant_type:
 		0:
@@ -269,7 +396,6 @@ func _draw() -> void:
 		6:
 			_draw_solar_pea(s)
 
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 
@@ -343,27 +469,40 @@ func _draw_pea_plant(
 	s: float,
 	is_repeater: bool,
 	include_muzzle: bool = true,
-	head_color_override: Color = Color(0.0, 0.0, 0.0, 0.0)
+	head_color_override: Color = Color(0.0, 0.0, 0.0, 0.0),
+	is_gatling: bool = false
 ) -> void:
+	var stem_root := Vector2(0.0, 29.0 * s)
+	var stem_joint := Vector2(0.0, -17.0 * s)
 	_draw_base_rosette(s)
-	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
-	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
+	_draw_stem_segment(stem_root, stem_joint, s)
+
+	# This leaf is attached low on the plant and stays nearly fixed while the
+	# upper stem flexes independently.
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 
+	var sway := _pea_stem_angle()
+	var head_center := _pea_head_center(s)
+	draw_set_transform(stem_joint - stem_joint.rotated(sway), sway, Vector2.ONE)
+	_draw_stem_segment(stem_joint, head_center + Vector2(0.0, 1.0 * s), s)
+
 	if is_repeater:
-		# Repeater keeps a single shooter head and nozzle. Its leafy crown and
-		# determined eyebrows distinguish it; its two-shot burst is gameplay logic.
+		# These crown leaves are attached to the moving head, not the root.
 		_draw_leaf(Vector2(-38.0 * s, -66.0 * s), 34.0 * s, 13.0 * s, -2.0, s)
 		_draw_leaf(Vector2(-48.0 * s, -51.0 * s), 33.0 * s, 12.0 * s, 2.8, s)
 		_draw_leaf(Vector2(-31.0 * s, -80.0 * s), 29.0 * s, 10.0 * s, -1.7, s)
 
-	var head_center := Vector2(-1.0 * s, -49.0 * s)
 	var head_color := Color("#62b84a") if is_repeater else Color("#6ac44c")
 	if head_color_override.a > 0.0:
 		head_color = head_color_override
 	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, include_muzzle)
 	if is_repeater:
 		_draw_pea_brows(head_center, 38.0 * s, s)
+	if is_gatling:
+		_draw_gatling_helmet(head_center + Vector2(0.0, -9.0 * s), 38.0 * s, s)
+		_draw_gatling_muzzle(head_center, 38.0 * s, s)
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_pea_head(
@@ -437,12 +576,8 @@ func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_gatling_pea(s: float) -> void:
-	# Gatling is literally the Repeater silhouette with only two upgrades:
-	# an olive military helmet and the four-port gatling muzzle.
-	_draw_pea_plant(s, true, false, Color("#5eaa45"))
-	var head_center := Vector2(-1.0 * s, -49.0 * s)
-	_draw_gatling_helmet(head_center + Vector2(0.0, -9.0 * s), 38.0 * s, s)
-	_draw_gatling_muzzle(head_center, 38.0 * s, s)
+	# Gatling shares the Repeater rig, so its helmet and barrel follow the head.
+	_draw_pea_plant(s, true, false, Color("#5eaa45"), true)
 
 
 func _draw_gatling_helmet(center: Vector2, radius: float, s: float) -> void:
@@ -501,15 +636,20 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_solar_pea(s: float) -> void:
-	# Solar Pea shares the Peashooter's exact face, eyes and nozzle geometry;
-	# its sunflower-style petals carry the contrasting golden color palette.
+	# Solar Pea uses the same flexible stem and firing pose as the green shooters.
+	var stem_root := Vector2(0.0, 29.0 * s)
+	var stem_joint := Vector2(0.0, -17.0 * s)
 	_draw_base_rosette(s)
-	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
-	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
+	_draw_stem_segment(stem_root, stem_joint, s)
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
-	var head_center := Vector2(-1.0 * s, -49.0 * s)
+
+	var sway := _pea_stem_angle()
+	var head_center := _pea_head_center(s)
+	draw_set_transform(stem_joint - stem_joint.rotated(sway), sway, Vector2.ONE)
+	_draw_stem_segment(stem_joint, head_center + Vector2(0.0, 1.0 * s), s)
 	_draw_solar_petals(head_center, 30.0 * s, s)
 	_draw_pea_head(head_center, 38.0 * s, Color("#e99a37"), s, true, true, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_solar_petals(center: Vector2, radius: float, s: float) -> void:
@@ -576,45 +716,39 @@ func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
 	)
 
 
-func _draw_sunflower_stem(head_center: Vector2, s: float) -> void:
-	var stem_top := head_center + Vector2(0.0, 17.0 * s)
-	_draw_flower_branch(Vector2(0.0, 29.0 * s), stem_top, s)
-	_draw_leaf(Vector2(-14.0 * s, -1.0 * s), 30.0 * s, 9.0 * s, PI + 0.2, s)
-	_draw_leaf(Vector2(14.0 * s, 8.0 * s), 30.0 * s, 9.0 * s, -0.25, s)
+func _draw_flower_bone(root: Vector2, base_center: Vector2, radius: float, s: float, head_index: int) -> void:
+	var head_center := base_center + Vector2(0.0, -14.0 * s * _sun_reach)
+	var sway := _flower_stem_angle(head_index)
+	draw_set_transform(root - root.rotated(sway), sway, Vector2.ONE)
+	_draw_flower_branch(root, head_center + Vector2(0.0, radius * 0.74), s)
+	_draw_sunflower_head(head_center, radius, s)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_sunflower(s: float) -> void:
 	_draw_base_rosette(s)
-	var head_center := Vector2(0.0, -48.0 * s)
-	_draw_sunflower_stem(head_center, s)
-	_draw_sunflower_head(head_center, 23.0 * s, s)
+	_draw_leaf(Vector2(-14.0 * s, -1.0 * s), 30.0 * s, 9.0 * s, PI + 0.2, s)
+	_draw_leaf(Vector2(14.0 * s, 8.0 * s), 30.0 * s, 9.0 * s, -0.25, s)
+	var spec: Dictionary = _flower_head_specs(s)[0]
+	_draw_flower_bone(spec["root"], spec["center"], spec["radius"], s, 0)
 
 
 func _draw_twin_sunflower(s: float) -> void:
 	_draw_base_rosette(s)
-	var left_head := Vector2(-25.0 * s, -44.0 * s)
-	var right_head := Vector2(26.0 * s, -59.0 * s)
-	_draw_flower_branch(Vector2(-2.0 * s, 29.0 * s), left_head + Vector2(0.0, 16.0 * s), s)
-	_draw_flower_branch(Vector2(2.0 * s, 29.0 * s), right_head + Vector2(0.0, 16.0 * s), s)
 	_draw_leaf(Vector2(-28.0 * s, -1.0 * s), 30.0 * s, 9.0 * s, PI + 0.18, s)
 	_draw_leaf(Vector2(21.0 * s, 2.0 * s), 31.0 * s, 9.0 * s, -0.22, s)
-	_draw_sunflower_head(left_head, 19.0 * s, s)
-	_draw_sunflower_head(right_head, 19.0 * s, s)
+	var heads := _flower_head_specs(s)
+	for head_index in range(heads.size()):
+		var spec: Dictionary = heads[head_index]
+		_draw_flower_bone(spec["root"], spec["center"], spec["radius"], s, head_index)
 
 
 func _draw_sun_tower(s: float) -> void:
-	# The three flower heads are larger and the side branches splay outward
-	# more strongly, keeping the open twin-sunflower silhouette.
 	_draw_base_rosette(s)
-	var left_head := Vector2(-40.0 * s, -43.0 * s)
-	var right_head := Vector2(40.0 * s, -48.0 * s)
-	var crown_head := Vector2(0.0, -68.0 * s)
-	_draw_flower_branch(Vector2(-2.0 * s, 29.0 * s), left_head + Vector2(0.0, 14.0 * s), s)
-	_draw_flower_branch(Vector2(2.0 * s, 29.0 * s), right_head + Vector2(0.0, 14.0 * s), s)
-	_draw_flower_branch(Vector2(0.0, 21.0 * s), crown_head + Vector2(0.0, 14.0 * s), s)
 	_draw_leaf(Vector2(-32.0 * s, 0.0), 30.0 * s, 8.5 * s, PI + 0.18, s)
 	_draw_leaf(Vector2(32.0 * s, -2.0 * s), 30.0 * s, 8.5 * s, -0.18, s)
 	_draw_leaf(Vector2(-1.0 * s, -28.0 * s), 26.0 * s, 7.5 * s, -PI * 0.5, s)
-	_draw_sunflower_head(left_head, 21.0 * s, s)
-	_draw_sunflower_head(right_head, 21.0 * s, s)
-	_draw_sunflower_head(crown_head, 21.0 * s, s)
+	var heads := _flower_head_specs(s)
+	for head_index in range(heads.size()):
+		var spec: Dictionary = heads[head_index]
+		_draw_flower_bone(spec["root"], spec["center"], spec["radius"], s, head_index)
