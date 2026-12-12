@@ -146,8 +146,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var viewport_size := get_viewport_rect().size
 	_draw_background(viewport_size)
-	_draw_seed_bank()
 	_draw_board()
+
+	# The tree is a foreground backdrop element: it crosses the lawn visually,
+	# while plants and zombies (CanvasItem children) still render above it.
+	var layout := _board_layout()
+	var fit_scale: float = layout["scale"]
+	_draw_seed_bank()
 
 	var font := ThemeDB.fallback_font
 	if font != null:
@@ -785,12 +790,6 @@ func _draw_board() -> void:
 					Vector2(weed_x + 2.5 * fit_scale, weed_y - 3.0 * fit_scale),
 					Color("#749e5c"),
 					1.2 * fit_scale
-				)
-			if (lane * 5 + column * 3) % 9 == 0:
-				draw_circle(
-					cell_position + Vector2(tile_size.x * 0.72, tile_size.y * 0.35),
-					1.8 * fit_scale,
-					Color("#d4d0a0")
 				)
 
 	# Plant shadows belong to the battlefield, not to the moving plant nodes.
