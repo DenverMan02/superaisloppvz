@@ -36,6 +36,13 @@
 - Perk inheritance, uniqueness, and deduplication are core fusion/plant-progression rules and should be supported by the modular architecture, rather than implemented as one-off exceptions.
 - Exact maximum levels and seed acquisition remain to be designed.
 
+### Zombie leveling and equipment
+
+- Zombie leveling follows the plant-leveling structure in broad terms, but zombie perks are shared more broadly across archetypes. Many different zombie types can reuse roughly the same perk progression; for example, Basic Zombies and Bucketheads may have largely similar perks.
+- At the half-maximum-level and maximum-level milestones, a zombie gains an item or an upgrade to an item.
+- Example: a Basic Zombie gains a silly little hat at half level. The hat functions like a weaker version of a Conehead's cone.
+- Zombie milestone rewards are equipment/item-based, distinguishing their progression from plant milestone perks. Exact item lists, upgrade behavior, and level caps remain to be designed.
+
 ### Content and progression
 
 - Start with a curated plant selection, then expand the roster over time.
