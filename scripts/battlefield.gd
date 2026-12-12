@@ -1348,17 +1348,23 @@ func _on_gargantuar_imp_thrown(origin: Vector2, lane_index: int) -> void:
 	imp.set("zombie_type", 6)
 	imp.set("lane_index", lane_index)
 	imp.z_index = lane_index * 32 + column_count + 1
-	# The imp is thrown ahead of the Gargantuar, toward the house.
-	imp.position = Vector2(origin_board.x - tile_size.x * 0.72, lane_ground_y)
 	imp.set("exit_x", board_origin.x - tile_size.x * 0.55)
 	imp.set("speed", 48.0 * (tile_size.x / 88.0))
 	var base_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	imp.scale = base_scale
+
+	# Launch from the actual rider position on Gargantuar's back and arc down
+	# to the center of column three (zero-based column index 2).
+	var start_position := origin_board + Vector2(55.0 * base_scale.x, -178.0 * base_scale.y)
+	var third_column := mini(2, maxi(column_count - 1, 0))
+	var landing_x := board_origin.x + float(third_column) * (tile_size.x + gap) + tile_size.x * 0.5
+	var landing_position := Vector2(landing_x, lane_ground_y)
+	imp.position = start_position
 	imp.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	imp.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
 	imp.connect("imp_thrown", Callable(self, "_on_gargantuar_imp_thrown"))
 	add_child(imp)
-	imp.call("start_thrown_arc", imp.position.y)
+	imp.call("start_thrown_arc", landing_position)
 	_zombie_count += 1
 	_set_message("Gargantuar threw an Imp into lane %d!" % (lane_index + 1))
 
