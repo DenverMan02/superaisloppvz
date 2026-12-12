@@ -252,8 +252,8 @@ func _draw_zombie_ellipse(
 
 
 func _draw_zombie_hand(center: Vector2, direction: float) -> void:
-	var skin := Color("#78846d")
-	var dark := Color("#3d4d3d")
+	var skin := Color("#a4b38e")
+	var dark := Color("#48543e")
 	_draw_zombie_ellipse(center, 4.4, 5.0, skin, dark, 1.2)
 	for finger_index in range(3):
 		var offset := float(finger_index) - 1.0
