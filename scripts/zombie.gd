@@ -312,7 +312,8 @@ func _draw_flag_banner() -> void:
 	var swing_motion := sin(_animation_time * 15.0) * 5.0 if _flag_swing_active else 0.0
 	var wave := sin(wave_phase) * (7.0 if _flag_swing_active else 4.0)
 	var lower_wave := sin(wave_phase - 0.8) * (5.0 if _flag_swing_active else 3.0)
-	var pole_bottom := Vector2(-31.0, -6.0)
+	var grip_sway := sin(_animation_time * 15.0) * 5.0 if _flag_swing_active else sin(_walk_phase) * 1.5
+	var pole_bottom := Vector2(-31.0 - grip_sway, -13.0 if _flag_swing_active else -6.0)
 	var pole_top := Vector2(-9.0 + swing_motion * 0.45, -145.0)
 	draw_line(pole_bottom + Vector2(2.0, 0.0), pole_top + Vector2(2.0, 0.0), Color("#342319"), 9.0)
 	draw_line(pole_bottom, pole_top, Color("#704522"), 6.0)
