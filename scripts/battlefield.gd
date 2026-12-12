@@ -1019,7 +1019,7 @@ func _select_seed_plant(plant_type: int) -> void:
 		return
 
 	var cost: int = PlantScript.sun_cost_for_type(plant_type)
-	if sun_amount < cost:
+	if not _debug_infinite_sun and sun_amount < cost:
 		_selected_plant = -1
 		_set_message("Need %d more sun for %s." % [
 			cost - sun_amount,
