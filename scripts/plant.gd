@@ -316,7 +316,12 @@ func _draw_stem_segment(from: Vector2, to: Vector2, s: float) -> void:
 	)
 
 
-func _draw_pea_plant(s: float, is_repeater: bool, include_muzzle: bool = true) -> void:
+func _draw_pea_plant(
+	s: float,
+	is_repeater: bool,
+	include_muzzle: bool = true,
+	head_color_override: Color = Color(0.0, 0.0, 0.0, 0.0)
+) -> void:
 	_draw_base_rosette(s)
 	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
 	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
@@ -330,7 +335,9 @@ func _draw_pea_plant(s: float, is_repeater: bool, include_muzzle: bool = true) -
 		_draw_leaf(Vector2(-31.0 * s, -80.0 * s), 29.0 * s, 10.0 * s, -1.7, s)
 
 	var head_center := Vector2(-1.0 * s, -49.0 * s)
-	var head_color := Color("#62b84a") if not is_repeater else Color("#6ac44c")
+	var head_color := Color("#62b84a") if is_repeater else Color("#6ac44c")
+	if head_color_override.a > 0.0:
+		head_color = head_color_override
 	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, include_muzzle)
 	if is_repeater:
 		_draw_pea_brows(head_center, 38.0 * s, s)
@@ -342,17 +349,20 @@ func _draw_pea_head(
 	base_color: Color,
 	s: float,
 	show_eyes: bool = true,
-	show_muzzle: bool = true
+	show_muzzle: bool = true,
+	solar_palette: bool = false
 ) -> void:
 	# A round pea-shaped cranium and a broad, forward-facing trumpet opening.
-	draw_circle(center + Vector2(0.0, 1.0 * s), radius + 2.0 * s, Color("#3d8033"))
+	var outline_color := Color("#b45c25") if solar_palette else Color("#3d8033")
+	var highlight_color := Color("#ffcc55") if solar_palette else Color("#91d45a")
+	draw_circle(center + Vector2(0.0, 1.0 * s), radius + 2.0 * s, outline_color)
 	draw_circle(center, radius, base_color)
 	_draw_ellipse(
 		center + Vector2(-10.0 * s, -14.0 * s),
 		radius * 0.43,
 		radius * 0.23,
-		Color("#91d45a"),
-		Color("#91d45a"),
+		highlight_color,
+		highlight_color,
 		0.0,
 		-0.35
 	)
@@ -366,15 +376,24 @@ func _draw_pea_head(
 			_draw_ellipse(eye_center + Vector2(-0.8 * s, -1.2 * s), 1.7 * s, 2.7 * s, Color.WHITE, Color.WHITE, 0.0)
 
 	if show_muzzle:
-		_draw_pea_muzzle(center, radius, s)
+		_draw_pea_muzzle(center, radius, s, solar_palette)
 
 
-func _draw_pea_muzzle(center: Vector2, radius: float, s: float) -> void:
+func _draw_pea_muzzle(center: Vector2, radius: float, s: float, solar_palette: bool = false) -> void:
 	var muzzle_center := center + Vector2(radius * 0.66, -radius * 0.02)
-	_draw_ellipse(muzzle_center, radius * 0.58, radius * 0.53, Color("#2a6d2d"), Color("#20532b"), 3.0 * s)
-	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), radius * 0.46, radius * 0.43, Color("#8bd44f"), Color("#347b32"), 2.0 * s)
-	_draw_ellipse(muzzle_center + Vector2(2.0 * s, 1.0 * s), radius * 0.31, radius * 0.34, Color("#1a351d"), Color("#245629"), 2.0 * s)
-	_draw_ellipse(muzzle_center + Vector2(-radius * 0.18, -radius * 0.24), radius * 0.20, radius * 0.08, Color("#c4f07c"), Color("#c4f07c"), 0.0, -0.35)
+	var outer_fill := Color("#c86a26") if solar_palette else Color("#2a6d2d")
+	var outer_line := Color("#a84c20") if solar_palette else Color("#20532b")
+	var inner_fill := Color("#f3aa43") if solar_palette else Color("#8bd44f")
+	var inner_line := Color("#d47c2a") if solar_palette else Color("#347b32")
+	var opening_fill := Color("#5e2c1d") if solar_palette else Color("#1a351d")
+	var opening_line := Color("#a94e24") if solar_palette else Color("#245629")
+	var shine_fill := Color("#ffd76b") if solar_palette else Color("#c4f07c")
+	# Same muzzle geometry for Peashooter, Repeater and Solar Pea, with a
+	# lighter outline weight. Gatling has its own heavier metal barrel housing.
+	_draw_ellipse(muzzle_center, radius * 0.58, radius * 0.53, outer_fill, outer_line, 1.45 * s)
+	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), radius * 0.46, radius * 0.43, inner_fill, inner_line, 1.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(2.0 * s, 1.0 * s), radius * 0.31, radius * 0.34, opening_fill, opening_line, 1.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(-radius * 0.18, -radius * 0.24), radius * 0.20, radius * 0.08, shine_fill, shine_fill, 0.0, -0.35)
 
 
 func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
@@ -395,9 +414,9 @@ func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
 func _draw_gatling_pea(s: float) -> void:
 	# Gatling is literally the Repeater silhouette with only two upgrades:
 	# an olive military helmet and the four-port gatling muzzle.
-	_draw_pea_plant(s, true, false)
+	_draw_pea_plant(s, true, false, Color("#5eaa45"))
 	var head_center := Vector2(-1.0 * s, -49.0 * s)
-	_draw_gatling_helmet(head_center, 38.0 * s, s)
+	_draw_gatling_helmet(head_center + Vector2(0.0, -9.0 * s), 38.0 * s, s)
 	_draw_gatling_muzzle(head_center, 38.0 * s, s)
 
 
@@ -457,58 +476,34 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_solar_pea(s: float) -> void:
-	# Same central pea stalk and muzzle silhouette as Peashooter, surrounded
-	# by sunflower petals. The PvZ3 render is used for the warm color palette.
+	# Solar Pea shares the Peashooter's exact face, eyes and nozzle geometry;
+	# its sunflower-style petals carry the contrasting golden color palette.
 	_draw_base_rosette(s)
 	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
 	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 	var head_center := Vector2(-1.0 * s, -49.0 * s)
 	_draw_solar_petals(head_center, 37.0 * s, s)
-	_draw_solar_pea_head(head_center, 33.0 * s, s)
+	_draw_pea_head(head_center, 38.0 * s, Color("#e99a37"), s, true, true, true)
 
 
 func _draw_solar_petals(center: Vector2, radius: float, s: float) -> void:
-	for petal_index in range(14):
-		var angle := TAU * float(petal_index) / 14.0
+	# Identical petal count, rounded ellipse proportions, overlap and rotation
+	# to the regular Sunflower; only the gold/orange palette is changed.
+	for petal_index in range(18):
+		var angle := TAU * float(petal_index) / 18.0
 		var direction := Vector2(cos(angle), sin(angle))
-		var petal_center := center + direction * radius * 0.83
+		var petal_center := center + direction * radius * 1.12
+		var petal_color := Color("#ffec35") if petal_index % 2 == 0 else Color("#ffc52b")
 		_draw_ellipse(
 			petal_center,
-			8.0 * s,
-			14.0 * s,
-			Color("#ffeb38") if petal_index % 2 == 0 else Color("#ffc928"),
+			radius * 0.31,
+			radius * 0.59,
+			petal_color,
 			Color("#d98522"),
-			1.5 * s,
-			angle + PI * 0.5
+			1.0 * s,
+			angle - PI * 0.5
 		)
-
-
-func _draw_solar_pea_head(center: Vector2, radius: float, s: float) -> void:
-	# Warm orange pea face, large dark eyes and a short orange trumpet.
-	draw_circle(center + Vector2(0.0, 1.0 * s), radius + 2.0 * s, Color("#b45c25"))
-	draw_circle(center, radius, Color("#e99a37"))
-	_draw_ellipse(
-		center + Vector2(-9.0 * s, -13.0 * s),
-		radius * 0.45,
-		radius * 0.25,
-		Color("#ffcc55"),
-		Color("#ffcc55"),
-		0.0,
-		-0.35
-	)
-	for eye_index in range(2):
-		var eye_x := (-0.27 if eye_index == 0 else 0.22) * radius
-		var eye_y := -0.18 * radius + (2.0 * s if eye_index == 1 else 0.0)
-		var eye_center := center + Vector2(eye_x, eye_y)
-		_draw_ellipse(eye_center, 7.0 * s, 9.0 * s, Color("#51271c"), Color("#7a3822"), 1.0 * s)
-		_draw_ellipse(eye_center + Vector2(-1.2 * s, -1.8 * s), 2.5 * s, 3.5 * s, Color.WHITE, Color.WHITE, 0.0)
-
-	var muzzle_center := center + Vector2(radius * 0.76, 1.0 * s)
-	_draw_ellipse(muzzle_center, 19.0 * s, 19.0 * s, Color("#c86a26"), Color("#a84c20"), 2.0 * s)
-	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), 14.5 * s, 15.0 * s, Color("#f3aa43"), Color("#d47c2a"), 1.5 * s)
-	_draw_ellipse(muzzle_center + Vector2(2.0 * s, 1.0 * s), 8.0 * s, 9.5 * s, Color("#5e2c1d"), Color("#a94e24"), 1.3 * s)
-	_draw_ellipse(muzzle_center + Vector2(1.0 * s, -5.0 * s), 4.0 * s, 2.0 * s, Color("#ffd76b"), Color("#ffd76b"), 0.0, -0.3)
 
 
 func _draw_flower_branch(from: Vector2, to: Vector2, s: float) -> void:
