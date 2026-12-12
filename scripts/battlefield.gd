@@ -57,6 +57,7 @@ var _zombie_spawn_clock: float = 30.0
 var _sky_sun_spawn_clock: float = 10.0
 var _elapsed_time: float = 0.0
 var _is_fast_forward: bool = false
+var _is_paused: bool = false
 var _shovel_active: bool = false
 var _debug_mode: bool = false
 var _seed_recharge_remaining: Dictionary = {}
@@ -72,6 +73,9 @@ var _foreground_hud: Node2D
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = false
+	_is_paused = false
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_create_render_overlays()
 	if Engine.is_editor_hint():
@@ -88,12 +92,14 @@ func _create_render_overlays() -> void:
 		_foreground_tree = ForegroundTreeScript.new() as Node2D
 		_foreground_tree.name = "ForegroundTree"
 		_foreground_tree.z_index = 1000
+		_foreground_tree.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(_foreground_tree)
 
 	if not is_instance_valid(_foreground_hud):
 		_foreground_hud = BattlefieldHudScript.new() as Node2D
 		_foreground_hud.name = "BattlefieldHUD"
 		_foreground_hud.z_index = 2000
+		_foreground_hud.process_mode = Node.PROCESS_MODE_ALWAYS
 		_foreground_hud.call("configure", self)
 		add_child(_foreground_hud)
 
@@ -109,6 +115,9 @@ func _update_foreground_tree() -> void:
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
+		queue_redraw()
+		return
+	if _is_paused:
 		queue_redraw()
 		return
 	if not _game_over:
@@ -137,6 +146,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
+		if _is_paused:
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_1:
 			_select_seed_plant(0)
 			get_viewport().set_input_as_handled()
@@ -167,6 +179,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var mouse_position := get_local_mouse_position()
 		if event.pressed:
+			if pause_button_rect().has_point(mouse_position):
+				_toggle_pause()
+				get_viewport().set_input_as_handled()
+				return
+			if _is_paused:
+				get_viewport().set_input_as_handled()
+				return
 			if speed_button_rect().has_point(mouse_position):
 				_toggle_game_speed()
 				get_viewport().set_input_as_handled()
@@ -848,6 +867,11 @@ func speed_button_rect() -> Rect2:
 	return Rect2(Vector2(viewport_size.x - 78.0, 100.0), Vector2(56.0, 48.0))
 
 
+func pause_button_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 270.0, 100.0), Vector2(56.0, 48.0))
+
+
 func shovel_button_rect() -> Rect2:
 	var viewport_size := get_viewport_rect().size
 	return Rect2(Vector2(viewport_size.x - 142.0, 100.0), Vector2(56.0, 48.0))
@@ -861,6 +885,13 @@ func debug_toggle_rect() -> Rect2:
 func debug_spawn_button_rect(zombie_type: int) -> Rect2:
 	var viewport_size := get_viewport_rect().size
 	return Rect2(Vector2(viewport_size.x - 222.0 + float(zombie_type) * 72.0, 156.0), Vector2(68.0, 30.0))
+
+
+func _toggle_pause() -> void:
+	_is_paused = not _is_paused
+	get_tree().paused = _is_paused
+	_set_message("Game paused." if _is_paused else "Game resumed.")
+	queue_redraw()
 
 
 func _toggle_game_speed() -> void:
@@ -891,7 +922,9 @@ func _shovel_plant(plant: Node2D) -> void:
 	var plant_name := PlantScript.name_for_type(int(plant.get("plant_type")))
 	_plants.erase(plant)
 	plant.queue_free()
+	_shovel_active = false
 	_set_message("%s removed." % plant_name)
+	queue_redraw()
 
 
 
@@ -909,14 +942,33 @@ func get_seed_recharge_remaining(plant_type: int) -> float:
 	return maxf(float(_seed_recharge_remaining.get(plant_type, 0.0)), 0.0)
 
 
+func can_afford_seed_packet(plant_type: int) -> bool:
+	return sun_amount >= int(PlantScript.sun_cost_for_type(plant_type))
+
+
+func _refresh_selected_seed_affordability() -> void:
+	if _selected_plant >= 0 and not can_afford_seed_packet(_selected_plant):
+		_selected_plant = -1
+		queue_redraw()
+
+
 func _select_seed_plant(plant_type: int) -> void:
 	var remaining := get_seed_recharge_remaining(plant_type)
 	if remaining > 0.0:
-		if _selected_plant == plant_type:
-			_selected_plant = -1
+		_selected_plant = -1
 		_set_message("%s is recharging (%.0f seconds)." % [
 			PlantScript.name_for_type(plant_type),
 			ceilf(remaining)
+		])
+		queue_redraw()
+		return
+
+	var cost: int = PlantScript.sun_cost_for_type(plant_type)
+	if sun_amount < cost:
+		_selected_plant = -1
+		_set_message("Need %d more sun for %s." % [
+			cost - sun_amount,
+			PlantScript.name_for_type(plant_type)
 		])
 		queue_redraw()
 		return
@@ -992,6 +1044,7 @@ func _place_plant(cell: Vector2i) -> void:
 	var layout := _board_layout()
 	var tile_size: Vector2 = layout["cell_size"]
 	var plant := PlantScript.new() as Node2D
+	plant.process_mode = Node.PROCESS_MODE_PAUSABLE
 	plant.set("plant_type", selected_type)
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
@@ -1065,6 +1118,7 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	# Keep the real plant in its original cell for all gameplay systems. A
 	# separate, unconnected visual copy follows the pointer during the drag.
 	var preview := PlantScript.new() as Node2D
+	preview.process_mode = Node.PROCESS_MODE_PAUSABLE
 	preview.set("plant_type", int(plant.get("plant_type")))
 	preview.set("lane_index", int(plant.get("lane_index")))
 	preview.set("column_index", int(plant.get("column_index")))
@@ -1146,6 +1200,7 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	var center_y := origin.y + float(lane) * (tile_size.y + gap) + tile_size.y * 0.5
 
 	var zombie := ZombieScript.new() as Node2D
+	zombie.process_mode = Node.PROCESS_MODE_PAUSABLE
 	zombie.set("zombie_type", zombie_type)
 	zombie.set("lane_index", lane)
 	# Keep zombies in front of plants in their own lane while preserving the
@@ -1172,6 +1227,7 @@ func _spawn_projectile(
 	if _game_over:
 		return
 	var pea := ProjectileScript.new() as Node2D
+	pea.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var layout := _board_layout()
 	var tile_size: Vector2 = layout["cell_size"]
 	pea.set("lane_index", lane_index)
@@ -1187,6 +1243,7 @@ func _spawn_projectile(
 
 func _spawn_sun(origin: Vector2, amount: int, landing_position: Vector2) -> void:
 	var pickup := SunPickupScript.new() as Node2D
+	pickup.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var tile_size: Vector2 = _board_layout()["cell_size"]
 	pickup.set("amount", amount)
 	pickup.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
@@ -1239,6 +1296,7 @@ func _collect_sun_at(point: Vector2) -> bool:
 		if bool(pickup.call("contains_point", point)):
 			var collected_amount := int(pickup.get("amount"))
 			sun_amount += collected_amount
+			_refresh_selected_seed_affordability()
 			pickup.queue_free()
 			_set_message("+%d sun" % collected_amount)
 			return true
@@ -1271,6 +1329,7 @@ func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: in
 
 func _on_sun_pickup_auto_collected(amount: int) -> void:
 	sun_amount += amount
+	_refresh_selected_seed_affordability()
 
 
 func _update_combat_targets() -> void:
