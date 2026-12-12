@@ -27,10 +27,14 @@
 - Plants can be upgraded using their seeds.
 - Leveling should primarily grant roguelike-style perks rather than only straightforward raw-stat increases.
 - Reaching half of a plant's maximum level unlocks a perk; reaching its maximum level unlocks another perk.
-- These plant perks are inherited by every fusion that contains that plant.
+- Each plant has predetermined perks for its half-maximum-level and maximum-level milestones; perks are not randomly rolled from a pool.
+- A plant's unlocked perks are inherited by every fusion that contains that plant.
+- A fusion has its own predetermined unlocks/perks, and those unlocks must never duplicate an unlock belonging to one of its components.
+- Duplicate inherited perks are deduplicated: if two ingredients provide the same perk, the resulting fusion receives only one copy.
 - Example: Repeater's unlocked perks also apply to Gatling Pea because Gatling Pea contains Repeater.
-- Perk inheritance is a core fusion/plant-progression rule and should be supported by the modular architecture, rather than implemented as one-off exceptions.
-- Exact maximum levels, seed acquisition, perk selection/pools, stacking behavior, and how inherited perks interact when multiple ingredients contribute perks remain to be designed.
+- Example: if Peashooter and Sunflower both contribute the same carryover perk to Solar Pea, Solar Pea receives that perk only once.
+- Perk inheritance, uniqueness, and deduplication are core fusion/plant-progression rules and should be supported by the modular architecture, rather than implemented as one-off exceptions.
+- Exact maximum levels and seed acquisition remain to be designed.
 
 ### Content and progression
 
