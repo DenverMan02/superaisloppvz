@@ -56,231 +56,109 @@ func take_damage(amount: float) -> void:
 
 
 func _draw() -> void:
-	# A deliberately exaggerated, left-facing basic zombie, following the render:
-	# enormous lopsided head, bulging yellow eyes, gaping mouth, loose suit and tie.
-	_draw_zombie_ellipse(Vector2(0.0, 41.0), 24.0, 4.5, Color(0.06, 0.09, 0.06, 0.24), Color(0.0, 0.0, 0.0, 0.0), 0.0)
+	# A smaller, friendlier-cartoon zombie that shares the plants' rounded
+	# silhouettes, clean outlines, and mostly flat colors.
+	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 
-	# Long, crooked legs in torn blue trousers.
+	# Short legs and broad shoes.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-4.0, 1.0), Vector2(10.0, 0.0), Vector2(17.0, 18.0),
-			Vector2(14.0, 31.0), Vector2(7.0, 35.0), Vector2(0.0, 23.0)
+			Vector2(-12.0, 1.0), Vector2(-2.0, 2.0), Vector2(-5.0, 25.0),
+			Vector2(-12.0, 29.0), Vector2(-18.0, 24.0)
 		]),
-		Color("#344a79"), Color("#17264a"), 2.0
+		Color("#3f5684"), Color("#354b70"), 2.0
 	)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-17.0, -1.0), Vector2(-3.0, 4.0), Vector2(-8.0, 20.0),
-			Vector2(-18.0, 34.0), Vector2(-25.0, 31.0), Vector2(-21.0, 16.0)
+			Vector2(2.0, 2.0), Vector2(13.0, 0.0), Vector2(18.0, 22.0),
+			Vector2(13.0, 29.0), Vector2(6.0, 25.0)
 		]),
-		Color("#293d70"), Color("#17264a"), 2.0
+		Color("#465b8a"), Color("#354b70"), 2.0
 	)
-	# Ragged hems and torn fabric.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-22.0, 24.0), Vector2(-14.0, 27.0), Vector2(-13.0, 34.0),
-			Vector2(-20.0, 31.0), Vector2(-25.0, 35.0), Vector2(-27.0, 29.0)
-		]),
-		Color("#1c2b54"), Color("#111b38"), 1.4
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(8.0, 25.0), Vector2(17.0, 23.0), Vector2(20.0, 31.0),
-			Vector2(14.0, 36.0), Vector2(8.0, 31.0), Vector2(3.0, 34.0)
-		]),
-		Color("#1c2b54"), Color("#111b38"), 1.4
-	)
-	draw_line(Vector2(-18.0, 18.0), Vector2(-12.0, 22.0), Color("#7183a3"), 1.3)
-	draw_line(Vector2(11.0, 14.0), Vector2(15.0, 20.0), Color("#7183a3"), 1.3)
+	_draw_zombie_ellipse(Vector2(-17.0, 29.0), 11.0, 5.5, Color("#7b5737"), Color("#3d3528"), 2.0)
+	_draw_zombie_ellipse(Vector2(11.0, 29.0), 11.0, 5.5, Color("#87603a"), Color("#3d3528"), 2.0)
+	draw_line(Vector2(-25.0, 31.0), Vector2(-8.0, 31.0), Color("#30291f"), 1.7)
+	draw_line(Vector2(3.0, 31.0), Vector2(20.0, 31.0), Color("#30291f"), 1.7)
 
-	# Oversized, scuffed brown shoes.
+	# Rounded jacket body.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-25.0, 29.0), Vector2(-12.0, 29.0), Vector2(-5.0, 34.0),
-			Vector2(-7.0, 41.0), Vector2(-32.0, 41.0), Vector2(-36.0, 37.0)
+			Vector2(-17.0, -36.0), Vector2(-10.0, -42.0), Vector2(8.0, -41.0),
+			Vector2(17.0, -33.0), Vector2(18.0, -9.0), Vector2(14.0, 8.0),
+			Vector2(4.0, 12.0), Vector2(-10.0, 10.0), Vector2(-18.0, 4.0),
+			Vector2(-20.0, -15.0)
 		]),
-		Color("#805a37"), Color("#332820"), 2.7
+		Color("#805a3a"), Color("#48543e"), 2.4
 	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(5.0, 29.0), Vector2(17.0, 28.0), Vector2(28.0, 34.0),
-			Vector2(27.0, 40.0), Vector2(4.0, 41.0), Vector2(1.0, 36.0)
-		]),
-		Color("#765133"), Color("#332820"), 2.7
-	)
-	draw_line(Vector2(-34.0, 38.5), Vector2(-8.0, 38.5), Color("#201e1a"), 2.0)
-	draw_line(Vector2(3.0, 38.5), Vector2(26.0, 38.5), Color("#201e1a"), 2.0)
-	draw_line(Vector2(-28.0, 32.0), Vector2(-16.0, 32.0), Color("#a17a4d"), 1.5)
-	draw_line(Vector2(8.0, 32.0), Vector2(20.0, 33.0), Color("#a17a4d"), 1.5)
+	# Simple sleeves and visible green hands.
+	draw_line(Vector2(-15.0, -30.0), Vector2(-21.0, -9.0), Color("#805a3a"), 8.0)
+	draw_line(Vector2(15.0, -30.0), Vector2(21.0, -8.0), Color("#805a3a"), 8.0)
+	draw_line(Vector2(-21.0, -10.0), Vector2(-23.0, 3.0), Color("#97a781"), 5.5)
+	draw_line(Vector2(21.0, -9.0), Vector2(23.0, 4.0), Color("#97a781"), 5.5)
+	_draw_zombie_ellipse(Vector2(-23.0, 5.0), 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
+	_draw_zombie_ellipse(Vector2(23.0, 6.0), 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
+	for finger in range(2):
+		var finger_offset := float(finger) * 3.0
+		draw_line(Vector2(-25.0 + finger_offset, 7.0), Vector2(-26.0 + finger_offset, 12.0), Color("#879b76"), 1.8)
+		draw_line(Vector2(22.0 + finger_offset, 8.0), Vector2(23.0 + finger_offset, 13.0), Color("#879b76"), 1.8)
 
-	# Neck and an oversized, badly fitting brown suit jacket.
+	# Shirt collar and simple tie.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-12.0, -42.0), Vector2(8.0, -43.0), Vector2(9.0, -30.0),
-			Vector2(-2.0, -24.0), Vector2(-15.0, -31.0)
+			Vector2(-8.0, -39.0), Vector2(-1.0, -31.0), Vector2(6.0, -39.0),
+			Vector2(2.0, -44.0), Vector2(-5.0, -44.0)
 		]),
-		Color("#78836d"), Color("#3d4a39"), 1.8
+		Color("#e4e1d0"), Color("#8c8d7b"), 1.0
 	)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-22.0, -35.0), Vector2(-11.0, -42.0), Vector2(8.0, -41.0),
-			Vector2(21.0, -32.0), Vector2(25.0, -13.0), Vector2(22.0, 7.0),
-			Vector2(13.0, 15.0), Vector2(3.0, 10.0), Vector2(-8.0, 17.0),
-			Vector2(-21.0, 11.0), Vector2(-19.0, -4.0), Vector2(-27.0, -20.0)
+			Vector2(-4.0, -34.0), Vector2(3.0, -34.0), Vector2(2.0, -18.0),
+			Vector2(5.0, -7.0), Vector2(-1.0, -2.0), Vector2(-7.0, -9.0),
+			Vector2(-5.0, -20.0)
 		]),
-		Color("#765033"), Color("#38291f"), 2.8
+		Color("#b53c42"), Color("#6c2b32"), 1.2
 	)
-	# Jacket panels and angular folds.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(7.0, -38.0), Vector2(19.0, -30.0), Vector2(17.0, -4.0),
-			Vector2(22.0, 9.0), Vector2(12.0, 13.0), Vector2(2.0, -10.0)
-		]),
-		Color("#88603b"), Color("#503727"), 1.7
-	)
-	draw_line(Vector2(-20.0, -26.0), Vector2(-11.0, -8.0), Color("#9a7048"), 2.0)
-	draw_line(Vector2(-14.0, -18.0), Vector2(-7.0, -5.0), Color("#4b3526"), 1.5)
-	draw_line(Vector2(16.0, -22.0), Vector2(7.0, -3.0), Color("#4a3427"), 2.0)
-	draw_line(Vector2(18.0, 2.0), Vector2(11.0, 10.0), Color("#3d2c21"), 2.0)
+	for stripe_y in [-26.0, -18.0, -10.0]:
+		draw_line(Vector2(-4.0, stripe_y), Vector2(1.0, stripe_y + 2.5), Color("#f3ead8"), 1.8)
 
-	# White shirt and loose red-and-white striped tie.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-11.0, -39.0), Vector2(-3.0, -30.0), Vector2(5.0, -39.0),
-			Vector2(1.0, -44.0), Vector2(-7.0, -44.0)
-		]),
-		Color("#e0ddca"), Color("#77766a"), 1.2
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-5.0, -34.0), Vector2(3.0, -34.0), Vector2(1.0, -17.0),
-			Vector2(7.0, -4.0), Vector2(-1.0, 4.0), Vector2(-10.0, -8.0),
-			Vector2(-7.0, -21.0)
-		]),
-		Color("#a3262d"), Color("#591b25"), 1.5
-	)
-	for stripe_y in [-26.0, -19.0, -12.0, -5.0]:
-		draw_line(Vector2(-6.5, stripe_y), Vector2(0.3, stripe_y + 3.3), Color("#f2ebd9"), 2.2)
-	# Jacket lapels frame the tie and collar.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-14.0, -39.0), Vector2(-4.0, -31.0), Vector2(-11.0, -19.0),
-			Vector2(-19.0, -31.0)
-		]),
-		Color("#8c6441"), Color("#4b3527"), 1.4
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(8.0, -39.0), Vector2(1.0, -31.0), Vector2(10.0, -18.0),
-			Vector2(16.0, -31.0)
-		]),
-		Color("#8c6441"), Color("#4b3527"), 1.4
-	)
+	# One large, round head with a slightly jutting left-facing jaw.
+	_draw_zombie_ellipse(Vector2(-3.0, -55.0), 23.0, 25.0, Color("#a5b38e"), Color("#465641"), 2.8)
+	_draw_zombie_ellipse(Vector2(-13.0, -43.0), 13.0, 10.0, Color("#a5b38e"), Color("#53644b"), 1.6)
+	# A single soft highlight instead of lots of dark wrinkles and facets.
+	_draw_zombie_ellipse(Vector2(-12.0, -68.0), 8.0, 3.0, Color("#c0cba4"), Color("#c0cba4"), 0.0, -0.3)
 
-	# Loose sleeves, green wrists and large hanging hands.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-21.0, -34.0), Vector2(-28.0, -27.0), Vector2(-29.0, -10.0),
-			Vector2(-22.0, -5.0), Vector2(-15.0, -13.0), Vector2(-15.0, -29.0)
-		]),
-		Color("#765235"), Color("#38291f"), 2.0
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(18.0, -32.0), Vector2(26.0, -24.0), Vector2(25.0, -7.0),
-			Vector2(18.0, -2.0), Vector2(12.0, -12.0), Vector2(12.0, -28.0)
-		]),
-		Color("#765235"), Color("#38291f"), 2.0
-	)
-	draw_line(Vector2(-24.0, -8.0), Vector2(-29.0, 3.0), Color("#7d8872"), 5.0)
-	draw_line(Vector2(20.0, -6.0), Vector2(25.0, 6.0), Color("#7d8872"), 5.0)
-	_draw_zombie_hand(Vector2(-31.0, 5.0), -1.0)
-	_draw_zombie_hand(Vector2(26.0, 8.0), 1.0)
+	# Two expressive eyes, intentionally uneven but clean and readable.
+	_draw_zombie_ellipse(Vector2(-19.0, -59.0), 7.8, 8.4, Color("#546047"), Color("#3f503a"), 1.5)
+	_draw_zombie_ellipse(Vector2(-19.0, -59.0), 6.2, 6.9, Color("#f3efc0"), Color("#c2bf93"), 0.8)
+	_draw_zombie_ellipse(Vector2(-17.5, -59.0), 1.7, 1.9, Color("#182018"), Color("#182018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-3.0, -61.0), 9.7, 10.6, Color("#536046"), Color("#3e4c39"), 1.7)
+	_draw_zombie_ellipse(Vector2(-3.0, -61.0), 7.9, 8.9, Color("#f8f0c4"), Color("#c2bd8f"), 0.8)
+	_draw_zombie_ellipse(Vector2(-1.5, -61.5), 1.9, 2.0, Color("#182018"), Color("#182018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-5.2, -66.5), 1.8, 2.0, Color.WHITE, Color.WHITE, 0.0)
 
-	# Giant head leans forward over the shoulders, with a squared cheek and jutting chin.
+	# Small nostrils and an open, simple mouth with two crooked teeth.
+	_draw_zombie_ellipse(Vector2(-22.0, -47.0), 1.8, 2.5, Color("#485640"), Color("#485640"), 0.0)
+	_draw_zombie_ellipse(Vector2(-16.0, -47.0), 1.5, 2.0, Color("#485640"), Color("#485640"), 0.0)
+	_draw_zombie_ellipse(Vector2(-20.0, -37.5), 8.5, 6.0, Color("#39252a"), Color("#48523f"), 1.6)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-36.0, -50.0), Vector2(-34.0, -70.0), Vector2(-24.0, -85.0),
-			Vector2(-8.0, -91.0), Vector2(8.0, -86.0), Vector2(19.0, -73.0),
-			Vector2(20.0, -56.0), Vector2(14.0, -43.0), Vector2(8.0, -31.0),
-			Vector2(-10.0, -27.0), Vector2(-25.0, -34.0), Vector2(-34.0, -42.0)
+			Vector2(-26.0, -42.0), Vector2(-21.0, -42.0), Vector2(-20.0, -37.0),
+			Vector2(-25.0, -37.0)
 		]),
-		Color("#a1aa91"), Color("#3d4738"), 3.2
+		Color("#e7e0ca"), Color("#807966"), 0.7
 	)
-	# A separate jaw plane and cheek crease give the face the same angular silhouette.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-34.0, -47.0), Vector2(-21.0, -43.0), Vector2(-5.0, -45.0),
-			Vector2(11.0, -40.0), Vector2(8.0, -29.0), Vector2(-9.0, -26.0),
-			Vector2(-25.0, -32.0), Vector2(-34.0, -39.0)
+			Vector2(-16.0, -41.0), Vector2(-11.0, -40.0), Vector2(-13.0, -36.5),
+			Vector2(-17.0, -37.0)
 		]),
-		Color("#8c987f"), Color("#59644e"), 1.6
+		Color("#e2dbc5"), Color("#807966"), 0.7
 	)
-	_draw_zombie_ellipse(Vector2(15.0, -57.0), 5.0, 8.0, Color("#858f7a"), Color("#46513f"), 1.8)
+	_draw_zombie_ellipse(Vector2(-18.0, -33.0), 3.8, 1.8, Color("#b75d63"), Color("#80414b"), 0.6)
 
-	# Forehead wrinkles, sloping brow and a few sparse hairs.
-	draw_line(Vector2(-29.0, -74.0), Vector2(-16.0, -79.0), Color("#5d6953"), 2.0)
-	draw_line(Vector2(-21.0, -69.0), Vector2(-8.0, -73.0), Color("#5d6953"), 1.5)
-	draw_line(Vector2(4.0, -80.0), Vector2(15.0, -74.0), Color("#5d6953"), 1.6)
-	draw_line(Vector2(-30.0, -64.0), Vector2(-14.0, -68.0), Color("#4b5743"), 3.0)
-	draw_line(Vector2(-12.0, -70.0), Vector2(1.0, -71.0), Color("#4b5743"), 3.3)
-	draw_line(Vector2(-29.0, -86.0), Vector2(-33.0, -92.0), Color("#242a21"), 2.0)
-	draw_line(Vector2(-12.0, -90.0), Vector2(-13.0, -95.0), Color("#242a21"), 2.0)
-	draw_line(Vector2(7.0, -88.0), Vector2(11.0, -93.0), Color("#242a21"), 2.0)
-
-	# Uneven, oversized yellow eyes in dark sockets.
-	_draw_zombie_ellipse(Vector2(-25.0, -62.0), 8.6, 9.2, Color("#343d31"), Color("#242b22"), 2.0)
-	_draw_zombie_ellipse(Vector2(-25.0, -62.0), 6.5, 7.1, Color("#f5f0bb"), Color("#c2bc8b"), 0.9)
-	_draw_zombie_ellipse(Vector2(-23.0, -63.0), 1.7, 1.8, Color("#11150f"), Color("#11150f"), 0.0)
-	_draw_zombie_ellipse(Vector2(-5.0, -66.0), 13.0, 14.5, Color("#30392e"), Color("#22291f"), 2.4)
-	_draw_zombie_ellipse(Vector2(-5.0, -66.0), 10.4, 12.0, Color("#fff3c3"), Color("#b9b38c"), 1.0)
-	_draw_zombie_ellipse(Vector2(-2.0, -66.0), 2.2, 2.3, Color("#11150f"), Color("#11150f"), 0.0)
-	_draw_zombie_ellipse(Vector2(-8.0, -73.0), 2.8, 3.4, Color("#fffce4"), Color("#fffce4"), 0.0)
-
-	# Crooked nose and a wide, unmistakably open mouth.
-	_draw_zombie_ellipse(Vector2(-18.0, -50.0), 2.5, 3.6, Color("#30372d"), Color("#30372d"), 0.0, -0.35)
-	_draw_zombie_ellipse(Vector2(-10.0, -49.0), 1.8, 2.8, Color("#30372d"), Color("#30372d"), 0.0, -0.35)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-34.0, -46.0), Vector2(-22.0, -43.0), Vector2(-8.0, -45.0),
-			Vector2(5.0, -41.0), Vector2(9.0, -34.0), Vector2(3.0, -26.0),
-			Vector2(-14.0, -24.0), Vector2(-28.0, -29.0), Vector2(-36.0, -37.0)
-		]),
-		Color("#35212a"), Color("#27231d"), 2.2
-	)
-	# Ragged upper teeth and lower teeth.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-32.0, -43.0), Vector2(-26.0, -42.0), Vector2(-26.0, -35.0),
-			Vector2(-31.0, -35.0)
-		]),
-		Color("#e4dec8"), Color("#776f5c"), 0.8
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-18.0, -43.0), Vector2(-11.0, -44.0), Vector2(-12.0, -37.0),
-			Vector2(-18.0, -37.0)
-		]),
-		Color("#e4dec8"), Color("#776f5c"), 0.8
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-7.0, -42.0), Vector2(0.0, -40.0), Vector2(-1.0, -34.0),
-			Vector2(-7.0, -35.0)
-		]),
-		Color("#ddd6c0"), Color("#776f5c"), 0.8
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-24.0, -30.0), Vector2(-18.0, -29.0), Vector2(-17.0, -25.0),
-			Vector2(-23.0, -26.0)
-		]),
-		Color("#d8d1ba"), Color("#776f5c"), 0.8
-	)
-	_draw_zombie_ellipse(Vector2(-16.0, -27.0), 6.0, 2.8, Color("#ad5960"), Color("#71353e"), 0.8)
-	# Chin edge and cheek creases finish the expression.
-	draw_line(Vector2(-31.0, -31.0), Vector2(-18.0, -25.0), Color("#616c56"), 2.0)
-	draw_line(Vector2(7.0, -42.0), Vector2(12.0, -47.0), Color("#58634d"), 1.6)
+	# A few hair tufts keep the silhouette lively without cluttering it.
+	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
+	draw_line(Vector2(-5.0, -80.0), Vector2(-6.0, -84.0), Color("#354033"), 2.2)
 
 
 func _draw_zombie_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
