@@ -218,10 +218,8 @@ func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: V
 	draw_line(elbow, wrist, skin, 7.5)
 	draw_line(wrist, hand, skin_highlight, 7.0)
 
-	# Rounded shoulder, elbow and wrist joints tie the segments together.
-	_draw_zombie_ellipse(shoulder, 6.2, 6.0, sleeve, outline, 1.2)
-	_draw_zombie_ellipse(elbow, 5.0, 4.8, skin, outline, 1.0)
-	_draw_zombie_ellipse(wrist, 4.2, 4.0, skin_highlight, outline, 0.9)
+	# The overlapping strokes meet directly at each joint. No outlined
+	# joint circles: the limbs should read as one soft, connected arm.
 	_draw_zombie_hand(hand, -1.0)
 
 
