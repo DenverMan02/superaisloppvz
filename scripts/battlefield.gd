@@ -206,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _debug_mode and not _game_over:
-				for zombie_type in range(7):
+				for zombie_type in range(8):
 					if debug_spawn_button_rect(zombie_type).has_point(mouse_position):
 						_spawn_zombie(zombie_type)
 						get_viewport().set_input_as_handled()
@@ -906,7 +906,7 @@ func debug_toggle_rect() -> Rect2:
 
 func debug_spawn_button_rect(zombie_type: int) -> Rect2:
 	var viewport_size := get_viewport_rect().size
-	return Rect2(Vector2(viewport_size.x - 480.0 + float(zombie_type) * 68.0, 156.0), Vector2(64.0, 30.0))
+	return Rect2(Vector2(viewport_size.x - 548.0 + float(zombie_type) * 68.0, 156.0), Vector2(64.0, 30.0))
 
 
 func debug_infinite_sun_rect() -> Rect2:
@@ -1244,8 +1244,8 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 
 
 func _choose_zombie_type() -> int:
-	# The opening remains Basic-only. Imp and Flag support appear after 60s;
-	# Rally and Brickhead join the late-game mix after 120s.
+	# The opening remains Basic-only. Imp and Flag appear after 60s; Rally
+	# and Brickhead join after 120s; Gargantuar is reserved for the late game.
 	if _elapsed_time < 60.0:
 		return 0
 	var roll := randf()
@@ -1257,23 +1257,41 @@ func _choose_zombie_type() -> int:
 		if roll < 0.52:
 			return 1 # Conehead
 		return 0
-	if roll < 0.03:
+	if _elapsed_time < 180.0:
+		if roll < 0.03:
+			return 4 # Rally
+		if roll < 0.06:
+			return 5 # Brickhead
+		if roll < 0.11:
+			return 3 # Flag
+		if roll < 0.21:
+			return 6 # Imp
+		if roll < 0.36:
+			return 2 # Buckethead
+		if roll < 0.60:
+			return 1 # Conehead
+		return 0 # Basic
+
+	# After three minutes, Gargantuars are rare bosses (1% of spawns).
+	if roll < 0.01:
+		return 7 # Gargantuar
+	if roll < 0.04:
 		return 4 # Rally
-	if roll < 0.06:
+	if roll < 0.07:
 		return 5 # Brickhead
-	if roll < 0.11:
+	if roll < 0.12:
 		return 3 # Flag
-	if roll < 0.21:
+	if roll < 0.22:
 		return 6 # Imp
-	if roll < 0.36:
+	if roll < 0.37:
 		return 2 # Buckethead
-	if roll < 0.60:
+	if roll < 0.61:
 		return 1 # Conehead
 	return 0 # Basic
 
 
 func _spawn_zombie(zombie_type_override: int = -1) -> void:
-	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 6)
+	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 7)
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
 	var tile_size: Vector2 = layout["cell_size"]
@@ -1301,17 +1319,50 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 			zombie_speed = 20.0 # Brickhead's heavy armor
 		6:
 			zombie_speed = 48.0 # Imp: twice Basic speed
+		7:
+			zombie_speed = 12.0 # Gargantuar: deliberately slow boss
 	zombie.set("speed", zombie_speed * (tile_size.x / 88.0))
 	var base_zombie_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.scale = base_zombie_scale
 	if zombie_type == 6:
 		zombie.scale = base_zombie_scale * 0.62
 		zombie.position.y += 35.0 * base_zombie_scale.y * (1.0 - 0.62)
+	elif zombie_type == 7:
+		# The custom Gargantuar art has a deeper foot line and is naturally
+		# much taller/wider than the standard zombie rig.
+		zombie.position.y -= 24.0 * base_zombie_scale.y
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	zombie.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
+	zombie.connect("imp_thrown", Callable(self, "_on_gargantuar_imp_thrown"))
 	add_child(zombie)
 	_zombie_count += 1
 	_set_message("A %s has entered lane %d." % [ZombieScript.name_for_type(zombie_type), lane + 1])
+
+
+func _on_gargantuar_imp_thrown(origin: Vector2, lane_index: int) -> void:
+	var layout := _board_layout()
+	var origin_board: Vector2 = to_local(origin)
+	var tile_size: Vector2 = layout["cell_size"]
+	var board_origin: Vector2 = layout["origin"]
+	var imp := ZombieScript.new() as Node2D
+	imp.process_mode = Node.PROCESS_MODE_PAUSABLE
+	imp.set("zombie_type", 6)
+	imp.set("lane_index", lane_index)
+	imp.z_index = lane_index * 32 + column_count + 1
+	# The imp is thrown ahead of the Gargantuar, toward the house.
+	imp.position = origin_board + Vector2(-tile_size.x * 0.72, 0.0)
+	imp.set("exit_x", board_origin.x - tile_size.x * 0.55)
+	imp.set("speed", 48.0 * (tile_size.x / 88.0))
+	var base_scale := Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
+	imp.scale = base_scale * 0.62
+	imp.position.y += 35.0 * base_scale.y * (1.0 - 0.62)
+	imp.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
+	imp.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
+	imp.connect("imp_thrown", Callable(self, "_on_gargantuar_imp_thrown"))
+	add_child(imp)
+	imp.call("start_thrown_arc", imp.position.y)
+	_zombie_count += 1
+	_set_message("Gargantuar threw an Imp into lane %d!" % (lane_index + 1))
 
 
 func _on_flag_boost_requested(lane_index: int, boost_multiplier: float, boost_duration: float) -> void:
