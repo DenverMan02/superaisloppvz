@@ -253,7 +253,9 @@ func _draw() -> void:
 	if is_imp:
 		# Draw the Imp smaller while lowering its local origin so its feet still
 		# touch the same ground line as the other zombies.
-		draw_set_transform(Vector2(0.0, 13.3), 0.0, Vector2(0.62, 0.62))
+		# Battlefield applies the 62% body scale. Keep this local transform
+		# for the small rig offset only, avoiding a second 0.62 scale.
+		draw_set_transform(Vector2(0.0, 11.0), 0.0, Vector2(0.62, 0.62))
 	var is_walking := not is_instance_valid(_target_plant) and not _flag_swing_active
 	var gait := sin(_walk_phase) if is_walking else 0.0
 	var left_stride := gait * 4.0
@@ -801,9 +803,13 @@ func _draw_gargantuar() -> void:
 	var hammer_angle := 0.0
 	if _gargantuar_smash_active:
 		if smash_progress < 0.68:
-			hammer_angle = lerpf(0.0, -0.92, smoothstep(0.0, 0.68, smash_progress))
+			var raise_progress := clampf(smash_progress / 0.68, 0.0, 1.0)
+			raise_progress = raise_progress * raise_progress * (3.0 - 2.0 * raise_progress)
+			hammer_angle = lerpf(0.0, -0.92, raise_progress)
 		else:
-			hammer_angle = lerpf(-0.92, 0.72, smoothstep(0.68, 1.0, smash_progress))
+			var slam_progress := clampf((smash_progress - 0.68) / 0.32, 0.0, 1.0)
+			slam_progress = slam_progress * slam_progress * (3.0 - 2.0 * slam_progress)
+			hammer_angle = lerpf(-0.92, 0.72, slam_progress)
 	_draw_gargantuar_hammer(Vector2(-15.0, -15.0), hammer_angle)
 
 	# The small Imp rides on his back until the half-health throw.
