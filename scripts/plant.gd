@@ -634,11 +634,11 @@ func _draw() -> void:
 
 
 
-func _ellipse_points(center: Vector2, radius_x: float, radius_y: float, rotation: float = 0.0) -> PackedVector2Array:
+func _ellipse_points(center: Vector2, radius_x: float, radius_y: float, ellipse_rotation: float = 0.0) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for point_index in range(28):
 		var angle := TAU * float(point_index) / 28.0
-		var point := Vector2(cos(angle) * radius_x, sin(angle) * radius_y).rotated(rotation)
+		var point := Vector2(cos(angle) * radius_x, sin(angle) * radius_y).rotated(ellipse_rotation)
 		points.append(center + point)
 	return points
 
@@ -650,9 +650,9 @@ func _draw_ellipse(
 	fill: Color,
 	outline: Color,
 	line_width: float,
-	rotation: float = 0.0
+	ellipse_rotation: float = 0.0
 ) -> void:
-	var points := _ellipse_points(center, radius_x, radius_y, rotation)
+	var points := _ellipse_points(center, radius_x, radius_y, ellipse_rotation)
 	draw_colored_polygon(points, fill)
 	if line_width > 0.0:
 		for point_index in range(points.size()):
