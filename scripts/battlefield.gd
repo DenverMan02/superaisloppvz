@@ -53,7 +53,7 @@ var _selected_plant: int = 0
 var _plants: Array[Node2D] = []
 var _sun_pickups: Array[Node2D] = []
 var _zombie_spawn_clock: float = 30.0
-var _message: String = "Place base plants, then drag matching plants together to fuse them."
+var _message: String = "Place base plants, then drag compatible plants together to fuse them."
 var _message_clock: float = 6.0
 var _game_over: bool = false
 var _zombie_count: int = 0
@@ -815,7 +815,7 @@ func _place_plant(cell: Vector2i) -> void:
 		if not is_instance_valid(existing_plant):
 			continue
 		if int(existing_plant.get("lane_index")) == cell.y and int(existing_plant.get("column_index")) == cell.x:
-			_set_message("Drag a matching plant onto this one to fuse.")
+			_set_message("Drag a compatible plant onto this one to fuse.")
 			return
 
 	var cost: int = PlantScript.sun_cost_for_type(_selected_plant)
