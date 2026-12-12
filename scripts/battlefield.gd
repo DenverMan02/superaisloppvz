@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 ## Procedural battlefield plus the first playable plant/zombie prototype.
 ## Lane and column counts remain editable in the Inspector.
@@ -51,12 +52,18 @@ var _zombie_count: int = 0
 
 
 func _ready() -> void:
-	randomize()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	if Engine.is_editor_hint():
+		queue_redraw()
+		return
+	randomize()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		queue_redraw()
+		return
 	if not _game_over:
 		_zombie_spawn_clock -= delta
 		if _zombie_spawn_clock <= 0.0:
@@ -70,6 +77,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			_selected_plant = int(event.keycode) - int(KEY_1)
