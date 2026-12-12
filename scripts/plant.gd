@@ -445,6 +445,10 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 
 
 
+func _draw_flower_branch(from: Vector2, to: Vector2, s: float) -> void:
+	_draw_stem_segment(from, to, s)
+
+
 func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
 	# Wide, rounded golden petals; the warm seed disk and face sit in front.
 	for petal_index in range(18):
