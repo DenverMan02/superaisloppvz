@@ -5,12 +5,13 @@ extends Node2D
 
 const PlantScript = preload("res://scripts/plant.gd")
 const ZombieScript = preload("res://scripts/zombie.gd")
+const ExplosionEffectScript = preload("res://scripts/explosion_effect.gd")
 const ProjectileScript = preload("res://scripts/pea_projectile.gd")
 const SunPickupScript = preload("res://scripts/sun_pickup.gd")
 const ForegroundTreeScript = preload("res://scripts/foreground_tree.gd")
 const BattlefieldHudScript = preload("res://scripts/battlefield_hud.gd")
 
-const SEED_PLANT_TYPES = [0, 3, 7] # Peashooter, Sunflower, Wall-nut
+const SEED_PLANT_TYPES = [0, 3, 7, 13] # Peashooter, Sunflower, Wall-nut, Potato Mine
 const CARD_WIDTH: float = 190.0
 const CARD_HEIGHT: float = 74.0
 const CARD_SPACING: float = 12.0
@@ -159,6 +160,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_3:
 			_select_seed_plant(7)
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_4:
+			_select_seed_plant(13)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_F2:
@@ -940,7 +945,7 @@ func get_seed_recharge_seconds(plant_type: int) -> float:
 	match plant_type:
 		0, 3:
 			return 5.0
-		7:
+		7, 13:
 			return 20.0
 	return 0.0
 
@@ -1016,6 +1021,8 @@ func _plant_icon_color(plant_type: int) -> Color:
 			return Color("#f3bf43")
 		7:
 			return Color("#a97843")
+		13:
+			return Color("#d7b45e")
 	return Color.WHITE
 
 
@@ -1061,6 +1068,8 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.position = _cell_center(cell, layout) + Vector2(0.0, tile_size.y * 0.055)
 	plant.z_index = _plant_render_order(cell)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
+	plant.connect("bambazooka_projectile_requested", Callable(self, "_spawn_bambazooka_projectile"))
+	plant.connect("explosion_requested", Callable(self, "_on_plant_explosion_requested"))
 	plant.connect("sun_produced", Callable(self, "_spawn_sun"))
 	plant.connect("sun_tower_collect_requested", Callable(self, "_auto_collect_sun_around"))
 	add_child(plant)
@@ -1227,6 +1236,94 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	_set_message("A %s has entered lane %d." % [ZombieScript.name_for_type(zombie_type), lane + 1])
 
 
+func _spawn_bambazooka_projectile(origin: Vector2, lane_index: int) -> void:
+	if _game_over:
+		return
+	var projectile := ProjectileScript.new() as Node2D
+	projectile.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var tile_size: Vector2 = _board_layout()["cell_size"]
+	var scale_factor := tile_size.x / 88.0
+	projectile.set("lane_index", lane_index)
+	projectile.set("damage", 100.0)
+	projectile.set("speed", 360.0 * scale_factor)
+	projectile.set("is_explosive", true)
+	projectile.set("splash_cell_width", tile_size.x)
+	projectile.set("knockback_distance", 18.0 * scale_factor)
+	projectile.connect("impact_explosion_requested", Callable(self, "_spawn_bambazooka_impact"))
+	projectile.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
+	projectile.global_position = origin
+	add_child(projectile)
+
+
+func _spawn_bambazooka_impact(origin: Vector2, _lane_index: int) -> void:
+	var tile_size: Vector2 = _board_layout()["cell_size"]
+	_spawn_explosion_effect(origin, tile_size.x * 0.5)
+
+
+func _spawn_explosion_effect(origin: Vector2, radius_pixels: float) -> void:
+	var effect := ExplosionEffectScript.new() as Node2D
+	effect.process_mode = Node.PROCESS_MODE_PAUSABLE
+	effect.set("radius", radius_pixels)
+	effect.position = to_local(origin)
+	effect.z_index = 500
+	add_child(effect)
+
+
+func _on_plant_explosion_requested(source: Node2D, origin: Vector2, lane_index: int, plant_type: int) -> void:
+	if is_instance_valid(source):
+		_plants.erase(source)
+		if not source.is_queued_for_deletion():
+			source.queue_free()
+
+	var layout := _board_layout()
+	var tile_size: Vector2 = layout["cell_size"]
+	var pitch := tile_size.x + float(layout["gap"])
+	var area_radius := PlantScript.explosion_radius_in_tiles(plant_type)
+	if area_radius < 0:
+		return
+
+	var full_damage := 1800.0
+	var outer_damage := 650.0
+	if plant_type == 17:
+		# Explode-O-Nut is deliberately much weaker than Devastater.
+		full_damage = 250.0
+		outer_damage = 250.0
+
+	var zombies := get_tree().get_nodes_in_group("zombies")
+	for zombie_node in zombies:
+		if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
+			continue
+		var zombie := zombie_node as Node2D
+		if zombie == null:
+			continue
+		var lane_distance := absi(int(zombie.get("lane_index")) - lane_index)
+		if lane_distance > area_radius:
+			continue
+		var horizontal_distance := absf(zombie.global_position.x - origin.x)
+		if horizontal_distance > (float(area_radius) + 0.5) * pitch:
+			continue
+
+		var in_full_damage_zone := false
+		match plant_type:
+			13, 16:
+				in_full_damage_zone = true
+			14:
+				in_full_damage_zone = lane_distance == 0 and horizontal_distance <= pitch * 0.5
+			15:
+				in_full_damage_zone = lane_distance <= 1 and horizontal_distance <= pitch * 1.5
+		zombie.call("take_damage", full_damage if in_full_damage_zone else outer_damage)
+
+	var effect_radius := (float(area_radius) + 0.5) * tile_size.x
+	_spawn_explosion_effect(origin, effect_radius)
+
+	if plant_type == 16:
+		# Golden Yukon grants the sun only after its contact detonation.
+		_spawn_sun(origin, 50, _nearest_tile_center_for_point(origin))
+		_set_message("Golden Yukon exploded and produced 50 sun!")
+	else:
+		_set_message("%s exploded!" % PlantScript.name_for_type(plant_type))
+
+
 func _spawn_projectile(
 	origin: Vector2,
 	lane_index: int,
@@ -1348,13 +1445,32 @@ func _update_combat_targets() -> void:
 	var tile_size: Vector2 = layout["cell_size"]
 	var zombies := get_tree().get_nodes_in_group("zombies")
 
+	# Contact detonation is opt-in per plant type. The internal "exploder"
+	# element does not automatically grant this trigger to every fusion.
+	for plant in _plants.duplicate():
+		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
+			continue
+		if not bool(plant.call("is_contact_explosive")) or not bool(plant.call("is_armed")):
+			continue
+		for zombie_node in zombies:
+			if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
+				continue
+			var zombie := zombie_node as Node2D
+			if zombie == null:
+				continue
+			if int(zombie.get("lane_index")) != int(plant.get("lane_index")):
+				continue
+			if absf(zombie.global_position.x - plant.global_position.x) <= tile_size.x * 0.42:
+				plant.call("trigger_contact_explosion")
+				break
+
 	for plant in _plants:
-		if not is_instance_valid(plant):
+		if not is_instance_valid(plant) or plant.is_queued_for_deletion():
 			continue
 		var has_target := false
 		var attack_range := float(plant.call("get_attack_range_pixels"))
 		for zombie_node in zombies:
-			if not is_instance_valid(zombie_node):
+			if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
 				continue
 			var zombie := zombie_node as Node2D
 			if zombie == null:
@@ -1367,14 +1483,14 @@ func _update_combat_targets() -> void:
 		plant.call("set_target_available", has_target)
 
 	for zombie_node in zombies:
-		if not is_instance_valid(zombie_node):
+		if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
 			continue
 		var zombie := zombie_node as Node2D
 		if zombie == null:
 			continue
 		var target_plant: Node2D = null
 		for plant in _plants:
-			if not is_instance_valid(plant):
+			if not is_instance_valid(plant) or plant.is_queued_for_deletion():
 				continue
 			if int(plant.get("lane_index")) != int(zombie.get("lane_index")):
 				continue
