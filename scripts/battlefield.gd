@@ -236,10 +236,17 @@ func _unhandled_input(event: InputEvent) -> void:
 						_place_plant(cell)
 					get_viewport().set_input_as_handled()
 		else:
+			if _is_paused:
+				get_viewport().set_input_as_handled()
+				return
 			if is_instance_valid(_dragged_plant):
 				_finish_plant_drag(mouse_position)
 				get_viewport().set_input_as_handled()
 				return
+
+	if event is InputEventMouseMotion and _is_paused:
+		get_viewport().set_input_as_handled()
+		return
 
 	if event is InputEventMouseMotion and is_instance_valid(_drag_visual_plant):
 		# Move a visuals-only preview. The real plant stays in its cell so
@@ -1038,7 +1045,9 @@ func _place_plant(cell: Vector2i) -> void:
 
 	var cost: int = PlantScript.sun_cost_for_type(selected_type)
 	if sun_amount < cost:
+		_selected_plant = -1
 		_set_message("Not enough sun for %s." % PlantScript.name_for_type(selected_type))
+		queue_redraw()
 		return
 
 	var layout := _board_layout()
@@ -1088,7 +1097,9 @@ func _attempt_seed_fusion(target: Node2D, seed_plant_type: int) -> void:
 
 	var cost: int = PlantScript.sun_cost_for_type(seed_plant_type)
 	if sun_amount < cost:
+		_selected_plant = -1
 		_set_message("Not enough sun for %s." % PlantScript.name_for_type(seed_plant_type))
+		queue_redraw()
 		return
 
 	target.call("set_plant_type", result_type)
