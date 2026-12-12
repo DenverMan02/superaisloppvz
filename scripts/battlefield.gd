@@ -240,7 +240,7 @@ func _draw_background(viewport_size: Vector2) -> void:
 		Color("#574638"),
 		true
 	)
-	for post_index in range(ceilf(viewport_size.x / (27.0 * fit_scale))):
+	for post_index in range(ceili(viewport_size.x / (27.0 * fit_scale))):
 		var post_x := float(post_index) * 27.0 * fit_scale
 		draw_rect(
 			Rect2(post_x, fence_y - 5.0 * fit_scale, 17.0 * fit_scale, 38.0 * fit_scale),
@@ -341,7 +341,7 @@ func _draw_background(viewport_size: Vector2) -> void:
 	)
 	for stone_index in range(column_count * 2):
 		var stone_x := lawn_origin.x + float(stone_index) * lawn_size.x / float(column_count * 2)
-		draw_ellipse(Vector2(stone_x + 4.0 * fit_scale, lawn_bottom + 4.0 * fit_scale), Vector2(7.0, 2.4) * fit_scale, Color("#948b6b"))
+		_draw_ellipse(Vector2(stone_x + 4.0 * fit_scale, lawn_bottom + 4.0 * fit_scale), Vector2(7.0, 2.4) * fit_scale, Color("#948b6b"))
 
 	# House and old tree sit along the left edge like the supplied render.
 	var house_center := Vector2(lawn_origin.x * 0.50, lawn_origin.y + lawn_size.y * 0.54)
@@ -433,8 +433,8 @@ func _draw_road(road_left: float, viewport_size: Vector2, size_multiplier: float
 			Color("#d1c58c"),
 			2.0 * s
 		)
-	draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(22.0, 8.0) * s, Color("#303838"))
-	draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(17.0, 5.0) * s, Color("#737b77"))
+	_draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(22.0, 8.0) * s, Color("#303838"))
+	_draw_ellipse(Vector2(asphalt_left + asphalt_width * 0.75, 76.0 * s), Vector2(17.0, 5.0) * s, Color("#737b77"))
 	for drain_line in range(5):
 		var line_y := 72.0 * s + float(drain_line) * 2.0 * s
 		draw_line(Vector2(asphalt_left + asphalt_width * 0.75 - 13.0 * s, line_y), Vector2(asphalt_left + asphalt_width * 0.75 + 13.0 * s, line_y), Color("#3e4744"), 0.8 * s)
@@ -463,6 +463,14 @@ func _draw_road(road_left: float, viewport_size: Vector2, size_multiplier: float
 		draw_rect(Rect2(car_center + Vector2(23.0, wheel_y) * s, Vector2(7.0, 20.0) * s), Color("#1a2022"), true)
 	draw_rect(Rect2(car_center + Vector2(-12.0, -58.0) * s, Vector2(24.0, 4.0) * s), Color("#d6d5c5"), true)
 	draw_rect(Rect2(car_center + Vector2(-12.0, 54.0) * s, Vector2(24.0, 4.0) * s), Color("#d7bd84"), true)
+
+
+func _draw_ellipse(center: Vector2, radii: Vector2, fill: Color) -> void:
+	var points := PackedVector2Array()
+	for point_index in range(24):
+		var angle := TAU * float(point_index) / 24.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, fill)
 
 
 func _draw_cloud(center: Vector2, size_multiplier: float) -> void:
