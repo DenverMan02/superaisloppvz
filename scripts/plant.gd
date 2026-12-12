@@ -74,6 +74,41 @@ func get_sun_cost() -> int:
 	return sun_cost_for_type(plant_type)
 
 
+static func tier_for_type(value: int) -> int:
+	match value:
+		0, 3:
+			return 1
+		1, 4:
+			return 2
+		2, 5:
+			return 3
+	return 0
+
+
+static func fusion_result_for_type(value: int) -> int:
+	# Only the agreed self-fusion lines are active:
+	# Peashooter -> Repeater -> Gatling Pea
+	# Sunflower -> Twin Sunflower -> Sun Tower
+	match value:
+		0:
+			return 1
+		1:
+			return 2
+		3:
+			return 4
+		4:
+			return 5
+	return -1
+
+
+func set_plant_type(value: int) -> void:
+	plant_type = value
+	_shots_remaining = 0
+	_fire_clock = 0.0
+	_production_clock = _production_interval() * 0.55
+	queue_redraw()
+
+
 func is_shooter() -> bool:
 	return plant_type >= 0 and plant_type <= 2
 
