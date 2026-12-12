@@ -206,8 +206,8 @@ func _process_shoot_animation(delta: float) -> void:
 	_shoot_phase_clock += delta
 	match _shoot_phase:
 		1:
-			# Wind the whole upper stem backward. The head counter-rotates so
-			# its face and muzzle continue aiming forward during the bend.
+			# Wind the whole upper stem backward. The head follows the stalk
+			# tip but is drawn independently at zero rotation.
 			var pull_amount := clampf(_shoot_phase_clock / 0.14, 0.0, 1.0)
 			pull_amount = pull_amount * pull_amount * (3.0 - 2.0 * pull_amount)
 			_shoot_stem_bend = lerpf(0.0, -0.25, pull_amount)
