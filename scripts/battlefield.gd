@@ -7,6 +7,8 @@ const PlantScript = preload("res://scripts/plant.gd")
 const ZombieScript = preload("res://scripts/zombie.gd")
 const ProjectileScript = preload("res://scripts/pea_projectile.gd")
 const SunPickupScript = preload("res://scripts/sun_pickup.gd")
+const ForegroundTreeScript = preload("res://scripts/foreground_tree.gd")
+const BattlefieldHudScript = preload("res://scripts/battlefield_hud.gd")
 
 const SEED_PLANT_TYPES = [0, 3] # Peashooter, Sunflower
 const CARD_WIDTH: float = 190.0
@@ -55,15 +57,42 @@ var _zombie_count: int = 0
 var _dragged_plant: Node2D
 var _drag_original_position: Vector2 = Vector2.ZERO
 var _drag_original_z_index: int = 0
+var _foreground_tree: Node2D
+var _foreground_hud: Node2D
 
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	_create_render_overlays()
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
 	randomize()
 	queue_redraw()
+
+
+func _create_render_overlays() -> void:
+	if not is_instance_valid(_foreground_tree):
+		_foreground_tree = ForegroundTreeScript.new() as Node2D
+		_foreground_tree.name = "ForegroundTree"
+		_foreground_tree.z_index = 100
+		add_child(_foreground_tree)
+
+	if not is_instance_valid(_foreground_hud):
+		_foreground_hud = BattlefieldHudScript.new() as Node2D
+		_foreground_hud.name = "BattlefieldHUD"
+		_foreground_hud.z_index = 200
+		_foreground_hud.call("configure", self)
+		add_child(_foreground_hud)
+
+	_update_foreground_tree()
+
+
+func _update_foreground_tree() -> void:
+	if not is_instance_valid(_foreground_tree):
+		return
+	var layout := _board_layout()
+	_foreground_tree.call("configure", float(layout["scale"]))
 
 
 func _process(delta: float) -> void:
@@ -148,74 +177,11 @@ func _draw() -> void:
 	_draw_background(viewport_size)
 	_draw_board()
 
-	# The tree is a foreground backdrop element: it crosses the lawn visually,
-	# while plants and zombies (CanvasItem children) still render above it.
+	# Keep the original tree in the background pass. ForegroundTree repeats it
+	# at a higher z-index, above every plant, zombie, projectile, and lawn shadow.
 	var layout := _board_layout()
 	var fit_scale: float = layout["scale"]
 	_draw_tree(Vector2(55.0 * fit_scale, viewport_size.y + 25.0 * fit_scale), fit_scale)
-	_draw_seed_bank()
-
-	var font := ThemeDB.fallback_font
-	if font != null:
-		draw_string(
-			font,
-			Vector2(CARD_START_X, 112.0),
-			"1 Peashooter   2 Sunflower   |   Drag matching plants together to fuse   |   Click suns to collect",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color("#f3f3df")
-		)
-		draw_string(
-			font,
-			Vector2(viewport_size.x - 205.0, 45.0),
-			"SUN: %d" % sun_amount,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			27,
-			Color("#ffdc55")
-		)
-		draw_string(
-			font,
-			Vector2(viewport_size.x - 205.0, 80.0),
-			"ZOMBIES: %d" % _zombie_count,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			17,
-			Color("#f3f3df")
-		)
-		if _message_clock > 0.0:
-			draw_string(
-				font,
-				Vector2(CARD_START_X, viewport_size.y - 18.0),
-				_message,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				17,
-				Color("#fff1c6")
-			)
-
-	if _game_over:
-		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.0, 0.0, 0.0, 0.62), true)
-		if font != null:
-			draw_string(
-				font,
-				viewport_size * 0.5 + Vector2(-190.0, -8.0),
-				"A zombie reached the house!",
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				32,
-				Color("#fff0d0")
-			)
-			draw_string(
-				font,
-				viewport_size * 0.5 + Vector2(-115.0, 34.0),
-				"Press R to restart",
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				19,
-				Color("#fff0d0")
-			)
 
 
 func _draw_background(viewport_size: Vector2) -> void:
@@ -1109,3 +1075,4 @@ func _set_message(value: String) -> void:
 
 func _on_viewport_size_changed() -> void:
 	queue_redraw()
+	_update_foreground_tree()
