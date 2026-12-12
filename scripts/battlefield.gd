@@ -350,7 +350,7 @@ func _place_plant(cell: Vector2i) -> void:
 		return
 
 	var layout := _board_layout()
-	var plant: Node2D = PlantScript.new()
+	var plant := PlantScript.new() as Node2D
 	plant.set("plant_type", _selected_plant)
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
@@ -373,7 +373,7 @@ func _spawn_zombie() -> void:
 	var lane := randi_range(0, lane_count - 1)
 	var center_y := origin.y + float(lane) * (tile_size.y + gap) + tile_size.y * 0.5
 
-	var zombie: Node2D = ZombieScript.new()
+	var zombie := ZombieScript.new() as Node2D
 	zombie.set("lane_index", lane)
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
@@ -386,7 +386,7 @@ func _spawn_zombie() -> void:
 func _spawn_projectile(origin: Vector2, lane_index: int, damage: float, projectile_speed: float) -> void:
 	if _game_over:
 		return
-	var pea: Node2D = ProjectileScript.new()
+	var pea := ProjectileScript.new() as Node2D
 	pea.set("lane_index", lane_index)
 	pea.set("damage", damage)
 	pea.set("speed", projectile_speed)
@@ -395,7 +395,7 @@ func _spawn_projectile(origin: Vector2, lane_index: int, damage: float, projecti
 
 
 func _spawn_sun(origin: Vector2, amount: int) -> void:
-	var pickup: Node2D = SunPickupScript.new()
+	var pickup := SunPickupScript.new() as Node2D
 	pickup.set("amount", amount)
 	pickup.global_position = origin
 	add_child(pickup)
@@ -424,16 +424,22 @@ func _update_combat_targets() -> void:
 		if not is_instance_valid(plant):
 			continue
 		var has_target := false
-		for zombie in zombies:
-			if not is_instance_valid(zombie):
+		for zombie_node in zombies:
+			if not is_instance_valid(zombie_node):
+				continue
+			var zombie := zombie_node as Node2D
+			if zombie == null:
 				continue
 			if int(zombie.get("lane_index")) == int(plant.get("lane_index")) and zombie.global_position.x > plant.global_position.x:
 				has_target = true
 				break
 		plant.call("set_target_available", has_target)
 
-	for zombie in zombies:
-		if not is_instance_valid(zombie):
+	for zombie_node in zombies:
+		if not is_instance_valid(zombie_node):
+			continue
+		var zombie := zombie_node as Node2D
+		if zombie == null:
 			continue
 		var target_plant: Node2D = null
 		for plant in _plants:
