@@ -216,7 +216,7 @@ func _draw_background(viewport_size: Vector2) -> void:
 	# A layered sky-to-garden gradient replaces the single flat background.
 	var band_count := 36
 	for band in range(band_count):
-		var t := float(band) / float(band_count - 1)
+		var t := float(band) / float(band_count)
 		var band_color: Color
 		if t < 0.58:
 			band_color = Color("#82b8c7").lerp(Color("#d1dfb8"), t / 0.58)
@@ -224,7 +224,7 @@ func _draw_background(viewport_size: Vector2) -> void:
 			band_color = Color("#d1dfb8").lerp(background_color, (t - 0.58) / 0.42)
 		var y := viewport_size.y * t
 		draw_rect(
-			Rect2(0.0, y, viewport_size.x, viewport_size.y / float(band_count) + 2.0),
+			Rect2(0.0, y, viewport_size.x, viewport_size.y / float(band_count) + 1.0),
 			band_color,
 			true
 		)
@@ -267,7 +267,7 @@ func _draw_background(viewport_size: Vector2) -> void:
 	draw_line(Vector2(0.0, path_y), Vector2(viewport_size.x, path_y), Color("#d1bd86"), 5.0)
 	for stone_index in range(12):
 		var stone_x := float(stone_index) * viewport_size.x / 11.0
-		draw_ellipse(Rect2(stone_x - 18.0, path_y + 18.0, 36.0, 12.0), Color("#b7ad80"))
+		draw_circle(Vector2(stone_x, path_y + 24.0), 16.0, Color("#b7ad80"))
 
 
 func _draw_cloud(center: Vector2, size_multiplier: float) -> void:
@@ -568,6 +568,7 @@ func _spawn_zombie() -> void:
 	zombie.set("lane_index", lane)
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
+	zombie.set("speed", 24.0 * (tile_size.x / 88.0))
 	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	add_child(zombie)
