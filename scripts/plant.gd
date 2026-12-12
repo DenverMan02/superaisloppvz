@@ -11,7 +11,6 @@ var plant_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export_range(0, 29, 1) var column_index: int = 0
 @export var cell_size: Vector2 = Vector2(88.0, 88.0)
-@export var tile_background_color: Color = Color("#62964d")
 @export var health: float = 300.0
 
 # The element chart is not finalized yet. Keep this explicit and empty rather
@@ -919,7 +918,6 @@ func _draw_wallnut(s: float) -> void:
 	# Nudge the shell slightly upward so its base stays inside the tile.
 	_begin_nut_idle_transform(s, 0.0, 1.0, -4.0)
 	_draw_walnut_shell(54.0 * s, 70.0 * s, s, Color("#dca63c"))
-	_draw_nut_damage(54.0 * s, 70.0 * s, s)
 	_draw_wallnut_face(54.0 * s, 70.0 * s, s)
 	_end_nut_idle_transform()
 
@@ -929,7 +927,6 @@ func _draw_tallnut(s: float) -> void:
 	# of shrinking the body to keep its base inside the tile.
 	_begin_nut_idle_transform(s, 0.7, 0.75, -20.0)
 	_draw_tallnut_shell(54.0 * s, 82.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(54.0 * s, 82.0 * s, s)
 	_draw_tallnut_face(54.0 * s, 82.0 * s, s)
 	_end_nut_idle_transform()
 
@@ -941,7 +938,6 @@ func _draw_juggernut(s: float) -> void:
 	# rather than compressing its height.
 	_begin_nut_idle_transform(s, 1.3, 0.55, -54.0)
 	_draw_tallnut_shell(59.0 * s, 116.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(59.0 * s, 116.0 * s, s)
 	_draw_tallnut_face(59.0 * s, 116.0 * s, s)
 	_end_nut_idle_transform()
 
@@ -960,7 +956,6 @@ func _draw_sunflower_seeds(s: float) -> void:
 			angle - PI * 0.5
 		)
 	_draw_walnut_shell(51.0 * s, 63.0 * s, s, Color("#d69b38"))
-	_draw_nut_damage(51.0 * s, 63.0 * s, s)
 	_draw_wallnut_face(51.0 * s, 63.0 * s, s)
 	_end_nut_idle_transform()
 
@@ -1012,16 +1007,28 @@ func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 		])
 
 	var body_size := Vector2(48.0, 76.0) * s
-	var scaled_body := PackedVector2Array()
-	for point in body_points:
-		scaled_body.append(point * body_size)
+	var upper_notch := PackedVector2Array([
+		Vector2(0.58, -0.73), Vector2(0.43, -0.69),
+		Vector2(0.57, -0.53), Vector2(0.39, -0.44),
+		Vector2(0.72, -0.37)
+	])
+	var lower_notch := PackedVector2Array([
+		Vector2(-0.38, 0.86), Vector2(-0.30, 0.68),
+		Vector2(-0.53, 0.61), Vector2(-0.43, 0.45),
+		Vector2(-0.76, 0.51)
+	])
+	var upper_after_index := 4 if has_third_head else 2
+	var lower_after_index := 12 if has_third_head else 9
+	var scaled_body := _nut_outline_with_damage(
+		body_points, body_size.x, body_size.y,
+		upper_after_index, lower_after_index, upper_notch, lower_notch
+	)
 	_draw_outlined_polygon(scaled_body, Color("#edc092"), Color("#754d2f"), 3.6 * s)
 
 	# Keep the peanut shell clean: no isolated dark patches that read as
 	# detached spots on the continuous silhouette.
 	_draw_ellipse(Vector2(-14.0, -54.0) * s, 14.0 * s, 7.0 * s, Color("#f7d4a8"), Color("#f7d4a8"), 0.0, -0.25)
 
-	_draw_nut_damage(48.0 * s, 76.0 * s, s)
 
 	if has_third_head:
 		# The extra upper-side head is the Repeater-derived head: smaller,
@@ -1097,137 +1104,101 @@ func _end_nut_idle_transform() -> void:
 
 
 func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
-	# Simple, flatter shell fill with the distinctive scalloped left edge.
-	var points := PackedVector2Array([
-		Vector2(-0.39, -1.00) * Vector2(radius_x, radius_y),
-		Vector2(-0.72, -0.94) * Vector2(radius_x, radius_y),
-		Vector2(-0.94, -0.70) * Vector2(radius_x, radius_y),
-		Vector2(-0.89, -0.43) * Vector2(radius_x, radius_y),
-		Vector2(-1.02, -0.17) * Vector2(radius_x, radius_y),
-		Vector2(-0.97, 0.13) * Vector2(radius_x, radius_y),
-		Vector2(-0.88, 0.47) * Vector2(radius_x, radius_y),
-		Vector2(-0.66, 0.78) * Vector2(radius_x, radius_y),
-		Vector2(-0.32, 0.96) * Vector2(radius_x, radius_y),
-		Vector2(0.12, 1.00) * Vector2(radius_x, radius_y),
-		Vector2(0.53, 0.89) * Vector2(radius_x, radius_y),
-		Vector2(0.84, 0.66) * Vector2(radius_x, radius_y),
-		Vector2(0.99, 0.32) * Vector2(radius_x, radius_y),
-		Vector2(0.93, -0.02) * Vector2(radius_x, radius_y),
-		Vector2(0.83, -0.37) * Vector2(radius_x, radius_y),
-		Vector2(0.62, -0.72) * Vector2(radius_x, radius_y),
-		Vector2(0.29, -0.94) * Vector2(radius_x, radius_y),
-		Vector2(-0.05, -0.96) * Vector2(radius_x, radius_y)
+	# Build damage into the shell's actual perimeter. Missing sections are
+	# transparent, so plants behind the nut remain visible through the gaps.
+	var unit_points := PackedVector2Array([
+		Vector2(-0.39, -1.00), Vector2(-0.72, -0.94),
+		Vector2(-0.94, -0.70), Vector2(-0.89, -0.43),
+		Vector2(-1.02, -0.17), Vector2(-0.97, 0.13),
+		Vector2(-0.88, 0.47), Vector2(-0.66, 0.78),
+		Vector2(-0.32, 0.96), Vector2(0.12, 1.00),
+		Vector2(0.53, 0.89), Vector2(0.84, 0.66),
+		Vector2(0.99, 0.32), Vector2(0.93, -0.02),
+		Vector2(0.83, -0.37), Vector2(0.62, -0.72),
+		Vector2(0.29, -0.94), Vector2(-0.05, -0.96)
 	])
-	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.0 * s)
+	var upper_notch := PackedVector2Array([
+		Vector2(0.70, -0.43), Vector2(0.54, -0.40),
+		Vector2(0.61, -0.55), Vector2(0.43, -0.60),
+		Vector2(0.50, -0.76)
+	])
+	var lower_notch := PackedVector2Array([
+		Vector2(-0.82, 0.55), Vector2(-0.64, 0.49),
+		Vector2(-0.70, 0.66), Vector2(-0.52, 0.69),
+		Vector2(-0.43, 0.86)
+	])
+	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
+	var shell_points := _nut_outline_with_damage(
+		unit_points, radius_x, radius_y, 14, 6, upper_notch, lower_notch
+	)
+	_draw_outlined_polygon(shell_points, shell_color, Color("#62401f"), 4.0 * s)
 
-	var ridge := PackedVector2Array([
-		Vector2(-0.60, -0.91) * Vector2(radius_x, radius_y),
-		Vector2(-0.85, -0.72) * Vector2(radius_x, radius_y),
-		Vector2(-0.79, -0.48) * Vector2(radius_x, radius_y),
-		Vector2(-0.93, -0.24) * Vector2(radius_x, radius_y),
-		Vector2(-0.82, 0.02) * Vector2(radius_x, radius_y),
-		Vector2(-0.79, 0.39) * Vector2(radius_x, radius_y),
-		Vector2(-0.55, 0.73) * Vector2(radius_x, radius_y)
-	])
-	draw_polyline(ridge, Color("#edc36a"), 3.2 * s, true)
+	# Keep the soft shell ridge away from the lower bite when critically damaged.
+	if health_ratio > 0.25:
+		var ridge := PackedVector2Array([
+			Vector2(-0.60, -0.91) * Vector2(radius_x, radius_y),
+			Vector2(-0.85, -0.72) * Vector2(radius_x, radius_y),
+			Vector2(-0.79, -0.48) * Vector2(radius_x, radius_y),
+			Vector2(-0.93, -0.24) * Vector2(radius_x, radius_y),
+			Vector2(-0.82, 0.02) * Vector2(radius_x, radius_y),
+			Vector2(-0.79, 0.39) * Vector2(radius_x, radius_y),
+			Vector2(-0.55, 0.73) * Vector2(radius_x, radius_y)
+		])
+		draw_polyline(ridge, Color("#edc36a"), 3.2 * s, true)
 
 
 func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
-	# Keep Tall-nut's tall, broad-shouldered silhouette while removing the
-	# unnecessary internal seam and layered shading from the first pass.
-	var points := PackedVector2Array([
-		Vector2(-0.66, -1.00) * Vector2(radius_x, radius_y),
-		Vector2(-0.23, -1.03) * Vector2(radius_x, radius_y),
-		Vector2(0.38, -1.00) * Vector2(radius_x, radius_y),
-		Vector2(0.80, -0.91) * Vector2(radius_x, radius_y),
-		Vector2(0.98, -0.67) * Vector2(radius_x, radius_y),
-		Vector2(0.99, -0.24) * Vector2(radius_x, radius_y),
-		Vector2(0.96, 0.48) * Vector2(radius_x, radius_y),
-		Vector2(0.78, 0.87) * Vector2(radius_x, radius_y),
-		Vector2(0.39, 1.00) * Vector2(radius_x, radius_y),
-		Vector2(-0.40, 0.98) * Vector2(radius_x, radius_y),
-		Vector2(-0.82, 0.85) * Vector2(radius_x, radius_y),
-		Vector2(-0.98, 0.51) * Vector2(radius_x, radius_y),
-		Vector2(-0.96, -0.25) * Vector2(radius_x, radius_y),
-		Vector2(-0.85, -0.73) * Vector2(radius_x, radius_y)
+	# Tall-nut and Jugger-nut use the same transparent, notched damage treatment.
+	var unit_points := PackedVector2Array([
+		Vector2(-0.66, -1.00), Vector2(-0.23, -1.03),
+		Vector2(0.38, -1.00), Vector2(0.80, -0.91),
+		Vector2(0.98, -0.67), Vector2(0.99, -0.24),
+		Vector2(0.96, 0.48), Vector2(0.78, 0.87),
+		Vector2(0.39, 1.00), Vector2(-0.40, 0.98),
+		Vector2(-0.82, 0.85), Vector2(-0.98, 0.51),
+		Vector2(-0.96, -0.25), Vector2(-0.85, -0.73)
 	])
-	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.0 * s)
+	var upper_notch := PackedVector2Array([
+		Vector2(0.70, -0.84), Vector2(0.56, -0.78),
+		Vector2(0.67, -0.65), Vector2(0.50, -0.57),
+		Vector2(0.78, -0.51)
+	])
+	var lower_notch := PackedVector2Array([
+		Vector2(-0.58, 0.91), Vector2(-0.46, 0.78),
+		Vector2(-0.68, 0.73), Vector2(-0.58, 0.57),
+		Vector2(-0.86, 0.62)
+	])
+	var shell_points := _nut_outline_with_damage(
+		unit_points, radius_x, radius_y, 3, 9, upper_notch, lower_notch
+	)
+	_draw_outlined_polygon(shell_points, shell_color, Color("#62401f"), 4.0 * s)
 
 
-
-func _draw_nut_damage(radius_x: float, radius_y: float, s: float) -> void:
+func _nut_outline_with_damage(
+	unit_points: PackedVector2Array,
+	radius_x: float,
+	radius_y: float,
+	upper_after_index: int,
+	lower_after_index: int,
+	upper_notch: PackedVector2Array,
+	lower_notch: PackedVector2Array
+) -> PackedVector2Array:
 	var health_ratio := clampf(health / maxf(_max_health, 1.0), 0.0, 1.0)
+	var damaged_unit_points := PackedVector2Array()
+	for point_index in range(unit_points.size()):
+		damaged_unit_points.append(unit_points[point_index])
+		if health_ratio <= 0.50 and point_index == upper_after_index:
+			for notch_point in upper_notch:
+				damaged_unit_points.append(notch_point)
+		if health_ratio <= 0.25 and point_index == lower_after_index:
+			for notch_point in lower_notch:
+				damaged_unit_points.append(notch_point)
 
-	if health_ratio <= 0.50:
-		# Half-health damage removes one irregular bite from the upper-right
-		# edge. The grass-colored cutout follows the shell contour instead of
-		# sitting on top as a detached dark rectangle.
-		var upper_chip := PackedVector2Array([
-			Vector2(radius_x * 0.34, -radius_y * 1.10),
-			Vector2(radius_x * 0.78, -radius_y * 1.08),
-			Vector2(radius_x * 1.08, -radius_y * 0.70),
-			Vector2(radius_x * 0.91, -radius_y * 0.66),
-			Vector2(radius_x * 0.78, -radius_y * 0.78),
-			Vector2(radius_x * 0.69, -radius_y * 0.58),
-			Vector2(radius_x * 0.58, -radius_y * 0.72),
-			Vector2(radius_x * 0.47, -radius_y * 0.57),
-			Vector2(radius_x * 0.45, -radius_y * 0.84)
-		])
-		draw_colored_polygon(upper_chip, tile_background_color)
-		draw_polyline(
-			PackedVector2Array([
-				Vector2(radius_x * 0.91, -radius_y * 0.66),
-				Vector2(radius_x * 0.78, -radius_y * 0.78),
-				Vector2(radius_x * 0.69, -radius_y * 0.58),
-				Vector2(radius_x * 0.58, -radius_y * 0.72),
-				Vector2(radius_x * 0.47, -radius_y * 0.57)
-			]),
-			Color("#9a622c"),
-			2.4 * s,
-			true
-		)
-		# A short crack branches inward from the chipped edge.
-		draw_line(
-			Vector2(radius_x * 0.69, -radius_y * 0.58),
-			Vector2(radius_x * 0.62, -radius_y * 0.43),
-			Color("#865323"),
-			1.8 * s
-		)
-
-	if health_ratio <= 0.25:
-		# Critical damage adds a broader, scalloped bite along the lower-left
-		# contour. It uses the same grass mask and a continuous exposed edge.
-		var lower_chip := PackedVector2Array([
-			Vector2(-radius_x * 1.10, radius_y * 0.18),
-			Vector2(-radius_x * 1.08, radius_y * 0.72),
-			Vector2(-radius_x * 0.70, radius_y * 1.08),
-			Vector2(-radius_x * 0.65, radius_y * 0.86),
-			Vector2(-radius_x * 0.82, radius_y * 0.74),
-			Vector2(-radius_x * 0.59, radius_y * 0.60),
-			Vector2(-radius_x * 0.78, radius_y * 0.48),
-			Vector2(-radius_x * 0.55, radius_y * 0.36),
-			Vector2(-radius_x * 0.84, radius_y * 0.25)
-		])
-		draw_colored_polygon(lower_chip, tile_background_color)
-		draw_polyline(
-			PackedVector2Array([
-				Vector2(-radius_x * 0.65, radius_y * 0.86),
-				Vector2(-radius_x * 0.82, radius_y * 0.74),
-				Vector2(-radius_x * 0.59, radius_y * 0.60),
-				Vector2(-radius_x * 0.78, radius_y * 0.48),
-				Vector2(-radius_x * 0.55, radius_y * 0.36),
-				Vector2(-radius_x * 0.84, radius_y * 0.25)
-			]),
-			Color("#9a622c"),
-			2.4 * s,
-			true
-		)
-		draw_line(
-			Vector2(-radius_x * 0.59, radius_y * 0.60),
-			Vector2(-radius_x * 0.43, radius_y * 0.51),
-			Color("#865323"),
-			1.8 * s
-		)
+	var scaled_points := PackedVector2Array()
+	var radii := Vector2(radius_x, radius_y)
+	for point in damaged_unit_points:
+		scaled_points.append(point * radii)
+	return scaled_points
 
 
 func _draw_wallnut_face(radius_x: float, radius_y: float, s: float) -> void:
@@ -1272,33 +1243,37 @@ func _draw_nut_eye(center: Vector2, radius_x: float, radius_y: float, s: float, 
 
 func _draw_peanut_lobe(center: Vector2, radius_x: float, radius_y: float, s: float, phase: float, strength: float) -> void:
 	_begin_nut_part_transform(center, s, phase, strength)
-	var points := PackedVector2Array([
-		Vector2(-0.36, -1.00) * Vector2(radius_x, radius_y),
-		Vector2(0.16, -1.02) * Vector2(radius_x, radius_y),
-		Vector2(0.63, -0.83) * Vector2(radius_x, radius_y),
-		Vector2(0.78, -0.50) * Vector2(radius_x, radius_y),
-		Vector2(0.52, -0.18) * Vector2(radius_x, radius_y),
-		Vector2(0.40, 0.02) * Vector2(radius_x, radius_y),
-		Vector2(0.62, 0.27) * Vector2(radius_x, radius_y),
-		Vector2(0.76, 0.58) * Vector2(radius_x, radius_y),
-		Vector2(0.51, 0.87) * Vector2(radius_x, radius_y),
-		Vector2(0.06, 1.00) * Vector2(radius_x, radius_y),
-		Vector2(-0.48, 0.91) * Vector2(radius_x, radius_y),
-		Vector2(-0.75, 0.65) * Vector2(radius_x, radius_y),
-		Vector2(-0.70, 0.34) * Vector2(radius_x, radius_y),
-		Vector2(-0.47, 0.06) * Vector2(radius_x, radius_y),
-		Vector2(-0.48, -0.18) * Vector2(radius_x, radius_y),
-		Vector2(-0.73, -0.48) * Vector2(radius_x, radius_y),
-		Vector2(-0.67, -0.81) * Vector2(radius_x, radius_y)
+	var unit_points := PackedVector2Array([
+		Vector2(-0.36, -1.00), Vector2(0.16, -1.02),
+		Vector2(0.63, -0.83), Vector2(0.78, -0.50),
+		Vector2(0.52, -0.18), Vector2(0.40, 0.02),
+		Vector2(0.62, 0.27), Vector2(0.76, 0.58),
+		Vector2(0.51, 0.87), Vector2(0.06, 1.00),
+		Vector2(-0.48, 0.91), Vector2(-0.75, 0.65),
+		Vector2(-0.70, 0.34), Vector2(-0.47, 0.06),
+		Vector2(-0.48, -0.18), Vector2(-0.73, -0.48),
+		Vector2(-0.67, -0.81)
 	])
-	_draw_outlined_polygon(points, Color("#e9b987"), Color("#754d2f"), 3.3 * s)
+	var upper_notch := PackedVector2Array([
+		Vector2(0.52, -0.76), Vector2(0.35, -0.69),
+		Vector2(0.51, -0.55), Vector2(0.32, -0.44),
+		Vector2(0.62, -0.35)
+	])
+	var lower_notch := PackedVector2Array([
+		Vector2(-0.35, 0.80), Vector2(-0.31, 0.63),
+		Vector2(-0.52, 0.57), Vector2(-0.43, 0.42),
+		Vector2(-0.71, 0.48)
+	])
+	var damaged_points := _nut_outline_with_damage(
+		unit_points, radius_x, radius_y, 2, 10, upper_notch, lower_notch
+	)
+	_draw_outlined_polygon(damaged_points, Color("#e9b987"), Color("#754d2f"), 3.3 * s)
 	_draw_ellipse(Vector2(-0.23 * radius_x, -0.64 * radius_y), 0.37 * radius_x, 0.16 * radius_y, Color("#f8d2a5"), Color("#f8d2a5"), 0.0, -0.20)
 	for patch in [
 		Vector2(-0.48, -0.42), Vector2(0.27, -0.58),
 		Vector2(-0.35, 0.42), Vector2(0.34, 0.62)
 	]:
 		_draw_ellipse(patch * Vector2(radius_x, radius_y), 0.18 * radius_x, 0.13 * radius_y, Color("#c98e61"), Color("#c98e61"), 0.0, -0.30)
-	_draw_nut_damage(radius_x, radius_y, s)
 
 	# Both joined peanut halves have their own expressive eyes and pea muzzle.
 	_draw_nut_eye(Vector2(-0.24 * radius_x, -0.18 * radius_y), 0.28 * radius_x, 0.31 * radius_y, s, Vector2(0.12, 0.06))
@@ -1310,7 +1285,6 @@ func _draw_peanut_lobe(center: Vector2, radius_x: float, radius_y: float, s: flo
 func _draw_three_nut_head(center: Vector2, radius_x: float, radius_y: float, s: float, phase: float, strength: float, face_style: int) -> void:
 	_begin_nut_part_transform(center, s, phase, strength)
 	_draw_walnut_shell(radius_x, radius_y, s, Color("#e0b56c"))
-	_draw_nut_damage(radius_x, radius_y, s)
 	_draw_nut_eye(Vector2(-0.25 * radius_x, -0.15 * radius_y), 0.22 * radius_x, 0.24 * radius_y, s, Vector2(0.05, 0.0))
 	_draw_nut_eye(Vector2(0.29 * radius_x, -0.12 * radius_y), 0.17 * radius_x, 0.19 * radius_y, s, Vector2(-0.02, 0.0))
 	match face_style:
