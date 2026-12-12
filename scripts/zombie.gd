@@ -117,8 +117,10 @@ func _draw() -> void:
 		]),
 		Color("#805a3a"), Color("#48543e"), 2.4
 	)
-	# Walking arms counter-swing with the legs. While eating, both arms
-	# visibly reach toward the plant instead of becoming almost stationary.
+	# Both arms remain visibly attached at the shoulders. Each one is drawn as
+	# overlapping upper arm, forearm, wrist and hand segments with shared joints.
+	var left_shoulder := Vector2(-13.0, -29.0)
+	var right_shoulder := Vector2(13.0, -29.0)
 	var left_elbow: Vector2
 	var right_elbow: Vector2
 	var left_wrist: Vector2
@@ -135,25 +137,18 @@ func _draw() -> void:
 		left_hand = Vector2(-23.0 - arm_swing, 5.0)
 		right_hand = Vector2(23.0 + arm_swing, 6.0)
 	else:
-		var left_reach := _bite_amount
-		var right_reach := 1.0 - _bite_amount * 0.72
-		left_elbow = Vector2(lerpf(-17.0, -25.0, left_reach), lerpf(-20.0, -27.0, left_reach))
-		right_elbow = Vector2(lerpf(17.0, -8.0, right_reach), lerpf(-19.0, -26.0, right_reach))
-		left_wrist = Vector2(lerpf(-21.0, -36.0, left_reach), lerpf(-9.0, -36.0, left_reach))
-		right_wrist = Vector2(lerpf(21.0, -19.0, right_reach), lerpf(-8.0, -37.0, right_reach))
-		left_hand = Vector2(lerpf(-23.0, -39.0, left_reach), lerpf(5.0, -42.0, left_reach))
-		right_hand = Vector2(lerpf(23.0, -22.0, right_reach), lerpf(6.0, -43.0, right_reach))
+		# Alternate the reach so the zombie repeatedly grabs and pulls at the plant.
+		var left_reach := 0.48 + _bite_amount * 0.52
+		var right_reach := 0.48 + (1.0 - _bite_amount) * 0.52
+		left_elbow = Vector2(lerpf(-17.0, -27.0, left_reach), lerpf(-20.0, -25.0, left_reach))
+		right_elbow = Vector2(lerpf(17.0, -14.0, right_reach), lerpf(-19.0, -25.0, right_reach))
+		left_wrist = Vector2(lerpf(-21.0, -38.0, left_reach), lerpf(-9.0, -31.0, left_reach))
+		right_wrist = Vector2(lerpf(21.0, -34.0, right_reach), lerpf(-8.0, -32.0, right_reach))
+		left_hand = Vector2(lerpf(-23.0, -43.0, left_reach), lerpf(5.0, -37.0, left_reach))
+		right_hand = Vector2(lerpf(23.0, -40.0, right_reach), lerpf(6.0, -38.0, right_reach))
 
-	draw_line(Vector2(-15.0, -30.0), left_elbow, Color("#805a3a"), 9.0)
-	draw_line(left_elbow, left_wrist, Color("#97a781"), 6.0)
-	draw_line(Vector2(15.0, -30.0), right_elbow, Color("#805a3a"), 9.0)
-	draw_line(right_elbow, right_wrist, Color("#97a781"), 6.0)
-	_draw_zombie_ellipse(left_hand, 5.2, 5.8, Color("#a4b38e"), Color("#526249"), 1.4)
-	_draw_zombie_ellipse(right_hand, 5.2, 5.8, Color("#a4b38e"), Color("#526249"), 1.4)
-	for finger in range(2):
-		var finger_offset := float(finger) * 3.0
-		draw_line(left_hand + Vector2(-2.0 + finger_offset, 2.0), left_hand + Vector2(-3.0 + finger_offset, 7.0), Color("#879b76"), 1.8)
-		draw_line(right_hand + Vector2(-1.0 + finger_offset, 2.0), right_hand + Vector2(finger_offset, 7.0), Color("#879b76"), 1.8)
+	_draw_zombie_arm(left_shoulder, left_elbow, left_wrist, left_hand)
+	_draw_zombie_arm(right_shoulder, right_elbow, right_wrist, right_hand)
 
 	# Shirt collar and simple tie.
 	_draw_zombie_polygon(
@@ -206,6 +201,28 @@ func _draw() -> void:
 	# A few hair tufts keep the silhouette lively without cluttering it.
 	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
 	draw_line(Vector2(-5.0, -80.0), Vector2(-6.0, -84.0), Color("#354033"), 2.2)
+
+
+func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: Vector2) -> void:
+	var outline := Color("#48543e")
+	var sleeve := Color("#805a3a")
+	var skin := Color("#97a781")
+	var skin_highlight := Color("#a4b38e")
+
+	# Draw a dark continuous limb silhouette first, then overlap the colored
+	# sleeve and skin segments so no gaps appear as the joints bend.
+	draw_line(shoulder, elbow, outline, 14.0)
+	draw_line(elbow, wrist, outline, 11.0)
+	draw_line(wrist, hand, outline, 10.0)
+	draw_line(shoulder, elbow, sleeve, 10.0)
+	draw_line(elbow, wrist, skin, 7.5)
+	draw_line(wrist, hand, skin_highlight, 7.0)
+
+	# Rounded shoulder, elbow and wrist joints tie the segments together.
+	_draw_zombie_ellipse(shoulder, 6.2, 6.0, sleeve, outline, 1.2)
+	_draw_zombie_ellipse(elbow, 5.0, 4.8, skin, outline, 1.0)
+	_draw_zombie_ellipse(wrist, 4.2, 4.0, skin_highlight, outline, 0.9)
+	_draw_zombie_hand(hand, -1.0)
 
 
 func _draw_zombie_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
