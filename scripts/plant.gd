@@ -215,7 +215,7 @@ func _production_amount() -> int:
 func _draw() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var height := cell_size.y
-	_draw_ground_shadow(Vector2(0.0, height * 0.36), cell_size.x * 0.27 * s, 7.0 * s)
+	_draw_ground_shadow(Vector2(0.0, height * 0.315), cell_size.x * 0.29 * s, 10.0 * s)
 
 	match plant_type:
 		0:
@@ -306,8 +306,8 @@ func _draw_stem_segment(from: Vector2, to: Vector2, s: float) -> void:
 
 func _draw_pea_plant(s: float, is_repeater: bool) -> void:
 	_draw_base_rosette(s)
-	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(-4.0 * s, -17.0 * s), s)
-	_draw_stem_segment(Vector2(-4.0 * s, -17.0 * s), Vector2(-13.0 * s, -48.0 * s), s)
+	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
+	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 
 	if is_repeater:
@@ -317,7 +317,7 @@ func _draw_pea_plant(s: float, is_repeater: bool) -> void:
 		_draw_leaf(Vector2(-48.0 * s, -51.0 * s), 33.0 * s, 12.0 * s, 2.8, s)
 		_draw_leaf(Vector2(-31.0 * s, -80.0 * s), 29.0 * s, 10.0 * s, -1.7, s)
 
-	var head_center := Vector2(-12.0 * s, -49.0 * s)
+	var head_center := Vector2(-1.0 * s, -49.0 * s)
 	var head_color := Color("#62b84a") if not is_repeater else Color("#6ac44c")
 	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, true)
 	if is_repeater:
@@ -491,22 +491,11 @@ func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
 		0.0
 	)
 
-	# Small oval seed marks are arranged in rings and sit behind the facial features.
-	for ring_index in range(4):
-		var seed_count := 12 + ring_index * 7
-		var ring_radius := radius * (0.22 + float(ring_index) * 0.16)
-		for seed_index in range(seed_count):
-			var seed_angle := TAU * (float(seed_index) + float(ring_index) * 0.37) / float(seed_count)
-			var seed_center := center + Vector2(cos(seed_angle), sin(seed_angle)) * ring_radius
-			_draw_ellipse(
-				seed_center,
-				1.2 * s,
-				2.0 * s,
-				Color("#f4bd60"),
-				Color("#c77e31"),
-				0.6 * s,
-				seed_angle
-			)
+	# A few soft seed flecks suggest the sunflower's center without overwhelming it.
+	for seed_index in range(11):
+		var seed_angle := TAU * float(seed_index) / 11.0
+		var seed_center := center + Vector2(cos(seed_angle), sin(seed_angle)) * radius * 0.56
+		draw_circle(seed_center, 0.85 * s, Color("#f3bd67"))
 
 	for eye_side in range(2):
 		var eye_x := (-0.29 if eye_side == 0 else 0.29) * radius
