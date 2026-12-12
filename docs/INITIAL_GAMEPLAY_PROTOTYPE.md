@@ -16,7 +16,7 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 
 - Three seed packets: Peashooter (100 sun), Sunflower (50 sun), and Wall-nut (50 sun).
 - Click-to-place on the configurable lawn.
-- Repeater (one head with a single nozzle and a two-pea burst) and Gatling Pea (the Repeater design with a helmet and four-port muzzle) attack patterns, plus multi-head flower production, unlocked through fusion.
+- Repeater (one head with a single nozzle) fires a two-pea volley, while Gatling Pea (the Repeater design with a helmet and four-port muzzle) fires a four-pea volley; each volley uses one shooting animation. Multi-head flower production is also unlocked through fusion.
 - Wall-nut, Tall-nut, and Jugger-nut defensive forms. The nut family has no stem and visibly loses shell chunks at 50% and 25% health remaining.
 - Sunflower Seeds: a Wall-nut/Sunflower hybrid that produces a 25-sun pickup for each 25% of its maximum health lost.
 - Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It only acquires targets within four tiles, and its projectiles despawn after four tiles.
