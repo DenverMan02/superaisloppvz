@@ -1451,6 +1451,8 @@ func _on_plant_explosion_requested(source: Node2D, origin: Vector2, lane_index: 
 		var zombie := zombie_node as Node2D
 		if zombie == null:
 			continue
+		if zombie.has_method("is_airborne_thrown_imp") and bool(zombie.call("is_airborne_thrown_imp")):
+			continue
 		var lane_distance := absi(int(zombie.get("lane_index")) - lane_index)
 		if lane_distance > area_radius:
 			continue
@@ -1621,6 +1623,8 @@ func _update_combat_targets() -> void:
 			var zombie := zombie_node as Node2D
 			if zombie == null:
 				continue
+			if zombie.has_method("is_airborne_thrown_imp") and bool(zombie.call("is_airborne_thrown_imp")):
+				continue
 			if int(zombie.get("lane_index")) != int(plant.get("lane_index")):
 				continue
 			if absf(zombie.global_position.x - plant.global_position.x) <= tile_size.x * 0.42:
@@ -1638,6 +1642,8 @@ func _update_combat_targets() -> void:
 			var zombie := zombie_node as Node2D
 			if zombie == null:
 				continue
+			if zombie.has_method("is_airborne_thrown_imp") and bool(zombie.call("is_airborne_thrown_imp")):
+				continue
 			var distance := zombie.global_position.x - plant.global_position.x
 			var in_range := attack_range < 0.0 or distance <= attack_range
 			if int(zombie.get("lane_index")) == int(plant.get("lane_index")) and distance > 0.0 and in_range:
@@ -1650,6 +1656,9 @@ func _update_combat_targets() -> void:
 			continue
 		var zombie := zombie_node as Node2D
 		if zombie == null:
+			continue
+		if zombie.has_method("is_airborne_thrown_imp") and bool(zombie.call("is_airborne_thrown_imp")):
+			zombie.call("set_target_plant", null)
 			continue
 		var target_plant: Node2D = null
 		for plant in _plants:
