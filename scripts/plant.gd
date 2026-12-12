@@ -2,10 +2,10 @@
 extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
-signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float)
+signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool)
 signal sun_produced(origin: Vector2, amount: int)
 
-@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower")
+@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea")
 var plant_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export_range(0, 29, 1) var column_index: int = 0
@@ -20,6 +20,7 @@ var _has_target: bool = false
 var _fire_clock: float = 0.0
 var _burst_clock: float = 0.0
 var _shots_remaining: int = 0
+var _total_shots_fired: int = 0
 var _production_clock: float = 0.0
 
 
@@ -49,6 +50,8 @@ static func name_for_type(value: int) -> String:
 			return "Twin Sunflower"
 		5:
 			return "Sun Tower"
+		6:
+			return "Solar Pea"
 	return "Unknown"
 
 
@@ -67,6 +70,8 @@ static func sun_cost_for_type(value: int) -> int:
 			return 150
 		5:
 			return 250
+		6:
+			return 200
 	return 9999
 
 
@@ -78,7 +83,7 @@ static func tier_for_type(value: int) -> int:
 	match value:
 		0, 3:
 			return 1
-		1, 4:
+		1, 4, 6:
 			return 2
 		2, 5:
 			return 3
@@ -101,16 +106,26 @@ static func fusion_result_for_type(value: int) -> int:
 	return -1
 
 
+static func fusion_result_for_pair(first_type: int, second_type: int) -> int:
+	# This is the first approved cross-species recipe. The two base plants
+	# combine into a Solar Pea; all other cross-species pairs remain invalid.
+	if (first_type == 0 and second_type == 3) or (first_type == 3 and second_type == 0):
+		return 6
+	if first_type != second_type:
+		return -1
+	return fusion_result_for_type(first_type)
+
 func set_plant_type(value: int) -> void:
 	plant_type = value
 	_shots_remaining = 0
+	_total_shots_fired = 0
 	_fire_clock = 0.0
 	_production_clock = _production_interval() * 0.55
 	queue_redraw()
 
 
 func is_shooter() -> bool:
-	return plant_type >= 0 and plant_type <= 2
+	return plant_type == 0 or plant_type == 1 or plant_type == 2 or plant_type == 6
 
 
 func set_target_available(value: bool) -> void:
@@ -134,7 +149,9 @@ func _process_shooter(delta: float) -> void:
 		_burst_clock -= delta
 		if _burst_clock <= 0.0:
 			var muzzle := global_position + Vector2(cell_size.x * 0.23, -cell_size.y * 0.16)
-			projectile_requested.emit(muzzle, lane_index, 20.0, 560.0)
+			_total_shots_fired += 1
+			var solar_shot := plant_type == 6 and _total_shots_fired % 7 == 0
+			projectile_requested.emit(muzzle, lane_index, 20.0, 560.0, solar_shot)
 			_shots_remaining -= 1
 			_burst_clock = _burst_gap()
 			if _shots_remaining == 0:
@@ -228,6 +245,8 @@ func _draw() -> void:
 			_draw_twin_sunflower(s)
 		5:
 			_draw_sun_tower(s)
+		6:
+			_draw_solar_pea(s)
 
 
 
@@ -297,7 +316,7 @@ func _draw_stem_segment(from: Vector2, to: Vector2, s: float) -> void:
 	)
 
 
-func _draw_pea_plant(s: float, is_repeater: bool) -> void:
+func _draw_pea_plant(s: float, is_repeater: bool, include_muzzle: bool = true) -> void:
 	_draw_base_rosette(s)
 	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
 	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
@@ -312,7 +331,7 @@ func _draw_pea_plant(s: float, is_repeater: bool) -> void:
 
 	var head_center := Vector2(-1.0 * s, -49.0 * s)
 	var head_color := Color("#62b84a") if not is_repeater else Color("#6ac44c")
-	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, true)
+	_draw_pea_head(head_center, 38.0 * s, head_color, s, true, include_muzzle)
 	if is_repeater:
 		_draw_pea_brows(head_center, 38.0 * s, s)
 
@@ -374,20 +393,12 @@ func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_gatling_pea(s: float) -> void:
-	_draw_base_rosette(s)
-	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
-	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-3.0 * s, -46.0 * s), s)
-	_draw_leaf(Vector2(-24.0 * s, -18.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
-
-	var head_center := Vector2(-2.0 * s, -48.0 * s)
-	_draw_pea_head(head_center, 30.0 * s, Color("#70ca39"), s, false, false)
-	_draw_gatling_helmet(head_center, 30.0 * s, s)
-
-	# Eyes and mouth remain visible beneath the helmet brim.
-	_draw_ellipse(head_center + Vector2(-11.0 * s, -2.0 * s), 3.0 * s, 4.0 * s, Color("#101711"), Color("#101711"), 0.0, -0.24)
-	_draw_ellipse(head_center + Vector2(4.0 * s, -4.0 * s), 3.2 * s, 4.0 * s, Color("#101711"), Color("#101711"), 0.0, 0.20)
-	draw_line(head_center + Vector2(-8.0 * s, 5.0 * s), head_center + Vector2(3.0 * s, 4.0 * s), Color("#172016"), 2.0 * s)
-	_draw_gatling_muzzle(head_center, 30.0 * s, s)
+	# Gatling is literally the Repeater silhouette with only two upgrades:
+	# an olive military helmet and the four-port gatling muzzle.
+	_draw_pea_plant(s, true, false)
+	var head_center := Vector2(-1.0 * s, -49.0 * s)
+	_draw_gatling_helmet(head_center, 38.0 * s, s)
+	_draw_gatling_muzzle(head_center, 38.0 * s, s)
 
 
 func _draw_gatling_helmet(center: Vector2, radius: float, s: float) -> void:
@@ -443,6 +454,61 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 		_draw_ellipse(port_center, 3.3 * s, 3.3 * s, Color("#26342d"), Color("#667069"), 1.1 * s)
 		_draw_ellipse(port_center, 2.1 * s, 2.1 * s, Color("#0b120f"), Color("#0b120f"), 0.0)
 
+
+
+func _draw_solar_pea(s: float) -> void:
+	# Same central pea stalk and muzzle silhouette as Peashooter, surrounded
+	# by sunflower petals. The PvZ3 render is used for the warm color palette.
+	_draw_base_rosette(s)
+	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
+	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
+	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
+	var head_center := Vector2(-1.0 * s, -49.0 * s)
+	_draw_solar_petals(head_center, 37.0 * s, s)
+	_draw_solar_pea_head(head_center, 33.0 * s, s)
+
+
+func _draw_solar_petals(center: Vector2, radius: float, s: float) -> void:
+	for petal_index in range(14):
+		var angle := TAU * float(petal_index) / 14.0
+		var direction := Vector2(cos(angle), sin(angle))
+		var petal_center := center + direction * radius * 0.83
+		_draw_ellipse(
+			petal_center,
+			8.0 * s,
+			14.0 * s,
+			Color("#ffeb38") if petal_index % 2 == 0 else Color("#ffc928"),
+			Color("#d98522"),
+			1.5 * s,
+			angle + PI * 0.5
+		)
+
+
+func _draw_solar_pea_head(center: Vector2, radius: float, s: float) -> void:
+	# Warm orange pea face, large dark eyes and a short orange trumpet.
+	draw_circle(center + Vector2(0.0, 1.0 * s), radius + 2.0 * s, Color("#b45c25"))
+	draw_circle(center, radius, Color("#e99a37"))
+	_draw_ellipse(
+		center + Vector2(-9.0 * s, -13.0 * s),
+		radius * 0.45,
+		radius * 0.25,
+		Color("#ffcc55"),
+		Color("#ffcc55"),
+		0.0,
+		-0.35
+	)
+	for eye_index in range(2):
+		var eye_x := (-0.27 if eye_index == 0 else 0.22) * radius
+		var eye_y := -0.18 * radius + (2.0 * s if eye_index == 1 else 0.0)
+		var eye_center := center + Vector2(eye_x, eye_y)
+		_draw_ellipse(eye_center, 7.0 * s, 9.0 * s, Color("#51271c"), Color("#7a3822"), 1.0 * s)
+		_draw_ellipse(eye_center + Vector2(-1.2 * s, -1.8 * s), 2.5 * s, 3.5 * s, Color.WHITE, Color.WHITE, 0.0)
+
+	var muzzle_center := center + Vector2(radius * 0.76, 1.0 * s)
+	_draw_ellipse(muzzle_center, 19.0 * s, 19.0 * s, Color("#c86a26"), Color("#a84c20"), 2.0 * s)
+	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), 14.5 * s, 15.0 * s, Color("#f3aa43"), Color("#d47c2a"), 1.5 * s)
+	_draw_ellipse(muzzle_center + Vector2(2.0 * s, 1.0 * s), 8.0 * s, 9.5 * s, Color("#5e2c1d"), Color("#a94e24"), 1.3 * s)
+	_draw_ellipse(muzzle_center + Vector2(1.0 * s, -5.0 * s), 4.0 * s, 2.0 * s, Color("#ffd76b"), Color("#ffd76b"), 0.0, -0.3)
 
 
 func _draw_flower_branch(from: Vector2, to: Vector2, s: float) -> void:
@@ -515,17 +581,18 @@ func _draw_twin_sunflower(s: float) -> void:
 
 
 func _draw_sun_tower(s: float) -> void:
-	# Three heads arranged compactly so each retains near-Sunflower scale.
+	# The three flower heads are larger and the side branches splay outward
+	# more strongly, keeping the open twin-sunflower silhouette.
 	_draw_base_rosette(s)
-	var left_head := Vector2(-31.0 * s, -41.0 * s)
-	var right_head := Vector2(31.0 * s, -46.0 * s)
-	var crown_head := Vector2(0.0, -67.0 * s)
-	_draw_flower_branch(Vector2(-4.0 * s, 29.0 * s), left_head + Vector2(0.0, 14.0 * s), s)
-	_draw_flower_branch(Vector2(4.0 * s, 29.0 * s), right_head + Vector2(0.0, 14.0 * s), s)
+	var left_head := Vector2(-40.0 * s, -43.0 * s)
+	var right_head := Vector2(40.0 * s, -48.0 * s)
+	var crown_head := Vector2(0.0, -68.0 * s)
+	_draw_flower_branch(Vector2(-2.0 * s, 29.0 * s), left_head + Vector2(0.0, 14.0 * s), s)
+	_draw_flower_branch(Vector2(2.0 * s, 29.0 * s), right_head + Vector2(0.0, 14.0 * s), s)
 	_draw_flower_branch(Vector2(0.0, 21.0 * s), crown_head + Vector2(0.0, 14.0 * s), s)
-	_draw_leaf(Vector2(-29.0 * s, 0.0), 28.0 * s, 8.5 * s, PI + 0.16, s)
-	_draw_leaf(Vector2(28.0 * s, -2.0 * s), 29.0 * s, 8.5 * s, -0.16, s)
-	_draw_leaf(Vector2(-1.0 * s, -26.0 * s), 25.0 * s, 7.5 * s, -PI * 0.5, s)
-	_draw_sunflower_head(left_head, 19.0 * s, s)
-	_draw_sunflower_head(right_head, 19.0 * s, s)
-	_draw_sunflower_head(crown_head, 19.0 * s, s)
+	_draw_leaf(Vector2(-32.0 * s, 0.0), 30.0 * s, 8.5 * s, PI + 0.18, s)
+	_draw_leaf(Vector2(32.0 * s, -2.0 * s), 30.0 * s, 8.5 * s, -0.18, s)
+	_draw_leaf(Vector2(-1.0 * s, -28.0 * s), 26.0 * s, 7.5 * s, -PI * 0.5, s)
+	_draw_sunflower_head(left_head, 21.0 * s, s)
+	_draw_sunflower_head(right_head, 21.0 * s, s)
+	_draw_sunflower_head(crown_head, 21.0 * s, s)
