@@ -1,14 +1,13 @@
 extends Node2D
 ## Lightweight pea projectile. Hits the first zombie found in its lane.
 
-signal solar_sun_requested(origin: Vector2, amount: int, landing_position: Vector2)
+signal solar_sun_requested(origin: Vector2, amount: int)
 
 @export_range(0, 19, 1) var lane_index: int = 0
 @export var speed: float = 560.0
 @export var damage: float = 20.0
 @export var is_solar_pea: bool = false
 @export var max_travel_distance: float = -1.0
-@export var sun_landing_position: Vector2 = Vector2.ZERO
 
 var _age: float = 0.0
 var _start_x: float = 0.0
@@ -45,7 +44,7 @@ func _process(delta: float) -> void:
 			enemy.call("take_damage", damage)
 			if is_solar_pea:
 				# A Solar Pea only creates its sun when its special shot hits.
-				solar_sun_requested.emit(global_position, 25, sun_landing_position)
+				solar_sun_requested.emit(global_position, 25)
 			queue_free()
 			return
 
