@@ -450,9 +450,9 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 	for port_index in range(4):
 		var port_x := -1.0 if port_index % 2 == 0 else 1.0
 		var port_y := -1.0 if port_index < 2 else 1.0
-		var port_center := muzzle_center + Vector2(port_x * 5.2 * s, port_y * 5.2 * s)
-		_draw_ellipse(port_center, 3.3 * s, 3.3 * s, Color("#26342d"), Color("#667069"), 1.1 * s)
-		_draw_ellipse(port_center, 2.1 * s, 2.1 * s, Color("#0b120f"), Color("#0b120f"), 0.0)
+		var port_center := muzzle_center + Vector2(port_x * 6.6 * s, port_y * 6.6 * s)
+		_draw_ellipse(port_center, 4.2 * s, 4.2 * s, Color("#26342d"), Color("#667069"), 1.1 * s)
+		_draw_ellipse(port_center, 2.8 * s, 2.8 * s, Color("#0b120f"), Color("#0b120f"), 0.0)
 
 
 
