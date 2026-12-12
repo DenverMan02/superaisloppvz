@@ -8,9 +8,13 @@ signal solar_sun_requested(origin: Vector2, amount: int)
 @export var damage: float = 20.0
 @export var is_solar_pea: bool = false
 
+var _age: float = 0.0
+
 
 func _process(delta: float) -> void:
+	_age += delta
 	position.x += speed * delta
+	queue_redraw()
 
 	for enemy_node in get_tree().get_nodes_in_group("zombies"):
 		if not is_instance_valid(enemy_node):
@@ -36,13 +40,21 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if is_solar_pea:
-		draw_circle(Vector2.ZERO, 11.5, Color(1.0, 0.78, 0.20, 0.25))
+		# A small rotating starburst and warm trail distinguish the powered shot.
+		draw_line(Vector2(-19.0, 1.0), Vector2(-8.0, 1.0), Color(1.0, 0.70, 0.18, 0.38), 3.0)
+		draw_set_transform(Vector2.ZERO, _age * 2.6, Vector2.ONE)
+		var glow_radius := 11.5 + sin(_age * 8.0) * 0.8
+		draw_circle(Vector2.ZERO, glow_radius, Color(1.0, 0.78, 0.20, 0.25))
 		draw_circle(Vector2.ZERO, 8.0, Color("#ee9a35"))
 		draw_circle(Vector2(-2.0, -2.0), 2.5, Color("#fff2a0"))
 		draw_line(Vector2(-11.0, 0.0), Vector2(-7.0, 0.0), Color("#ffe65d"), 1.6)
 		draw_line(Vector2(7.0, 0.0), Vector2(11.0, 0.0), Color("#ffe65d"), 1.6)
 		draw_line(Vector2(0.0, -11.0), Vector2(0.0, -7.0), Color("#ffe65d"), 1.6)
 		draw_line(Vector2(0.0, 7.0), Vector2(0.0, 11.0), Color("#ffe65d"), 1.6)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
+		# A faint streak and moving highlight make the round pea read as a shot.
+		draw_line(Vector2(-14.0, 2.0), Vector2(-6.0, 2.0), Color(0.40, 0.78, 0.28, 0.35), 3.0)
 		draw_circle(Vector2.ZERO, 8.0, Color("#71cb43"))
-		draw_circle(Vector2(-2.5, -2.5), 2.5, Color("#c3f58b"))
+		var glint := Vector2(cos(_age * 5.0), sin(_age * 5.0)) * 2.0
+		draw_circle(glint + Vector2(-1.0, -1.0), 2.5, Color("#c3f58b"))
