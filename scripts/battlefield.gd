@@ -947,7 +947,6 @@ func _toggle_debug_mode() -> void:
 	if not _debug_mode:
 		_debug_infinite_sun = false
 		_debug_no_cooldowns = false
-		_seed_recharge_remaining.clear()
 		_refresh_selected_seed_affordability()
 	_set_message("Debug tools enabled." if _debug_mode else "Debug mode disabled; debug cheats were turned off.")
 	queue_redraw()
