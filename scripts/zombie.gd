@@ -75,9 +75,13 @@ func set_target_plant(value: Node2D) -> void:
 	_bite_clock = 0.55
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
 	var remaining_damage := maxf(amount, 0.0)
 	if _armor_health > 0.0:
+		# Exploder damage is 1.5x against cone/bucket armor only. Once the
+		# armor is gone, later hits deal their normal damage to the zombie.
+		if is_exploder_damage:
+			remaining_damage *= 1.5
 		var armor_damage := minf(_armor_health, remaining_damage)
 		_armor_health -= armor_damage
 		remaining_damage -= armor_damage
