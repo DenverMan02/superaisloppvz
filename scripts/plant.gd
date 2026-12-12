@@ -210,21 +210,21 @@ func _process_shoot_animation(delta: float) -> void:
 			# its face and muzzle continue aiming forward during the bend.
 			var pull_amount := clampf(_shoot_phase_clock / 0.03, 0.0, 1.0)
 			pull_amount = pull_amount * pull_amount * (3.0 - 2.0 * pull_amount)
-			_shoot_stem_bend = lerpf(0.0, -0.24, pull_amount)
+			_shoot_stem_bend = lerpf(0.0, -0.20, pull_amount)
 			if _shoot_phase_clock >= 0.03:
 				_shoot_phase = 2
 				_shoot_phase_clock = 0.0
 		2:
 			# Reverse through neutral and go past it into a forward snap.
 			var thrust_amount := clampf(_shoot_phase_clock / 0.035, 0.0, 1.0)
-			_shoot_stem_bend = lerpf(-0.24, 0.20, thrust_amount)
+			_shoot_stem_bend = lerpf(-0.20, 0.18, thrust_amount)
 			if _shoot_phase_clock >= 0.035:
 				_emit_queued_shot()
 				_shoot_phase = 3
 				_shoot_phase_clock = 0.0
 		3:
 			# Damped recoil carries the stem back through neutral and settles.
-			_shoot_stem_bend = 0.20 * exp(-46.0 * _shoot_phase_clock) * cos(64.0 * _shoot_phase_clock)
+			_shoot_stem_bend = 0.18 * exp(-46.0 * _shoot_phase_clock) * cos(64.0 * _shoot_phase_clock)
 			if _shoot_phase_clock >= 0.045:
 				_shoot_phase = 0
 				_shoot_phase_clock = 0.0
@@ -237,10 +237,10 @@ func _emit_queued_shot() -> void:
 
 	var solar_shot: bool = _queued_solar_shots.pop_front()
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-	var stem_joint := Vector2(0.0, -17.0 * s)
+	var stem_root := Vector2(0.0, 29.0 * s)
 	var head_center := _pea_head_center(s)
 	var stem_angle := _pea_stem_angle()
-	var head_world_center := stem_joint + (head_center - stem_joint).rotated(stem_angle)
+	var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
 	var head_angle := _pea_head_counter_angle()
 	var muzzle_offset := Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
 	var muzzle_world := head_world_center + muzzle_offset.rotated(head_angle)
@@ -291,12 +291,13 @@ func _emit_produced_suns() -> void:
 
 
 func _pea_stem_angle() -> float:
-	return sin(_animation_time * 1.15 + _animation_phase) * 0.045 + _shoot_stem_bend
+	# A visible idle sway, with a stronger backward/forward firing bend.
+	return sin(_animation_time * 1.15 + _animation_phase) * 0.085 + _shoot_stem_bend
 
 
 func _pea_head_counter_angle() -> float:
-	# Counter-rotate almost completely to keep the face level while the stem bends.
-	return -_pea_stem_angle() * 0.92
+	# Keep the face and muzzle level while the full stalk leans underneath it.
+	return -_pea_stem_angle()
 
 
 func _pea_head_center(s: float) -> Vector2:
@@ -468,6 +469,36 @@ func _draw_stem_segment(from: Vector2, to: Vector2, s: float) -> void:
 	)
 
 
+func _draw_flexible_stem(from: Vector2, to: Vector2, bend: float, s: float) -> void:
+	# Draw a visibly curved stalk in battlefield-local coordinates. The root
+	# stays planted; the full stalk endpoint swings left/right with the head.
+	var control := from.lerp(to, 0.5) + Vector2(sin(bend) * 20.0 * s, 0.0)
+	var previous := from
+	for segment_index in range(1, 9):
+		var t := float(segment_index) / 8.0
+		var inverse_t := 1.0 - t
+		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
+		draw_line(previous, point, Color("#245d32"), 10.0 * s)
+		previous = point
+
+	previous = from
+	for segment_index in range(1, 9):
+		var t := float(segment_index) / 8.0
+		var inverse_t := 1.0 - t
+		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
+		draw_line(previous, point, Color("#63ad49"), 6.0 * s)
+		previous = point
+
+	previous = from + Vector2(-1.4 * s, 0.0)
+	for segment_index in range(1, 9):
+		var t := float(segment_index) / 8.0
+		var inverse_t := 1.0 - t
+		var point := from * inverse_t * inverse_t + control * 2.0 * inverse_t * t + to * t * t
+		point += Vector2(-1.4 * s, 0.0)
+		draw_line(previous, point, Color("#a1d46a"), 1.5 * s)
+		previous = point
+
+
 func _draw_pea_plant(
 	s: float,
 	is_repeater: bool,
@@ -476,25 +507,23 @@ func _draw_pea_plant(
 	is_gatling: bool = false
 ) -> void:
 	var stem_root := Vector2(0.0, 29.0 * s)
-	var stem_joint := Vector2(0.0, -17.0 * s)
 	_draw_base_rosette(s)
-	_draw_stem_segment(stem_root, stem_joint, s)
 
-	# This leaf is attached low on the plant and stays nearly fixed while the
-	# upper stem flexes independently.
+	# These leaves stay anchored low beside the plant base.
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 
 	var stem_angle := _pea_stem_angle()
 	var head_angle := _pea_head_counter_angle()
 	var head_center := _pea_head_center(s)
-	var head_world_center := stem_joint + (head_center - stem_joint).rotated(stem_angle)
+	var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
+	var stem_attach := head_world_center + Vector2(0.0, 24.0 * s)
 
-	# Only the stem rotates around the fixed joint.
-	draw_set_transform(stem_joint - stem_joint.rotated(stem_angle), stem_angle, Vector2.ONE)
-	_draw_stem_segment(stem_joint, head_center + Vector2(0.0, 1.0 * s), s)
+	# The complete stalk bends from its planted base; it is no longer a short
+	# moving segment hidden almost entirely behind the head.
+	_draw_flexible_stem(stem_root, stem_attach, stem_angle, s)
 
-	# The head is a separate bone: it follows the stem's endpoint but
-	# counter-rotates to keep its face and nozzle nearly level.
+	# The head is a separate bone. Its center follows the stalk while it
+	# counter-rotates to keep the face and muzzle looking straight ahead.
 	draw_set_transform(head_world_center - head_center.rotated(head_angle), head_angle, Vector2.ONE)
 	if is_repeater:
 		_draw_leaf(Vector2(-38.0 * s, -66.0 * s), 34.0 * s, 13.0 * s, -2.0, s)
@@ -645,20 +674,18 @@ func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
 
 
 func _draw_solar_pea(s: float) -> void:
-	# Solar Pea uses the same flexible stem and firing pose as the green shooters.
+	# Solar Pea uses the same anchored, flexing stalk as the green shooters.
 	var stem_root := Vector2(0.0, 29.0 * s)
-	var stem_joint := Vector2(0.0, -17.0 * s)
 	_draw_base_rosette(s)
-	_draw_stem_segment(stem_root, stem_joint, s)
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 
 	var stem_angle := _pea_stem_angle()
 	var head_angle := _pea_head_counter_angle()
 	var head_center := _pea_head_center(s)
-	var head_world_center := stem_joint + (head_center - stem_joint).rotated(stem_angle)
+	var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
+	var stem_attach := head_world_center + Vector2(0.0, 24.0 * s)
+	_draw_flexible_stem(stem_root, stem_attach, stem_angle, s)
 
-	draw_set_transform(stem_joint - stem_joint.rotated(stem_angle), stem_angle, Vector2.ONE)
-	_draw_stem_segment(stem_joint, head_center + Vector2(0.0, 1.0 * s), s)
 	draw_set_transform(head_world_center - head_center.rotated(head_angle), head_angle, Vector2.ONE)
 	_draw_solar_petals(head_center, 30.0 * s, s)
 	_draw_pea_head(head_center, 38.0 * s, Color("#e99a37"), s, true, true, true)
