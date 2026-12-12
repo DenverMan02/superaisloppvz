@@ -1546,21 +1546,21 @@ func _draw_bambazooka(s: float) -> void:
 	_draw_base_rosette(s)
 	# A thick bamboo stalk forms the body, with visible joints and a side-facing launcher.
 	var body := PackedVector2Array([
-		Vector2(-25.0, 28.0), Vector2(-29.0, -35.0),
-		Vector2(-20.0, -57.0), Vector2(8.0, -62.0),
-		Vector2(26.0, -43.0), Vector2(24.0, 27.0),
-		Vector2(9.0, 37.0), Vector2(-13.0, 36.0)
-	]) * s
+		Vector2(-25.0, 28.0) * s, Vector2(-29.0, -35.0) * s,
+		Vector2(-20.0, -57.0) * s, Vector2(8.0, -62.0) * s,
+		Vector2(26.0, -43.0) * s, Vector2(24.0, 27.0) * s,
+		Vector2(9.0, 37.0) * s, Vector2(-13.0, 36.0) * s
+	])
 	_draw_outlined_polygon(body, Color("#72a83c"), Color("#285632"), 4.0 * s)
 	_draw_ellipse(Vector2(-7.0, -48.0) * s, 13.0 * s, 5.0 * s, Color("#a6ca4e"), Color("#4e7834"), 1.5 * s, -0.1)
 	draw_line(Vector2(-25.0, -22.0) * s, Vector2(24.0, -22.0) * s, Color("#d5d45b"), 4.0 * s)
 	draw_line(Vector2(-24.0, 17.0) * s, Vector2(23.0, 17.0) * s, Color("#d5d45b"), 4.0 * s)
 	var barrel_motion := Vector2(_shoot_stem_bend * 18.0 * s, -absf(_shoot_stem_bend) * 3.0 * s)
 	var barrel := PackedVector2Array([
-		Vector2(2.0, -47.0), Vector2(44.0, -60.0),
-		Vector2(57.0, -48.0), Vector2(49.0, -25.0),
-		Vector2(7.0, -30.0)
-	]) * s
+		Vector2(2.0, -47.0) * s, Vector2(44.0, -60.0) * s,
+		Vector2(57.0, -48.0) * s, Vector2(49.0, -25.0) * s,
+		Vector2(7.0, -30.0) * s
+	])
 	for barrel_point_index in range(barrel.size()):
 		barrel[barrel_point_index] += barrel_motion
 	_draw_outlined_polygon(barrel, Color("#8ab849"), Color("#2c5932"), 4.0 * s)
