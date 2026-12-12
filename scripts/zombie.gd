@@ -135,26 +135,19 @@ func _draw() -> void:
 	_draw_zombie_ellipse(Vector2(-1.5, -61.5), 1.9, 2.0, Color("#182018"), Color("#182018"), 0.0)
 	_draw_zombie_ellipse(Vector2(-5.2, -66.5), 1.8, 2.0, Color.WHITE, Color.WHITE, 0.0)
 
-	# Two small nostrils and a cleaner, compact open mouth.
-	_draw_zombie_ellipse(Vector2(-22.0, -47.0), 1.8, 2.5, Color("#485640"), Color("#485640"), 0.0)
-	_draw_zombie_ellipse(Vector2(-16.0, -47.0), 1.5, 2.0, Color("#485640"), Color("#485640"), 0.0)
+	# The mouth sits well inside the round head silhouette, not on the jaw edge.
+	_draw_zombie_ellipse(Vector2(-21.0, -47.0), 1.6, 2.0, Color("#485640"), Color("#485640"), 0.0)
+	_draw_zombie_ellipse(Vector2(-16.0, -47.0), 1.4, 1.8, Color("#485640"), Color("#485640"), 0.0)
+	_draw_zombie_ellipse(Vector2(-14.0, -40.0), 6.6, 4.2, Color("#39252a"), Color("#39252a"), 0.0)
+	# A short upper tooth and tiny tongue remain completely inside the mouth.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-28.0, -41.0), Vector2(-21.0, -42.0), Vector2(-14.0, -40.0),
-			Vector2(-12.0, -36.0), Vector2(-16.0, -32.5), Vector2(-23.0, -33.0),
-			Vector2(-28.0, -36.0)
-		]),
-		Color("#39252a"), Color("#39252a"), 0.0
-	)
-	# One clear upper tooth and a small tongue keep the expression readable.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-25.5, -41.0), Vector2(-20.5, -41.3), Vector2(-20.0, -37.2),
-			Vector2(-25.0, -37.0)
+			Vector2(-18.2, -43.2), Vector2(-14.8, -43.2),
+			Vector2(-14.8, -40.7), Vector2(-17.8, -40.7)
 		]),
 		Color("#e7e0ca"), Color("#e7e0ca"), 0.0
 	)
-	_draw_zombie_ellipse(Vector2(-18.0, -34.0), 3.0, 1.2, Color("#b75d63"), Color("#b75d63"), 0.0)
+	_draw_zombie_ellipse(Vector2(-11.8, -38.1), 2.4, 1.0, Color("#b75d63"), Color("#b75d63"), 0.0)
 
 	# A few hair tufts keep the silhouette lively without cluttering it.
 	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
