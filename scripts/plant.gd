@@ -4,6 +4,7 @@ extends Node2D
 
 signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float)
 signal sun_produced(origin: Vector2, amount: int)
+signal sun_tower_collect_requested(origin: Vector2, lane_index: int, column_index: int)
 
 @export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut")
 var plant_type: int = 0
@@ -294,7 +295,7 @@ func _emit_queued_shots() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var standard_muzzle: Vector2
 	if plant_type == 11:
-		# Pea-nut's shot comes from its upper head's actual muzzle.
+		# Pea-nut fires from both its upper and lower muzzles.
 		standard_muzzle = Vector2(13.6, -35.1) * s
 	elif plant_type == 12:
 		# Three-nut uses three individual head muzzle origins below.
@@ -311,7 +312,10 @@ func _emit_queued_shots() -> void:
 		var solar_shot: bool = _queued_solar_shots[shot_index]
 		var muzzle_position := standard_muzzle
 
-		if plant_type == 12:
+		if plant_type == 11:
+			# The lower head mirrors the upper head's muzzle position.
+			muzzle_position = Vector2(13.6, -35.1) * s if shot_index == 0 else Vector2(15.0, 48.4) * s
+		elif plant_type == 12:
 			# Three-nut fires from its three heads in the same attack.
 			match shot_index:
 				0:
@@ -321,9 +325,8 @@ func _emit_queued_shots() -> void:
 				_:
 					muzzle_position = Vector2(15.0, 48.4) * s
 		elif volley_size > 1:
-			# Space the peas into a short horizontal volley while launching
-			# every projectile on the same frame.
-			muzzle_position.x -= float(shot_index) * 11.0 * s
+			# Separate each pea clearly instead of stacking the volley tightly.
+			muzzle_position.x -= float(shot_index) * 24.0 * s
 
 		projectile_requested.emit(
 			to_global(muzzle_position),
@@ -379,6 +382,11 @@ func _emit_produced_suns() -> void:
 		var spawn_position := _flower_head_world_position(head_index, s, Vector2(0.0, -radius * 1.12))
 		sun_produced.emit(spawn_position, _production_amount())
 
+	# Sun Tower produces its normal three pickups first, then vacuums nearby
+	# sun from a centered 3x3-cell area.
+	if plant_type == 5:
+		sun_tower_collect_requested.emit(global_position, lane_index, column_index)
+
 
 func _pea_stem_angle() -> float:
 	# The stalk has a visible idle sway, but the head stays perfectly upright.
@@ -423,6 +431,8 @@ func _shot_count() -> int:
 			return 2
 		2:
 			return 4
+		11:
+			return 2
 		12:
 			return 3
 	return 1
@@ -899,7 +909,8 @@ func _draw_sun_tower(s: float) -> void:
 
 
 func _draw_wallnut(s: float) -> void:
-	_begin_nut_idle_transform(s, 0.0, 1.0)
+	# Nudge the shell slightly upward so its base stays inside the tile.
+	_begin_nut_idle_transform(s, 0.0, 1.0, -4.0)
 	_draw_walnut_shell(54.0 * s, 70.0 * s, s, Color("#dca63c"))
 	_draw_nut_damage(54.0 * s, 70.0 * s, s)
 	_draw_wallnut_face(54.0 * s, 70.0 * s, s)
@@ -907,20 +918,24 @@ func _draw_wallnut(s: float) -> void:
 
 
 func _draw_tallnut(s: float) -> void:
-	_begin_nut_idle_transform(s, 0.7, 0.75, -5.0)
-	_draw_tallnut_shell(54.0 * s, 66.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(54.0 * s, 66.0 * s, s)
-	_draw_tallnut_face(54.0 * s, 66.0 * s, s)
+	# Restore the full Tall-nut height and move the drawing upward instead
+	# of shrinking the body to keep its base inside the tile.
+	_begin_nut_idle_transform(s, 0.7, 0.75, -20.0)
+	_draw_tallnut_shell(54.0 * s, 82.0 * s, s, Color("#d9a13a"))
+	_draw_nut_damage(54.0 * s, 82.0 * s, s)
+	_draw_tallnut_face(54.0 * s, 82.0 * s, s)
 	_end_nut_idle_transform()
 
 
 func _draw_juggernut(s: float) -> void:
 	# Jugger-nut is the same design language as Tall-nut, simply much taller.
 	# Keep the familiar shell, ridges, and stern face; only increase its stature.
-	_begin_nut_idle_transform(s, 1.3, 0.55, -8.0)
-	_draw_tallnut_shell(59.0 * s, 72.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(59.0 * s, 72.0 * s, s)
-	_draw_tallnut_face(59.0 * s, 72.0 * s, s)
+	# Jugger-nut is taller than Tall-nut; shift the whole silhouette upward
+	# rather than compressing its height.
+	_begin_nut_idle_transform(s, 1.3, 0.55, -54.0)
+	_draw_tallnut_shell(59.0 * s, 116.0 * s, s, Color("#d9a13a"))
+	_draw_nut_damage(59.0 * s, 116.0 * s, s)
+	_draw_tallnut_face(59.0 * s, 116.0 * s, s)
 	_end_nut_idle_transform()
 
 
@@ -1193,8 +1208,7 @@ func _draw_tallnut_face(radius_x: float, radius_y: float, s: float) -> void:
 	_draw_nut_eye(Vector2(0.30 * radius_x, -0.17 * radius_y), 0.21 * radius_x, 0.105 * radius_y, s, Vector2(-0.01, 0.0))
 	draw_line(Vector2(-0.71 * radius_x, -0.29 * radius_y), Vector2(-0.06 * radius_x, -0.26 * radius_y), Color("#704719"), 5.0 * s)
 	draw_line(Vector2(0.04 * radius_x, -0.26 * radius_y), Vector2(0.68 * radius_x, -0.31 * radius_y), Color("#704719"), 5.0 * s)
-	draw_line(Vector2(-0.23 * radius_x, 0.12 * radius_y), Vector2(0.21 * radius_x, 0.12 * radius_y), Color("#422919"), 3.0 * s)
-	draw_arc(Vector2(0.0, 0.18 * radius_y), 0.14 * radius_x, PI + 0.20, TAU - 0.20, 16, Color("#422919"), 2.0 * s)
+	draw_arc(Vector2(0.0, 0.15 * radius_y), 0.14 * radius_x, 0.18, PI - 0.18, 16, Color("#422919"), 2.0 * s)
 
 
 func _draw_nut_eye(center: Vector2, radius_x: float, radius_y: float, s: float, pupil_offset: Vector2 = Vector2.ZERO) -> void:
