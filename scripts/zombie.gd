@@ -73,7 +73,7 @@ func _draw() -> void:
 	# silhouettes, clean outlines, and mostly flat colors.
 	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 
-	# The shadow stays on the lawn while the body bobs above it.
+	# Keep the ground shadow stationary beneath the moving feet.
 	var is_walking := not is_instance_valid(_target_plant)
 	var gait := sin(_walk_phase) if is_walking else 0.0
 	var left_stride := gait * 4.0
