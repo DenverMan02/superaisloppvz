@@ -119,14 +119,16 @@ func _draw() -> void:
 			)
 
 	if bool(battlefield.get("_is_paused")) and not bool(battlefield.get("_game_over")):
-		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.0, 0.0, 0.0, 0.48), true)
+		var pause_panel := Rect2(viewport_size * 0.5 - Vector2(150.0, 48.0), Vector2(300.0, 96.0))
+		draw_rect(pause_panel, Color("#19241d"), true)
+		draw_rect(pause_panel, Color("#a2b394"), false, 2.0)
 		if font != null:
 			draw_string(
 				font,
-				viewport_size * 0.5 + Vector2(-72.0, 12.0),
+				pause_panel.position + Vector2(0.0, 58.0),
 				"PAUSED",
 				HORIZONTAL_ALIGNMENT_CENTER,
-				144.0,
+				pause_panel.size.x,
 				30,
 				Color("#fff1d0")
 			)
