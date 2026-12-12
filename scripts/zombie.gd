@@ -80,9 +80,9 @@ func _draw() -> void:
 	var right_stride := -gait * 4.0
 	var left_lift := maxf(gait, 0.0) * 3.0
 	var right_lift := maxf(-gait, 0.0) * 3.0
-	var body_bob := absf(sin(_walk_phase * 2.0)) * 1.4 if is_walking else sin(_animation_time * 6.0) * 0.7
-	draw_set_transform(Vector2(0.0, body_bob), 0.0, Vector2.ONE)
 
+	# Keep the torso at a steady height. The leg joints provide the walking
+	# motion, rather than bobbing the entire zombie up and down.
 	# Alternating feet give the zombie a clear, simple shuffling gait.
 	_draw_zombie_polygon(
 		PackedVector2Array([
@@ -117,18 +117,39 @@ func _draw() -> void:
 		]),
 		Color("#805a3a"), Color("#48543e"), 2.4
 	)
-	# Arms swing opposite the legs while walking, then settle while biting.
-	var arm_swing := gait * 5.0 if is_walking else sin(_animation_time * 5.0) * 1.0
-	var left_wrist := Vector2(-21.0 - arm_swing, -9.0)
-	var right_wrist := Vector2(21.0 + arm_swing, -8.0)
-	var left_hand := Vector2(-23.0 - arm_swing, 5.0)
-	var right_hand := Vector2(23.0 + arm_swing, 6.0)
-	draw_line(Vector2(-15.0, -30.0), left_wrist, Color("#805a3a"), 8.0)
-	draw_line(Vector2(15.0, -30.0), right_wrist, Color("#805a3a"), 8.0)
-	draw_line(left_wrist, left_hand + Vector2(0.0, -2.0), Color("#97a781"), 5.5)
-	draw_line(right_wrist, right_hand + Vector2(0.0, -2.0), Color("#97a781"), 5.5)
-	_draw_zombie_ellipse(left_hand, 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
-	_draw_zombie_ellipse(right_hand, 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
+	# Walking arms counter-swing with the legs. While eating, both arms
+	# visibly reach toward the plant instead of becoming almost stationary.
+	var left_elbow: Vector2
+	var right_elbow: Vector2
+	var left_wrist: Vector2
+	var right_wrist: Vector2
+	var left_hand: Vector2
+	var right_hand: Vector2
+
+	if is_walking:
+		var arm_swing := gait * 5.0
+		left_elbow = Vector2(-17.0 - arm_swing * 0.55, -20.0)
+		right_elbow = Vector2(17.0 + arm_swing * 0.55, -19.0)
+		left_wrist = Vector2(-21.0 - arm_swing, -9.0)
+		right_wrist = Vector2(21.0 + arm_swing, -8.0)
+		left_hand = Vector2(-23.0 - arm_swing, 5.0)
+		right_hand = Vector2(23.0 + arm_swing, 6.0)
+	else:
+		var left_reach := _bite_amount
+		var right_reach := 1.0 - _bite_amount * 0.72
+		left_elbow = Vector2(lerpf(-17.0, -25.0, left_reach), lerpf(-20.0, -27.0, left_reach))
+		right_elbow = Vector2(lerpf(17.0, -8.0, right_reach), lerpf(-19.0, -26.0, right_reach))
+		left_wrist = Vector2(lerpf(-21.0, -36.0, left_reach), lerpf(-9.0, -36.0, left_reach))
+		right_wrist = Vector2(lerpf(21.0, -19.0, right_reach), lerpf(-8.0, -37.0, right_reach))
+		left_hand = Vector2(lerpf(-23.0, -39.0, left_reach), lerpf(5.0, -42.0, left_reach))
+		right_hand = Vector2(lerpf(23.0, -22.0, right_reach), lerpf(6.0, -43.0, right_reach))
+
+	draw_line(Vector2(-15.0, -30.0), left_elbow, Color("#805a3a"), 9.0)
+	draw_line(left_elbow, left_wrist, Color("#97a781"), 6.0)
+	draw_line(Vector2(15.0, -30.0), right_elbow, Color("#805a3a"), 9.0)
+	draw_line(right_elbow, right_wrist, Color("#97a781"), 6.0)
+	_draw_zombie_ellipse(left_hand, 5.2, 5.8, Color("#a4b38e"), Color("#526249"), 1.4)
+	_draw_zombie_ellipse(right_hand, 5.2, 5.8, Color("#a4b38e"), Color("#526249"), 1.4)
 	for finger in range(2):
 		var finger_offset := float(finger) * 3.0
 		draw_line(left_hand + Vector2(-2.0 + finger_offset, 2.0), left_hand + Vector2(-3.0 + finger_offset, 7.0), Color("#879b76"), 1.8)
@@ -185,7 +206,6 @@ func _draw() -> void:
 	# A few hair tufts keep the silhouette lively without cluttering it.
 	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
 	draw_line(Vector2(-5.0, -80.0), Vector2(-6.0, -84.0), Color("#354033"), 2.2)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_zombie_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
