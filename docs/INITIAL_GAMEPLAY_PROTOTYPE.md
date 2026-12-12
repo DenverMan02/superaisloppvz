@@ -14,7 +14,7 @@ To fuse, drag one plant and drop it directly onto another, or select a seed pack
 
 ## Included prototype systems
 
-- Three seed packets: Peashooter (100 sun), Sunflower (50 sun), and Wall-nut (50 sun).
+- Three seed packets: Peashooter (100 sun), Sunflower (50 sun), and Wall-nut (50 sun). Packets cannot be selected while their cost is greater than the current sun supply; unaffordable cards are dimmed.
 - Click-to-place on the configurable lawn. Seed packet selection toggles off when the same card/number is pressed again and clears automatically when its packet is used or enters recharge.
 - Direct seed fusion: with a packet selected, click an existing plant (or its occupied tile) to attempt a recipe fusion without dragging.
 - Repeater (one head with a single nozzle) fires a two-pea volley, while Gatling Pea (the Repeater design with a helmet and four-port muzzle) fires a four-pea volley; each volley uses one shooting animation. Multi-head flower production is also unlocked through fusion.
@@ -26,10 +26,11 @@ To fuse, drag one plant and drop it directly onto another, or select a seed pack
 - Pea projectiles and three lane-following zombie variants: Basic, Conehead, and Buckethead. They bite blocking plants and end the run if they reach the house. Cone and bucket armor absorb pea damage before the underlying 200-health zombie; headgear disappears when its armor is destroyed.
 - Clickable sun pickups and plant-based sun production. Plant-produced sun drops vertically while keeping its emitter X position; its tile determines the landing row. Solar Pea sun instead lands near the projectile impact on the nearest lawn tile. Pickups despawn after 15 seconds.
 - During daytime levels, a 25-sun pickup falls from the sky onto a random tile every 10 seconds. Set the battlefield's `is_night_level` property to disable sky-generated sun in night levels.
+- Pause freezes the SceneTree while leaving the battlefield input and HUD responsive; gameplay plants, zombies, projectiles, and sun pickups are pausable.
 - Sun Tower produces two 25-sun pickups and one 50-sun pickup, then attracts and automatically collects sun whose landing tiles are within its centered 3x3-cell area. Pickups land first, then fly to the tower.
 - Seed packet recharge: Peashooter and Sunflower 5 seconds; Wall-nut 20 seconds. The HUD shows the remaining recharge time.
 - Procedural placeholder drawings; no imported sprites or art packs.
-- Keyboard shortcuts 1, 2, and 3 toggle seed selection, Escape deselects the current tool, F2 toggles the debug zombie spawner, and R restarts after game over. HUD buttons toggle normal/1.5x speed and select the shovel; the shovel removes clicked plants without a sun refund. The debug panel spawns Basic, Conehead, or Buckethead Zombies immediately in random lanes.
+- Keyboard shortcuts 1, 2, and 3 toggle seed selection, Escape deselects the current tool, F2 toggles the debug zombie spawner, and R restarts after game over. HUD buttons toggle normal/1.5x speed, pause/resume the game, and select the shovel; the shovel removes one clicked plant without a sun refund, then deselects itself. The debug panel spawns Basic, Conehead, or Buckethead Zombies immediately in random lanes.
 - First zombie arrives after 30 seconds. Subsequent spawn intervals begin at 24 seconds and shorten gradually as the run continues, down to a 12-second minimum.
 - The garden scene frames the lawn with a house on the left and a road on the right. These are procedural placeholders.
 
