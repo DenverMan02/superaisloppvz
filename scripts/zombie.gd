@@ -114,13 +114,13 @@ func set_target_plant(value: Node2D) -> void:
 func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
 	var remaining_damage := maxf(amount, 0.0)
 	if _armor_health > 0.0:
-		# Exploder damage is 1.5x against cone/bucket armor only. Once the
-		# armor is gone, later hits deal their normal damage to the zombie.
-		if is_exploder_damage:
-			remaining_damage *= 1.5
-		var armor_damage := minf(_armor_health, remaining_damage)
-		_armor_health -= armor_damage
-		remaining_damage -= armor_damage
+		# Exploder damage gets the 1.5x bonus only while being absorbed by
+		# headgear. Any overflow that reaches the zombie's body stays normal.
+		var armor_multiplier := 1.5 if is_exploder_damage else 1.0
+		var base_damage_to_break_armor := _armor_health / armor_multiplier
+		var base_damage_absorbed := minf(remaining_damage, base_damage_to_break_armor)
+		_armor_health = maxf(_armor_health - base_damage_absorbed * armor_multiplier, 0.0)
+		remaining_damage -= base_damage_absorbed
 	if remaining_damage > 0.0:
 		health -= remaining_damage
 
@@ -156,7 +156,7 @@ func _draw() -> void:
 		_draw_flag_banner()
 
 	# Keep the ground shadow stationary beneath the moving feet.
-	var is_walking := not is_instance_valid(_target_plant)
+	var is_walking := not is_instance_valid(_target_plant) and not _flag_swing_active
 	var gait := sin(_walk_phase) if is_walking else 0.0
 	var left_stride := gait * 4.0
 	var right_stride := -gait * 4.0
