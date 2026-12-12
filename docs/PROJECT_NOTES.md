@@ -43,6 +43,11 @@
 - Example: a Basic Zombie gains a silly little hat at half level. The hat functions like a weaker version of a Conehead's cone.
 - Zombie milestone rewards are equipment/item-based, distinguishing their progression from plant milestone perks. Exact item lists, upgrade behavior, and level caps remain to be designed.
 
+### Grid objects and hazards
+
+- The game should feature a substantial variety of grid objects and hazards to keep lawn battles varied and interesting.
+- These should be treated as meaningful gameplay elements, not merely decorative scenery. Their exact categories, behaviors, interactions, and placement rules remain to be designed.
+
 ### Content and progression
 
 - Start with a curated plant selection, then expand the roster over time.
@@ -54,7 +59,7 @@
 
 - Build modular systems from this point forward to avoid repeated rewrites as content expands.
 - Prefer separating reusable engine behavior from data/content definitions.
-- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
+- Plant definitions, fusion recipes, unlock requirements, plant-level perk definitions/inheritance, zombie equipment/perk progressions, grid object and hazard definitions, and campaign level/wave definitions should be structured so new content can be added without rewriting core systems.
 - Treat the three-base-ingredient guideline as a design constraint for authored recipes; do not assume every hybrid automatically has a full tier progression.
 
 ## Collaboration and source-of-truth rules
