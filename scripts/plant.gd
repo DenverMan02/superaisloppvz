@@ -1530,7 +1530,14 @@ func _draw_mine_head(
 	for eye_index in range(2):
 		var eye_x := (-0.28 if eye_index == 0 else 0.28) * radius
 		var eye_center := Vector2(eye_x, eye_y + (3.0 * s if eye_index == 1 else 0.0))
-		_draw_ellipse(eye_center + Vector2(0.0, 1.5 * s), radius * 0.19, radius * 0.25, Color("#663a2b"), Color("#663a2b"), 1.0 * s)
+		_draw_ellipse(
+			eye_center + Vector2(0.0, 1.5 * s),
+			radius * 0.19,
+			maxf(radius * 0.25 * blink_open, 1.4 * s),
+			Color("#663a2b"),
+			Color("#663a2b"),
+			1.0 * s
+		)
 		_draw_ellipse(eye_center, radius * 0.15, maxf(radius * 0.21 * blink_open, 1.1 * s), Color("#fff7dc"), Color("#784b34"), 1.6 * s)
 		_draw_ellipse(
 			eye_center + Vector2(2.0 * s, 2.0 * s),
@@ -1723,10 +1730,10 @@ func _draw_bambazooka(s: float) -> void:
 	var blink_open := 1.0 - _blink_amount * 0.96
 	var left_eye := Vector2(-11.0, -5.0) * s
 	var right_eye := Vector2(10.0, -8.0) * s
-	_draw_ellipse(left_eye + Vector2(0.0, 2.0 * s), 8.6 * s, 12.0 * s, Color("#264c2d"), Color("#264c2d"), 1.0 * s)
+	_draw_ellipse(left_eye + Vector2(0.0, 2.0 * s), 8.6 * s, maxf(12.0 * s * blink_open, 1.3 * s), Color("#264c2d"), Color("#264c2d"), 1.0 * s)
 	_draw_ellipse(left_eye, 7.4 * s, maxf(9.5 * s * blink_open, 1.2 * s), Color("#fff5d7"), Color("#315d33"), 1.6 * s)
 	_draw_ellipse(left_eye + Vector2(2.0 * s, 1.0 * s), 2.9 * s, maxf(4.4 * s * blink_open, 0.8 * s), Color("#263321"), Color("#263321"), 0.0)
-	_draw_ellipse(right_eye + Vector2(0.0, 1.0 * s), 10.0 * s, 14.0 * s, Color("#264c2d"), Color("#264c2d"), 1.0 * s)
+	_draw_ellipse(right_eye + Vector2(0.0, 1.0 * s), 10.0 * s, maxf(14.0 * s * blink_open, 1.3 * s), Color("#264c2d"), Color("#264c2d"), 1.0 * s)
 	_draw_ellipse(right_eye, 8.5 * s, maxf(12.0 * s * blink_open, 1.2 * s), Color("#fff5d7"), Color("#315d33"), 1.6 * s)
 	_draw_ellipse(right_eye + Vector2(2.0 * s, 1.5 * s), 3.2 * s, maxf(5.0 * s * blink_open, 0.8 * s), Color("#263321"), Color("#263321"), 0.0)
 	if blink_open > 0.25:
