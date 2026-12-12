@@ -152,7 +152,7 @@ func _process_sun_production(delta: float) -> void:
 	if _production_clock <= 0.0:
 		var head_count := _sun_drop_count()
 		var sun_value := _production_amount()
-		var horizontal_spacing := cell_size.x * 0.20
+		var horizontal_spacing := cell_size.x * 0.34
 		for head_index in range(head_count):
 			var centered_index := float(head_index) - float(head_count - 1) * 0.5
 			var spawn_position := global_position + Vector2(
@@ -386,13 +386,13 @@ func _draw_sunflower_face(center: Vector2, radius: float, s: float) -> void:
 	draw_circle(center, radius * 0.82, Color("#9a5525"))
 	draw_circle(center, radius * 0.70, Color("#74401f"))
 	for seed_index in range(18):
-		var seed_angle := TAU * float(seed_index) / 18.0
-		var seed_position := center + Vector2(cos(seed_angle), sin(seed_angle)) * radius * 0.52
-		draw_circle(seed_position, 1.5 * s, Color("#d58b37"))
+		var outer_seed_angle := TAU * float(seed_index) / 18.0
+		var outer_seed_position := center + Vector2(cos(outer_seed_angle), sin(outer_seed_angle)) * radius * 0.52
+		draw_circle(outer_seed_position, 1.5 * s, Color("#d58b37"))
 	for seed_index in range(12):
-		var seed_angle := TAU * (float(seed_index) + 0.5) / 12.0
-		var seed_position := center + Vector2(cos(seed_angle), sin(seed_angle)) * radius * 0.31
-		draw_circle(seed_position, 1.2 * s, Color("#d58b37"))
+		var inner_seed_angle := TAU * (float(seed_index) + 0.5) / 12.0
+		var inner_seed_position := center + Vector2(cos(inner_seed_angle), sin(inner_seed_angle)) * radius * 0.31
+		draw_circle(inner_seed_position, 1.2 * s, Color("#d58b37"))
 
 	# Keep the expression understated; the flower's silhouette does the work.
 	draw_circle(center + Vector2(-radius * 0.24, -radius * 0.10), radius * 0.055, Color("#281d16"))
@@ -414,11 +414,11 @@ func _draw_sun_tower(s: float) -> void:
 	draw_line(Vector2(-1.0 * s, 26.0 * s), Vector2(-1.0 * s, -42.0 * s), Color("#70b84d"), 6.0 * s)
 	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(-43.0 * s, -52.0 * s), Color("#245d32"), 8.0 * s)
 	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(43.0 * s, -52.0 * s), Color("#245d32"), 8.0 * s)
-	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(0.0, -88.0 * s), Color("#245d32"), 8.0 * s)
+	draw_line(Vector2(-1.0 * s, -18.0 * s), Vector2(0.0, -78.0 * s), Color("#245d32"), 8.0 * s)
 	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(-43.0 * s, -52.0 * s), Color("#70b84d"), 4.0 * s)
 	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(43.0 * s, -52.0 * s), Color("#70b84d"), 4.0 * s)
 	draw_line(Vector2(-1.0 * s, -20.0 * s), Vector2(0.0, -88.0 * s), Color("#70b84d"), 4.0 * s)
 
-	_draw_sunflower_face(Vector2(-43.0 * s, -55.0 * s), 18.0 * s, s)
-	_draw_sunflower_face(Vector2(43.0 * s, -55.0 * s), 18.0 * s, s)
-	_draw_sunflower_face(Vector2(0.0, -91.0 * s), 19.0 * s, s)
+	_draw_sunflower_face(Vector2(-42.0 * s, -49.0 * s), 17.0 * s, s)
+	_draw_sunflower_face(Vector2(42.0 * s, -49.0 * s), 17.0 * s, s)
+	_draw_sunflower_face(Vector2(0.0, -82.0 * s), 18.0 * s, s)
