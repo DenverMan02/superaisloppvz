@@ -15,7 +15,7 @@ Instructions for AI coding agents working in this repository.
 - **No conventional graphics or imported game-art sprites.** Visuals are to be generated procedurally in code and/or authored as custom SVG. Do not introduce raster sprites, downloaded art packs, or conventional external graphics unless the user explicitly changes this direction.
 - **Core gimmick: PVZ3-style tiered plant fusion.** Plants belong to Tier 1, Tier 2, or Tier 3. Fusion is only allowed between plants in the same tier; cross-tier fusion is not allowed.
 - Valid same-tier combinations have specifically designed fusion outcomes. Self-fusion is supported where defined (for example, Peashooter + Peashooter = Repeater). Do not assume that every possible pair is valid or invent recipes; the actual fusion table must be agreed on.
-- **Elemental affinities:** Plants and zombies can each have elements. Elements interact with one another and can affect gameplay. The element roster, matchup rules, effects, and stacking/precedence behavior are not decided yet; do not invent them as settled rules.
+- **Elemental matchups:** Plants and zombies can each have an element. Elements use a rock-paper-scissors-style combat matchup system: some elements are strong against or counter others (for example, Fire is strong against Ice, and Electric is strong against Water). This is not intended to use Pokémon's type system. The complete element roster, matchup chart, exact combat effects, and numerical modifiers are still undecided; do not invent them as settled rules.
 
 ## Working principles
 
