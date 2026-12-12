@@ -394,7 +394,6 @@ func _draw_background(viewport_size: Vector2) -> void:
 	# House facade and a large foreground tree occupy the whole left edge.
 	var house_center := Vector2(lawn_origin.x * 0.30, viewport_size.y * 0.47)
 	_draw_house(house_center, fit_scale * 2.55)
-	_draw_tree(Vector2(55.0 * fit_scale, viewport_size.y + 25.0 * fit_scale), fit_scale)
 
 	# Bicycle and coiled hose beside the house, partially on the concrete path.
 	var bike_center := Vector2(lawn_origin.x * 0.76, lawn_origin.y + lawn_size.y * 0.78)
