@@ -22,8 +22,8 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 - Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It fires simultaneously from both muzzles, only acquires targets within four tiles, and its projectiles despawn after four tiles.
 - Three-nut: a Tall-nut/Pea-nut hybrid with three heads that launch a three-pea volley in one shooting animation and the same four-tile range restriction.
 - Solar Pea cross-fusion: combine a Peashooter and Sunflower. It fires a normal pea for six shots, then a Solar Pea on the seventh; a Solar Pea projectile creates one 25-sun pickup when it hits a zombie.
-- Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
-- Clickable sun pickups and plant-based sun production. Plant-produced sun falls onto the producing plant's tile, and pickups despawn after 15 seconds.
+- Pea projectiles and three lane-following zombie variants: Basic, Conehead, and Buckethead. They bite blocking plants and end the run if they reach the house. Cone and bucket armor absorb pea damage before the underlying 200-health zombie; headgear disappears when its armor is destroyed.
+- Clickable sun pickups and plant-based sun production. Plant-produced sun drops vertically while keeping its emitter X position; its tile determines the landing row. Solar Pea sun instead lands near the projectile impact on the nearest lawn tile. Pickups despawn after 15 seconds.
 - During daytime levels, a 25-sun pickup falls from the sky onto a random tile every 10 seconds. Set the battlefield's `is_night_level` property to disable sky-generated sun in night levels.
 - Sun Tower produces two 25-sun pickups and one 50-sun pickup, then attracts and automatically collects sun whose landing tiles are within its centered 3x3-cell area. Pickups land first, then fly to the tower.
 - Seed packet recharge: Peashooter and Sunflower 5 seconds; Wall-nut 20 seconds. The HUD shows the remaining recharge time.
@@ -44,9 +44,12 @@ These are playtest defaults, not locked balance:
 - Twin Sunflower: two separate 25-sun pickups about every 6 seconds (one per head).
 - Sun Tower: two 25-sun pickups and one 50-sun pickup about every 10 seconds (one per head).
 - Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
+- Conehead zombie: 200 base health plus 360 cone armor (560 total durability).
+- Buckethead zombie: 200 base health plus 1100 bucket armor (1300 total durability).
+- Spawn mix: Basic only for the first 60 seconds; a 30% Conehead chance from 60–120 seconds; then 55% Basic, 30% Conehead, and 15% Buckethead.
 - Wall-nut family maximum health placeholders: Wall-nut 1200, Tall-nut 1900, Jugger-nut 2800, Sunflower Seeds 1400, Pea-nut 1550, and Three-nut 2300.
 - Repeater and Gatling Pea volley projectiles are spaced farther apart for visibility.
-- Wall-nut damage states at 50% and 25% health use irregular notches carved from the shell contour with the tile's grass color.
+- Wall-nut damage states at 50% and 25% health use irregular, transparent notches built into the shell contour. No tile-colored overlay is painted over the nut.
 - Starting sun: 150.
 
 The board defaults to 5 lanes by 9 columns and reserves side margins for the house and road. The garden backdrop is drawn procedurally with a coordinated grass palette. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
@@ -57,5 +60,5 @@ The board defaults to 5 lanes by 9 columns and reserves side margins for the hou
 - Whether Tier 3 plants can fuse into anything else, and the wider fusion recipe table.
 - The Sun Tower's final identity and ability.
 - The elemental matchup chart and each species' final element assignment. Elements remain empty until the chart is agreed.
-- Waves, additional zombie types, projectile special effects, and win conditions.
+- Waves, further zombie types beyond Basic/Conehead/Buckethead, projectile special effects, and win conditions.
 - Final balancing of the Wall-nut family health values, Sunflower Seeds damage-to-sun threshold, and nut-shooter damage/range.
