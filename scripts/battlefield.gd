@@ -1099,9 +1099,10 @@ func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: in
 	for pickup in _sun_pickups:
 		if not is_instance_valid(pickup):
 			continue
-		if bool(pickup.get("_is_being_attracted")):
+		if bool(pickup.call("is_claimed_by_sun_tower")):
 			continue
-		if search_area.has_point(pickup.global_position):
+		var pickup_tile_position: Vector2 = pickup.call("get_collection_position")
+		if search_area.has_point(pickup_tile_position):
 			total_attracted_sun += int(pickup.get("amount"))
 			attracted_pickups += 1
 			pickup.call("attract_to", center)
