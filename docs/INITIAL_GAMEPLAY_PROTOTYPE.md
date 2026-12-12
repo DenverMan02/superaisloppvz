@@ -59,7 +59,7 @@ These are playtest defaults, not locked balance:
 - Conehead zombie: 200 base health plus 360 cone armor (560 total durability). Cone armor becomes visibly crushed/chipped as armor falls below roughly 66% and 33% remaining.
 - Buckethead zombie: 200 base health plus 1100 bucket armor (1300 total durability). Bucket armor gains visible dents, creases, and torn sections as armor falls below roughly 66% and 33% remaining.
 - Brickhead zombie: 200 base health plus 2000 brick armor (2200 total durability). Brick armor visibly loses sections and gains cracks as it is damaged.
-- Spawn mix: Basic only for the first 60 seconds; from 60–120 seconds: 48% Basic, 30% Conehead, 10% Flag, 12% Imp; from 120–180 seconds: 40% Basic, 24% Conehead, 15% Buckethead, 5% Flag, 3% Rally, 3% Brickhead, 10% Imp; after 180 seconds, Gargantuar has a 1% chance (the other spawn weights retain the same proportions).
+- Spawn mix: Basic only for the first 60 seconds; from 60–120 seconds: 48% Basic, 30% Conehead, 10% Flag, 12% Imp; from 120–180 seconds: 40% Basic, 24% Conehead, 15% Buckethead, 5% Flag, 3% Rally, 3% Brickhead, 10% Imp; after 180 seconds: 39% Basic, 24% Conehead, 15% Buckethead, 5% Flag, 3% Rally, 3% Brickhead, 10% Imp, and 1% Gargantuar.
 - Wall-nut family maximum health placeholders: Wall-nut 1200, Tall-nut 1900, Jugger-nut 2800, Sunflower Seeds 1400, Pea-nut 1550, and Three-nut 2300.
 - Potato Mine family maximum health placeholders: Potato Mine 300, Devastater 650, Mashed Destruction 950, Golden Yukon 550, Explode-O-Nut 1200, and Bambazooka 450.
 - Explosion damage placeholders: Potato Mine/Golden Yukon 1800; Devastater and Mashed Destruction 1800 in their inner zones and 650 in outer zones; Explode-O-Nut 400 (buffed from 250); Bambazooka 100.
