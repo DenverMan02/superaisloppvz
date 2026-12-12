@@ -3,8 +3,9 @@ extends Node2D
 
 signal reached_house
 signal flag_boost_requested(lane_index: int, boost_multiplier: float, boost_duration: float)
+signal imp_thrown(origin: Vector2, lane_index: int)
 
-@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie", "Flag Zombie", "Rally Zombie", "Brickhead Zombie", "Imp") var zombie_type: int = 0
+@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie", "Flag Zombie", "Rally Zombie", "Brickhead Zombie", "Imp", "Gargantuar") var zombie_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export var speed: float = 24.0
 @export var health: float = 200.0
@@ -17,6 +18,17 @@ var _speed_boost_remaining: float = 0.0
 var _flag_swing_clock: float = 7.0
 var _flag_swing_remaining: float = 0.0
 var _flag_swing_active: bool = false
+var _gargantuar_max_health: float = 0.0
+var _gargantuar_has_thrown_imp: bool = false
+var _gargantuar_throw_anim_remaining: float = 0.0
+var _gargantuar_smash_active: bool = false
+var _gargantuar_smash_remaining: float = 0.0
+var _gargantuar_smash_duration: float = 0.82
+var _gargantuar_smash_cooldown: float = 0.55
+var _throw_arc_remaining: float = 0.0
+var _throw_arc_duration: float = 0.72
+var _throw_arc_height: float = 58.0
+var _throw_arc_base_y: float = 0.0
 var _target_plant: Node2D
 var _bite_clock: float = 0.55
 var _hit_flash: float = 0.0
@@ -38,6 +50,9 @@ func _ready() -> void:
 			_armor_health = 2000.0
 		6:
 			health = 100.0
+		7:
+			health = 4000.0
+			_gargantuar_max_health = 4000.0
 	_armor_max_health = _armor_health
 	if zombie_type == 3:
 		_flag_swing_clock = randf_range(6.0, 8.0)
@@ -59,6 +74,8 @@ static func name_for_type(value: int) -> String:
 			return "Brickhead Zombie"
 		6:
 			return "Imp"
+		7:
+			return "Gargantuar"
 	return "Basic Zombie"
 
 
@@ -88,7 +105,9 @@ func _process(delta: float) -> void:
 	var is_flag_swinging := (zombie_type == 3 or zombie_type == 4) and _flag_swing_active
 	var is_biting := is_instance_valid(_target_plant)
 
-	if is_flag_swinging:
+	if zombie_type == 7:
+		_process_gargantuar_smash(delta)
+	elif is_flag_swinging:
 		# The flag zombie plants his feet for the rally animation and ignores
 		# plant biting until the lane-wide speed buff is issued.
 		_bite_amount = 0.0
@@ -103,6 +122,15 @@ func _process(delta: float) -> void:
 		_target_plant = null
 		position.x -= speed * _speed_boost_multiplier * delta
 		_bite_amount = move_toward(_bite_amount, 0.0, delta * 5.0)
+
+	if _gargantuar_throw_anim_remaining > 0.0:
+		_gargantuar_throw_anim_remaining = maxf(_gargantuar_throw_anim_remaining - delta, 0.0)
+	if _throw_arc_remaining > 0.0:
+		_throw_arc_remaining = maxf(_throw_arc_remaining - delta, 0.0)
+		var throw_progress := 1.0 - _throw_arc_remaining / _throw_arc_duration
+		position.y = _throw_arc_base_y - sin(throw_progress * PI) * _throw_arc_height
+		if _throw_arc_remaining <= 0.0:
+			position.y = _throw_arc_base_y
 
 	_walk_phase += delta * (5.0 + speed * _speed_boost_multiplier * 0.035)
 
@@ -124,9 +152,45 @@ func set_target_plant(value: Node2D) -> void:
 		return
 	_target_plant = value
 	_bite_clock = 0.55
+	if zombie_type == 7:
+		_gargantuar_smash_active = false
+		_gargantuar_smash_cooldown = 0.55
+
+
+func _process_gargantuar_smash(delta: float) -> void:
+	if not is_instance_valid(_target_plant) or _target_plant.is_queued_for_deletion():
+		_gargantuar_smash_active = false
+		_gargantuar_smash_cooldown = minf(_gargantuar_smash_cooldown, 0.35)
+		position.x -= speed * _speed_boost_multiplier * delta
+		_bite_amount = move_toward(_bite_amount, 0.0, delta * 5.0)
+		return
+
+	_bite_amount = 0.0
+	if _gargantuar_smash_active:
+		_gargantuar_smash_remaining = maxf(_gargantuar_smash_remaining - delta, 0.0)
+		if _gargantuar_smash_remaining <= 0.0:
+			_gargantuar_smash_active = false
+			if is_instance_valid(_target_plant) and not _target_plant.is_queued_for_deletion():
+				if _target_plant.has_method("take_damage"):
+					# Exactly 1200: enough to destroy a full-health Wall-nut,
+					# but not enough to one-shot any plant with greater max HP.
+					_target_plant.call("take_damage", 1200.0)
+			_gargantuar_smash_cooldown = 1.65
+	else:
+		_gargantuar_smash_cooldown -= delta
+		if _gargantuar_smash_cooldown <= 0.0:
+			_gargantuar_smash_active = true
+			_gargantuar_smash_remaining = _gargantuar_smash_duration
+
+
+func start_thrown_arc(landing_y: float) -> void:
+	_throw_arc_base_y = landing_y
+	_throw_arc_remaining = _throw_arc_duration
+	position.y = landing_y
 
 
 func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
+	var previous_health := health
 	var remaining_damage := maxf(amount, 0.0)
 	if _armor_health > 0.0:
 		# Exploder damage gets the 1.5x bonus only while being absorbed by
@@ -139,6 +203,12 @@ func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
 	if remaining_damage > 0.0:
 		health -= remaining_damage
 
+	if zombie_type == 7 and not _gargantuar_has_thrown_imp and health > 0.0:
+		if previous_health > _gargantuar_max_health * 0.5 and health <= _gargantuar_max_health * 0.5:
+			_gargantuar_has_thrown_imp = true
+			_gargantuar_throw_anim_remaining = 0.72
+			imp_thrown.emit(global_position, lane_index)
+
 	_hit_flash = 0.12
 	# Node2D.modulate affects every part of the zombie, not just its jacket.
 	modulate = Color("#fff0d0")
@@ -149,6 +219,8 @@ func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
 
 
 func apply_knockback(distance: float) -> void:
+	if zombie_type == 7:
+		return
 	# Push the zombie away from the house, interrupting its current bite.
 	position.x += maxf(distance, 0.0)
 	_target_plant = null
@@ -164,6 +236,10 @@ func apply_speed_boost(multiplier: float, duration: float) -> void:
 
 
 func _draw() -> void:
+	if zombie_type == 7:
+		_draw_gargantuar()
+		return
+
 	# A smaller, friendlier-cartoon zombie that shares the plants' rounded
 	# silhouettes, clean outlines, and mostly flat colors.
 	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
@@ -293,6 +369,14 @@ func _draw() -> void:
 		)
 		for stripe_y in [-26.0, -18.0, -10.0]:
 			draw_line(Vector2(-4.0, stripe_y), Vector2(1.0, stripe_y + 2.5), Color("#f3ead8"), 1.8)
+
+	# The Imp gets a larger head relative to its little body.
+	if is_imp:
+		var imp_head_center := Vector2(-3.0, -55.0)
+		var imp_base_scale := 0.62
+		var imp_head_scale := 1.28
+		var imp_offset := Vector2(0.0, 13.3) + imp_head_center * (imp_base_scale * (1.0 - imp_head_scale))
+		draw_set_transform(imp_offset, 0.0, Vector2.ONE * imp_base_scale * imp_head_scale)
 
 	# One large, round head with a slightly jutting left-facing jaw.
 	_draw_zombie_ellipse(Vector2(-3.0, -55.0), 23.0, 25.0, Color("#a5b38e"), Color("#465641"), 2.8)
@@ -480,60 +564,88 @@ func _draw_headgear() -> void:
 
 
 func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> void:
-	# Brickhead wears a stacked orange brick wall around the head, with a
-	# narrow eye opening and a masonry hammer embedded in the upper course.
-	var brick_fill := Color("#df5a1b")
-	var brick_edge := Color("#6e2915")
-	var mortar := Color("#65757a")
-	# Upper course: missing blocks expose the intermediate and severe damage states.
-	var top_bricks: Array[Rect2] = [
-		Rect2(-33.0, -128.0, 23.0, 23.0),
-		Rect2(-8.0, -130.0, 24.0, 25.0),
-		Rect2(18.0, -126.0, 18.0, 21.0)
-	]
-	for brick_index in range(top_bricks.size()):
-		if heavily_damaged and brick_index >= 1:
-			continue
-		if moderately_damaged and brick_index == 2:
-			continue
-		draw_rect(top_bricks[brick_index], brick_fill.darkened(0.04 * float(brick_index)), true)
-		draw_rect(top_bricks[brick_index], brick_edge, false, 2.2)
-	# Side blocks frame the zombie's eyes instead of hiding them.
-	draw_rect(Rect2(-35.0, -103.0, 12.0, 34.0), brick_fill.darkened(0.08), true)
-	draw_rect(Rect2(-35.0, -103.0, 12.0, 34.0), brick_edge, false, 2.0)
-	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_fill.darkened(0.12), true)
-	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_edge, false, 2.0)
-	# Bottom course protects the jaw and shirt collar while leaving the eyes clear.
+	# A compact masonry helmet inspired by the reference: two staggered orange
+	# brick courses frame the face, leaving a broad, uninterrupted eye opening.
+	var brick := Color("#df5a1b")
+	var brick_light := Color("#f17a2e")
+	var brick_shadow := Color("#a83d18")
+	var mortar := Color("#526267")
+	var outline := Color("#3e2925")
+
+	# Top course: broad, beveled blocks rather than a stack of little boxes.
+	var top_left := PackedVector2Array([
+		Vector2(-39.0, -119.0), Vector2(-13.0, -124.0),
+		Vector2(-10.0, -88.0), Vector2(-36.0, -84.0)
+	])
+	var top_middle := PackedVector2Array([
+		Vector2(-11.0, -124.0), Vector2(19.0, -122.0),
+		Vector2(21.0, -86.0), Vector2(-10.0, -88.0)
+	])
+	var top_right := PackedVector2Array([
+		Vector2(21.0, -120.0), Vector2(39.0, -112.0),
+		Vector2(36.0, -83.0), Vector2(20.0, -86.0)
+	])
+	_draw_zombie_polygon(top_left, brick, outline, 2.8)
+	_draw_zombie_polygon(top_middle, brick_light, outline, 2.8)
 	if not heavily_damaged:
-		draw_rect(Rect2(-33.0, -45.0, 30.0, 15.0), brick_fill.darkened(0.05), true)
-		draw_rect(Rect2(-33.0, -45.0, 30.0, 15.0), brick_edge, false, 2.0)
-		draw_rect(Rect2(-1.0, -45.0, 37.0, 15.0), brick_fill.darkened(0.10), true)
-		draw_rect(Rect2(-1.0, -45.0, 37.0, 15.0), brick_edge, false, 2.0)
-	else:
-		draw_line(Vector2(-29.0, -44.0), Vector2(-12.0, -30.0), brick_edge, 2.5)
-		draw_line(Vector2(2.0, -45.0), Vector2(17.0, -33.0), brick_edge, 2.5)
-	# Mortar seams and chipped damage.
-	draw_line(Vector2(-9.0, -128.0), Vector2(-8.0, -105.0), mortar, 3.0)
-	draw_line(Vector2(16.0, -104.0), Vector2(35.0, -104.0), mortar, 3.0)
-	if moderately_damaged:
-		draw_line(Vector2(-28.0, -116.0), Vector2(-18.0, -105.0), Color("#7f321b"), 2.2)
-		draw_line(Vector2(-18.0, -105.0), Vector2(-22.0, -94.0), Color("#7f321b"), 2.2)
-	if heavily_damaged:
-		draw_line(Vector2(17.0, -119.0), Vector2(7.0, -108.0), Color("#7f321b"), 3.0)
-		draw_line(Vector2(7.0, -108.0), Vector2(11.0, -94.0), Color("#7f321b"), 2.5)
-		draw_line(Vector2(-32.0, -85.0), Vector2(-22.0, -77.0), Color("#7f321b"), 2.5)
-	# A metal masonry hammer is caught in the top-right bricks.
-	draw_line(Vector2(20.0, -119.0), Vector2(43.0, -145.0), Color("#744324"), 5.0)
-	draw_line(Vector2(20.0, -119.0), Vector2(43.0, -145.0), Color("#b77b43"), 2.0)
+		_draw_zombie_polygon(top_right, brick_shadow.lightened(0.35), outline, 2.8)
+	elif moderately_damaged:
+		draw_line(Vector2(21.0, -112.0), Vector2(31.0, -101.0), outline, 3.0)
+
+	# Short side cheeks form the left/right edges of the viewing slit.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(30.0, -151.0), Vector2(48.0, -156.0),
-			Vector2(54.0, -148.0), Vector2(43.0, -136.0),
-			Vector2(35.0, -139.0)
+			Vector2(-39.0, -86.0), Vector2(-29.0, -84.0),
+			Vector2(-29.0, -49.0), Vector2(-38.0, -46.0)
+		]),
+		brick_shadow, outline, 2.6
+	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(10.0, -85.0), Vector2(37.0, -82.0),
+			Vector2(34.0, -48.0), Vector2(11.0, -50.0)
+		]),
+		brick, outline, 2.6
+	)
+
+	# Lower row sits beneath the eyes and leaves the face readable.
+	var lower_left := PackedVector2Array([
+		Vector2(-38.0, -50.0), Vector2(-7.0, -51.0),
+		Vector2(-6.0, -33.0), Vector2(-33.0, -29.0)
+	])
+	var lower_right := PackedVector2Array([
+		Vector2(-4.0, -51.0), Vector2(35.0, -49.0),
+		Vector2(31.0, -30.0), Vector2(-5.0, -33.0)
+	])
+	if not heavily_damaged:
+		_draw_zombie_polygon(lower_left, brick_light, outline, 2.6)
+	if not moderately_damaged:
+		_draw_zombie_polygon(lower_right, brick_shadow.lightened(0.38), outline, 2.6)
+	else:
+		draw_line(Vector2(7.0, -47.0), Vector2(15.0, -38.0), outline, 2.6)
+
+	# Mortar joints and a few deliberate chips add texture without clutter.
+	draw_line(Vector2(-12.0, -122.0), Vector2(-10.0, -91.0), mortar, 2.4)
+	draw_line(Vector2(20.0, -104.0), Vector2(36.0, -103.0), mortar, 2.0)
+	draw_line(Vector2(-25.0, -50.0), Vector2(-26.0, -33.0), mortar, 2.0)
+	if moderately_damaged:
+		draw_line(Vector2(-31.0, -110.0), Vector2(-23.0, -102.0), brick_shadow, 2.8)
+		draw_line(Vector2(-23.0, -102.0), Vector2(-27.0, -93.0), brick_shadow, 2.8)
+	if heavily_damaged:
+		draw_line(Vector2(18.0, -118.0), Vector2(8.0, -106.0), outline, 3.0)
+		draw_line(Vector2(8.0, -106.0), Vector2(14.0, -91.0), outline, 2.4)
+
+	# A small masonry hammer is lodged across the right corner, as in the art.
+	draw_line(Vector2(18.0, -116.0), Vector2(44.0, -145.0), Color("#57301e"), 5.5)
+	draw_line(Vector2(18.0, -116.0), Vector2(44.0, -145.0), Color("#ad7442"), 2.1)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(32.0, -151.0), Vector2(50.0, -157.0),
+			Vector2(56.0, -148.0), Vector2(45.0, -135.0),
+			Vector2(36.0, -139.0)
 		]),
 		Color("#aab8bb"), Color("#46585d"), 2.2
 	)
-	_draw_zombie_ellipse(Vector2(35.0, -144.0), 4.0, 3.0, Color("#d7e1e1"), Color("#64777b"), 1.0)
 
 
 func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: Vector2) -> void:
@@ -594,3 +706,152 @@ func _draw_zombie_hand(center: Vector2, direction: float) -> void:
 		draw_line(start, middle, skin, 2.1)
 		draw_line(middle, finish, skin, 1.7)
 		draw_line(middle, finish, dark, 0.7)
+
+
+
+func _draw_gargantuar() -> void:
+	# Huge, broad-shouldered Gargantuar based on References/Zombies/Gargantuar.png.
+	_draw_zombie_ellipse(Vector2(0.0, 53.0), 57.0, 11.0, Color(0.04, 0.06, 0.04, 0.28), Color(0.0, 0.0, 0.0, 0.0), 0.0)
+
+	var gait := sin(_walk_phase) * 3.0 if not is_instance_valid(_target_plant) else 0.0
+	# Purple trousers and enormous boots.
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-38.0, -31.0), Vector2(-3.0, -25.0),
+			Vector2(-9.0, 35.0 + gait), Vector2(-27.0, 36.0 + gait),
+			Vector2(-43.0, 5.0)
+		]),
+		Color("#343750"), Color("#232638"), 4.0
+	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(2.0, -28.0), Vector2(39.0, -31.0),
+			Vector2(47.0, 27.0 - gait), Vector2(28.0, 37.0 - gait),
+			Vector2(8.0, 9.0)
+		]),
+		Color("#363a55"), Color("#232638"), 4.0
+	)
+	_draw_zombie_ellipse(Vector2(-30.0, 40.0 + gait), 28.0, 13.0, Color("#544239"), Color("#29272a"), 4.0)
+	_draw_zombie_ellipse(Vector2(33.0, 40.0 - gait), 29.0, 13.0, Color("#59463b"), Color("#29272a"), 4.0)
+	_draw_zombie_ellipse(Vector2(-38.0, 36.0 + gait), 11.0, 3.0, Color("#80634b"), Color("#80634b"), 0.0, -0.15)
+	_draw_zombie_ellipse(Vector2(25.0, 36.0 - gait), 11.0, 3.0, Color("#80634b"), Color("#80634b"), 0.0, -0.15)
+
+	# Massive grey-green torso with a ragged brown vest and harness.
+	_draw_zombie_ellipse(Vector2(2.0, -75.0), 58.0, 76.0, Color("#8f9f7d"), Color("#3e4b39"), 4.2)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-47.0, -128.0), Vector2(-27.0, -141.0),
+			Vector2(27.0, -137.0), Vector2(52.0, -112.0),
+			Vector2(46.0, -45.0), Vector2(26.0, -31.0),
+			Vector2(-33.0, -38.0), Vector2(-51.0, -65.0)
+		]),
+		Color("#51433d"), Color("#292a2b"), 4.0
+	)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-45.0, -124.0), Vector2(-34.0, -130.0),
+			Vector2(-25.0, -77.0), Vector2(-34.0, -52.0),
+			Vector2(-49.0, -65.0)
+		]),
+		Color("#6a5146"), Color("#3d302d"), 2.2
+	)
+	# Cross-body straps and thick belts.
+	draw_line(Vector2(-38.0, -125.0), Vector2(37.0, -51.0), Color("#9b7847"), 8.0)
+	draw_line(Vector2(-38.0, -125.0), Vector2(37.0, -51.0), Color("#513d2c"), 2.0)
+	draw_line(Vector2(-42.0, -45.0), Vector2(43.0, -70.0), Color("#b18a4e"), 7.0)
+	draw_line(Vector2(-42.0, -45.0), Vector2(43.0, -70.0), Color("#5b432e"), 2.0)
+	_draw_zombie_ellipse(Vector2(4.0, -61.0), 7.0, 6.0, Color("#d2ac62"), Color("#42342c"), 2.0)
+
+	# Enormous arms: one braces the hammer and the other grips it near the end.
+	_draw_zombie_ellipse(Vector2(45.0, -83.0), 25.0, 48.0, Color("#9cac88"), Color("#465440"), 4.0, -0.28)
+	_draw_zombie_ellipse(Vector2(-43.0, -83.0), 22.0, 43.0, Color("#9cac88"), Color("#465440"), 4.0, 0.22)
+	_draw_zombie_ellipse(Vector2(50.0, -42.0), 19.0, 24.0, Color("#9cac88"), Color("#465440"), 3.0)
+	_draw_zombie_ellipse(Vector2(-38.0, -35.0), 19.0, 23.0, Color("#9cac88"), Color("#465440"), 3.0)
+
+	# Large, low-set head and face.
+	_draw_zombie_ellipse(Vector2(-23.0, -143.0), 40.0, 42.0, Color("#a2b18b"), Color("#3d4b38"), 4.0)
+	_draw_zombie_ellipse(Vector2(-35.0, -160.0), 13.0, 4.0, Color("#bfcca3"), Color("#bfcca3"), 0.0, -0.25)
+	_draw_zombie_ellipse(Vector2(-47.0, -147.0), 10.0, 11.0, Color("#536047"), Color("#344331"), 2.0)
+	_draw_zombie_ellipse(Vector2(-47.0, -147.0), 7.5, 8.5, Color("#fff0c3"), Color("#c4bd8e"), 1.0)
+	_draw_zombie_ellipse(Vector2(-45.0, -147.0), 2.0, 2.3, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-20.0, -151.0), 16.0, 18.0, Color("#4f5a43"), Color("#344331"), 2.0)
+	_draw_zombie_ellipse(Vector2(-20.0, -151.0), 13.0, 15.0, Color("#fff1c5"), Color("#c4bd8e"), 1.0)
+	_draw_zombie_ellipse(Vector2(-17.0, -151.0), 3.0, 3.4, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_ellipse(Vector2(-20.0, -129.0), 22.0, 12.0, Color("#657454"), Color("#3d4b38"), 2.0)
+	_draw_zombie_ellipse(Vector2(-19.0, -127.0), 17.0, 6.5, Color("#30252a"), Color("#30252a"), 0.0)
+	for tooth_index in range(4):
+		var tooth_x := -31.0 + float(tooth_index) * 9.0
+		_draw_zombie_polygon(
+			PackedVector2Array([
+				Vector2(tooth_x, -133.0), Vector2(tooth_x + 5.0, -133.0),
+				Vector2(tooth_x + 4.0, -127.0), Vector2(tooth_x + 1.0, -126.0)
+			]),
+			Color("#e7dfc9"), Color("#e7dfc9"), 0.0
+		)
+	# A tiny tuft of hair and thick brow.
+	draw_line(Vector2(-49.0, -181.0), Vector2(-53.0, -187.0), Color("#344132"), 3.0)
+	draw_line(Vector2(-28.0, -183.0), Vector2(-29.0, -189.0), Color("#344132"), 3.0)
+	draw_line(Vector2(-57.0, -161.0), Vector2(-38.0, -166.0), Color("#46513e"), 4.0)
+	draw_line(Vector2(-29.0, -170.0), Vector2(-7.0, -171.0), Color("#46513e"), 4.0)
+
+	# The Gargantuar's hammer makes a raised arc before the impact frame.
+	var smash_progress := 0.0
+	if _gargantuar_smash_active:
+		smash_progress = 1.0 - _gargantuar_smash_remaining / _gargantuar_smash_duration
+	var hammer_angle := 0.0
+	if _gargantuar_smash_active:
+		if smash_progress < 0.68:
+			hammer_angle = lerpf(0.0, -0.92, smoothstep(0.0, 0.68, smash_progress))
+		else:
+			hammer_angle = lerpf(-0.92, 0.72, smoothstep(0.68, 1.0, smash_progress))
+	_draw_gargantuar_hammer(Vector2(-15.0, -15.0), hammer_angle)
+
+	# The small Imp rides on his back until the half-health throw.
+	if not _gargantuar_has_thrown_imp or _gargantuar_throw_anim_remaining > 0.0:
+		var throw_progress := 0.0
+		if _gargantuar_throw_anim_remaining > 0.0:
+			throw_progress = 1.0 - _gargantuar_throw_anim_remaining / 0.72
+		_draw_gargantuar_imp(Vector2(47.0 - throw_progress * 65.0, -183.0 - sin(throw_progress * PI) * 24.0))
+
+
+func _draw_gargantuar_hammer(pivot: Vector2, angle: float) -> void:
+	var near_end := pivot + Vector2(-112.0, 0.0).rotated(angle)
+	var far_end := pivot + Vector2(104.0, 0.0).rotated(angle)
+	draw_line(near_end, far_end, Color("#34251f"), 30.0)
+	draw_line(near_end, far_end, Color("#765036"), 23.0)
+	draw_line(near_end + Vector2(0.0, -5.0).rotated(angle), far_end + Vector2(0.0, -5.0).rotated(angle), Color("#a7794c"), 3.0)
+
+	for plank_offset in [-83.0, -31.0]:
+		var plank_center := pivot + Vector2(plank_offset, 0.0).rotated(angle)
+		var plank_points := PackedVector2Array([
+			Vector2(-13.0, -39.0), Vector2(13.0, -35.0),
+			Vector2(12.0, 38.0), Vector2(-15.0, 34.0)
+		])
+		for point_index in range(plank_points.size()):
+			plank_points[point_index] = plank_center + plank_points[point_index].rotated(angle)
+		_draw_zombie_polygon(plank_points, Color("#62432f"), Color("#2e2420"), 3.0)
+		draw_line(
+			plank_center + Vector2(-6.0, -26.0).rotated(angle),
+			plank_center + Vector2(5.0, 25.0).rotated(angle),
+			Color("#9e774e"),
+			2.5
+		)
+		for bolt_side in [-1.0, 1.0]:
+			var bolt_pos := plank_center + Vector2(0.0, bolt_side * 28.0).rotated(angle)
+			_draw_zombie_ellipse(bolt_pos, 4.2, 4.2, Color("#a2a6a1"), Color("#30343a"), 1.4)
+
+
+func _draw_gargantuar_imp(center: Vector2) -> void:
+	# Small shoulder-riding Imp, visible until the throw animation completes.
+	_draw_zombie_ellipse(center + Vector2(0.0, 12.0), 18.0, 25.0, Color("#a1b18a"), Color("#3d4b38"), 2.4)
+	_draw_zombie_ellipse(center + Vector2(-7.0, 5.0), 5.5, 6.5, Color("#fff0c0"), Color("#374431"), 1.0)
+	_draw_zombie_ellipse(center + Vector2(5.0, 5.0), 7.0, 8.0, Color("#fff0c0"), Color("#374431"), 1.0)
+	_draw_zombie_ellipse(center + Vector2(-6.0, 5.0), 1.5, 1.7, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_ellipse(center + Vector2(6.0, 5.0), 1.7, 1.8, Color("#172018"), Color("#172018"), 0.0)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			center + Vector2(-18.0, 18.0), center + Vector2(17.0, 16.0),
+			center + Vector2(15.0, 39.0), center + Vector2(-13.0, 41.0)
+		]),
+		Color("#a3373e"), Color("#702b32"), 2.0
+	)
