@@ -1,35 +1,46 @@
 # Initial gameplay prototype
 
-This branch adds the first playable gameplay layer to the procedural battlefield.
+This prototype uses a **tiered, same-plant fusion loop**. The seed bank only offers the two Tier 1 plants; Repeater, Gatling Pea, Twin Sunflower, and Sun Tower are created through fusion rather than selected as ordinary seed packets.
 
-## Included
+## Seed packets and fusion recipes
 
-- Six selectable plant packets: Peashooter, Repeater, Gatling Pea, Sunflower, Twin Sunflower, and Sun Tower.
-- Click-to-place controls on the existing configurable lawn.
+| Tier | Pea line | Sun line |
+| --- | --- | --- |
+| 1 | Peashooter | Sunflower |
+| 2 | Repeater = Peashooter + Peashooter | Twin Sunflower = Sunflower + Sunflower |
+| 3 | Gatling Pea = Repeater + Repeater | Sun Tower = Twin Sunflower + Twin Sunflower |
+
+To fuse, drag one plant and drop it directly onto an identical plant. Both plants must be the same species and tier. The dragged plant is consumed and the receiving plant upgrades in place. Fusion itself costs no additional sun; each original plant was already purchased. Cross-species and cross-tier fusions are rejected. Tier 3 plants have no further fusion recipe yet.
+
+## Included prototype systems
+
+- Two seed packets: Peashooter (100 sun) and Sunflower (50 sun).
+- Click-to-place on the configurable lawn.
+- Repeater/Gatling Pea attack patterns and Twin Sunflower/Sun Tower production rates, unlocked through fusion.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
 - Clickable sun pickups and plant-based sun production.
-- Procedural plant and zombie drawings; no imported sprites or art packs.
-- Keyboard shortcuts 1-6 for packet selection, Escape to deselect, and R to restart after game over.
+- Procedural placeholder drawings; no imported sprites or art packs.
+- Keyboard shortcuts 1 and 2 for seed selection, Escape to deselect, and R to restart after game over.
 
 ## Temporary prototype tuning
 
-These values are intentionally easy to change and have not been treated as final balance:
+These are playtest defaults, not locked balance:
 
-| Plant | Sun cost | Prototype behavior |
-| --- | ---: | --- |
-| Peashooter | 100 | One 20-damage pea per attack |
-| Repeater | 200 | Two peas in a short burst |
-| Gatling Pea | 300 | Four peas in a short burst |
-| Sunflower | 50 | 25 sun about every 12 seconds |
-| Twin Sunflower | 150 | 25 sun about every 6 seconds |
-| Sun Tower | 250 | 50 sun about every 10 seconds |
+- Peashooter: 100 sun; one 20-damage pea per attack.
+- Repeater: two peas in a short burst.
+- Gatling Pea: four peas in a short burst.
+- Sunflower: 50 sun; 25 sun about every 12 seconds.
+- Twin Sunflower: 25 sun about every 6 seconds.
+- Sun Tower: 50 sun about every 10 seconds.
+- Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
+- Starting sun: 150.
 
-The basic zombie starts with 200 health, moves at 24 pixels/second, and deals 60 damage every 0.85 seconds while biting a plant. The player starts with 150 sun. These are playtest defaults, not locked design decisions.
+The board defaults to 5 lanes by 9 columns and uses larger tiles to occupy more of the viewport. The garden backdrop is drawn procedurally. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
 
 ## Still open
 
-- Exact costs, firing/production rates, zombie health/speed, and starting sun.
+- Final costs, cooldowns, damage, production rates, and zombie balance.
+- Whether Tier 3 plants can fuse into anything else, and the wider fusion recipe table.
 - The Sun Tower's final identity and ability.
-- The elemental matchup chart and each species' final element assignment. The new plant script exposes an elements field but leaves it empty until the chart is agreed.
-- The exact plant fusion interaction and broader recipe table. The seed bank currently makes the six requested plants directly selectable as a prototype convenience; this is not a claim that every combination or tier progression is finalized.
+- The elemental matchup chart and each species' final element assignment. Elements remain empty until the chart is agreed.
 - Waves, additional zombie types, projectile special effects, and win conditions.
