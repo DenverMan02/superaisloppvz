@@ -124,18 +124,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			_selected_plant = 0
-			queue_redraw()
+			_select_seed_plant(0)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_2:
-			_selected_plant = 3
-			queue_redraw()
+			_select_seed_plant(3)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_3:
-			_selected_plant = 7
-			queue_redraw()
+			_select_seed_plant(7)
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_ESCAPE:
@@ -159,14 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _card_rect(card_index).has_point(mouse_position):
 					var card_plant_type := int(SEED_PLANT_TYPES[card_index])
 					var remaining_recharge := get_seed_recharge_remaining(card_plant_type)
-					if remaining_recharge > 0.0:
-						_set_message("%s is recharging (%.0f seconds)." % [
-							PlantScript.name_for_type(card_plant_type),
-							ceilf(remaining_recharge)
-						])
-					else:
-						_selected_plant = card_plant_type
-						queue_redraw()
+					_select_seed_plant(card_plant_type)
 					get_viewport().set_input_as_handled()
 					return
 
@@ -821,6 +811,18 @@ func get_seed_recharge_remaining(plant_type: int) -> float:
 	return maxf(float(_seed_recharge_remaining.get(plant_type, 0.0)), 0.0)
 
 
+func _select_seed_plant(plant_type: int) -> void:
+	var remaining := get_seed_recharge_remaining(plant_type)
+	if remaining > 0.0:
+		_set_message("%s is recharging (%.0f seconds)." % [
+			PlantScript.name_for_type(plant_type),
+			ceilf(remaining)
+		])
+		return
+	_selected_plant = plant_type
+	queue_redraw()
+
+
 func _process_seed_recharges(delta: float) -> void:
 	for plant_type in _seed_recharge_remaining.keys():
 		var remaining := maxf(float(_seed_recharge_remaining[plant_type]) - delta, 0.0)
@@ -1041,7 +1043,7 @@ func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: in
 	var layout := _board_layout()
 	var tile_size: Vector2 = layout["cell_size"]
 	var pitch := tile_size + Vector2.ONE * float(layout["gap"])
-	var cell_center := _cell_center(Vector2i(column_index, lane_index), layout)
+	var cell_center := to_global(_cell_center(Vector2i(column_index, lane_index), layout))
 	var search_area := Rect2(cell_center - pitch * 1.5, pitch * 3.0)
 	var total_attracted_sun := 0
 	var attracted_pickups := 0
