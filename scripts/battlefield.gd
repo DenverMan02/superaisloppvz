@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
-			_selected_plant = int(event.keycode - KEY_1)
+			_selected_plant = int(event.keycode) - int(KEY_1)
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
@@ -350,14 +350,14 @@ func _place_plant(cell: Vector2i) -> void:
 		return
 
 	var layout := _board_layout()
-	var plant = PlantScript.new()
-	plant.plant_type = _selected_plant
-	plant.lane_index = cell.y
-	plant.column_index = cell.x
-	plant.cell_size = layout["cell_size"]
+	var plant: Node2D = PlantScript.new()
+	plant.set("plant_type", _selected_plant)
+	plant.set("lane_index", cell.y)
+	plant.set("column_index", cell.x)
+	plant.set("cell_size", layout["cell_size"])
 	plant.position = _cell_center(cell, layout)
-	plant.projectile_requested.connect(_spawn_projectile)
-	plant.sun_produced.connect(_spawn_sun)
+	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
+	plant.connect("sun_produced", Callable(self, "_spawn_sun"))
 	add_child(plant)
 	_plants.append(plant)
 	sun_amount -= cost
@@ -373,11 +373,11 @@ func _spawn_zombie() -> void:
 	var lane := randi_range(0, lane_count - 1)
 	var center_y := origin.y + float(lane) * (tile_size.y + gap) + tile_size.y * 0.5
 
-	var zombie = ZombieScript.new()
-	zombie.lane_index = lane
+	var zombie: Node2D = ZombieScript.new()
+	zombie.set("lane_index", lane)
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
-	zombie.exit_x = origin.x - tile_size.x * 0.55
-	zombie.reached_house.connect(_on_zombie_reached_house)
+	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
+	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	add_child(zombie)
 	_zombie_count += 1
 	_set_message("A basic zombie has entered lane %d." % (lane + 1))
@@ -386,17 +386,17 @@ func _spawn_zombie() -> void:
 func _spawn_projectile(origin: Vector2, lane_index: int, damage: float, projectile_speed: float) -> void:
 	if _game_over:
 		return
-	var pea = ProjectileScript.new()
-	pea.lane_index = lane_index
-	pea.damage = damage
-	pea.speed = projectile_speed
+	var pea: Node2D = ProjectileScript.new()
+	pea.set("lane_index", lane_index)
+	pea.set("damage", damage)
+	pea.set("speed", projectile_speed)
 	pea.global_position = origin
 	add_child(pea)
 
 
 func _spawn_sun(origin: Vector2, amount: int) -> void:
-	var pickup = SunPickupScript.new()
-	pickup.amount = amount
+	var pickup: Node2D = SunPickupScript.new()
+	pickup.set("amount", amount)
 	pickup.global_position = origin
 	add_child(pickup)
 	_sun_pickups.append(pickup)
@@ -406,8 +406,9 @@ func _collect_sun_at(point: Vector2) -> bool:
 	for pickup in _sun_pickups:
 		if not is_instance_valid(pickup):
 			continue
-		if pickup.contains_point(point):
-			sun_amount += int(pickup.amount)
+		if bool(pickup.call("contains_point", point)):
+			var collected_amount := int(pickup.get("amount"))
+			sun_amount += collected_amount
 			pickup.queue_free()
 			_set_message("+%d sun" % int(pickup.amount))
 			return true
