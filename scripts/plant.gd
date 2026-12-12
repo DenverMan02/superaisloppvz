@@ -1005,11 +1005,9 @@ func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 		scaled_body.append(point * body_size)
 	_draw_outlined_polygon(scaled_body, Color("#edc092"), Color("#754d2f"), 3.6 * s)
 
-	# A small number of soft shell patches give the plant its peanut texture
-	# without covering the shared body in excessive shading.
-	_draw_ellipse(Vector2(-14.0, -54.0) * s, 17.0 * s, 9.0 * s, Color("#f7d4a8"), Color("#f7d4a8"), 0.0, -0.25)
-	_draw_ellipse(Vector2(-23.0, 8.0) * s, 10.0 * s, 15.0 * s, Color("#d4a078"), Color("#d4a078"), 0.0, -0.25)
-	_draw_ellipse(Vector2(19.0, 49.0) * s, 13.0 * s, 10.0 * s, Color("#d4a078"), Color("#d4a078"), 0.0, -0.2)
+	# Keep the peanut shell clean: no isolated dark patches that read as
+	# detached spots on the continuous silhouette.
+	_draw_ellipse(Vector2(-14.0, -54.0) * s, 14.0 * s, 7.0 * s, Color("#f7d4a8"), Color("#f7d4a8"), 0.0, -0.25)
 
 	_draw_nut_damage(48.0 * s, 76.0 * s, s)
 
@@ -1087,8 +1085,7 @@ func _end_nut_idle_transform() -> void:
 
 
 func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
-	# Keep the iconic irregular Wall-nut outline and scalloped left shell edge,
-	# but use a much flatter fill with only a restrained highlight.
+	# Simple, flatter shell fill with the distinctive scalloped left edge.
 	var points := PackedVector2Array([
 		Vector2(-0.39, -1.00) * Vector2(radius_x, radius_y),
 		Vector2(-0.72, -0.94) * Vector2(radius_x, radius_y),
@@ -1111,9 +1108,7 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 	])
 	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.0 * s)
 
-	# Two shallow, scalloped ridges remain along the left side, without deep
-	# dark shading or any line running down the middle of the nut.
-	var ridge_a := PackedVector2Array([
+	var ridge := PackedVector2Array([
 		Vector2(-0.60, -0.91) * Vector2(radius_x, radius_y),
 		Vector2(-0.85, -0.72) * Vector2(radius_x, radius_y),
 		Vector2(-0.79, -0.48) * Vector2(radius_x, radius_y),
@@ -1122,18 +1117,7 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 		Vector2(-0.79, 0.39) * Vector2(radius_x, radius_y),
 		Vector2(-0.55, 0.73) * Vector2(radius_x, radius_y)
 	])
-	draw_polyline(ridge_a, Color("#f0c86c"), 4.2 * s, true)
-
-	# One soft top highlight; no extra lower-shell facets.
-	_draw_ellipse(
-		Vector2(-0.18 * radius_x, -0.66 * radius_y),
-		0.36 * radius_x,
-		0.13 * radius_y,
-		Color("#e8b64b"),
-		Color("#e8b64b"),
-		0.0,
-		-0.25
-	)
+	draw_polyline(ridge, Color("#edc36a"), 3.2 * s, true)
 
 
 func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
@@ -1279,8 +1263,10 @@ func _draw_three_nut_head(center: Vector2, radius_x: float, radius_y: float, s: 
 
 
 func _draw_nut_muzzle(center: Vector2, radius: float, s: float) -> void:
-	# Compact pea-shaped nozzle with a deep opening and a pale glossy rim.
-	_draw_ellipse(center, radius * 1.10, radius * 0.98, Color("#2a6330"), Color("#1c4726"), 2.0 * s)
-	_draw_ellipse(center + Vector2(-1.0 * s, -1.0 * s), radius * 0.83, radius * 0.76, Color("#82c94e"), Color("#3b8135"), 1.3 * s)
-	_draw_ellipse(center + Vector2(2.0 * s, 1.0 * s), radius * 0.52, radius * 0.51, Color("#18341d"), Color("#24532a"), 1.1 * s)
-	_draw_ellipse(center + Vector2(-radius * 0.25, -radius * 0.31), radius * 0.20, radius * 0.11, Color("#d0f49a"), Color("#d0f49a"), 0.0, -0.35)
+	# The pea muzzle grows from the peanut flesh; it is a warm tan nozzle,
+	# not a green Peashooter trumpet.
+	_draw_ellipse(center, radius * 1.12, radius * 1.02, Color("#754d2f"), Color("#754d2f"), 1.2 * s)
+	_draw_ellipse(center, radius * 0.98, radius * 0.88, Color("#e2ad7d"), Color("#e2ad7d"), 0.0)
+	_draw_ellipse(center + Vector2(-radius * 0.12, -radius * 0.18), radius * 0.74, radius * 0.65, Color("#f3c99e"), Color("#a97650"), 1.5 * s)
+	_draw_ellipse(center + Vector2(radius * 0.12, radius * 0.06), radius * 0.25, radius * 0.30, Color("#33231b"), Color("#33231b"), 0.0)
+	_draw_ellipse(center + Vector2(-radius * 0.22, -radius * 0.34), radius * 0.18, radius * 0.10, Color("#fff0d7"), Color("#fff0d7"), 0.0, -0.35)
