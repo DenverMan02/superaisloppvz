@@ -39,7 +39,7 @@ func _draw() -> void:
 
 	# Only the inner disk pulses in size; the rotating burst remains distinct.
 	var pulse := 1.0 + sin(_age * 3.8) * 0.055
-	var core_radius := 13.0 * pulse
+	var core_radius := 11.5 * pulse
 	draw_circle(Vector2.ZERO, core_radius + 2.0, Color("#f2c800"))
 	draw_circle(Vector2.ZERO, core_radius, Color("#ffe318"))
 	draw_circle(Vector2(-0.8, -1.0), core_radius * 0.79, Color("#ffed43"))
