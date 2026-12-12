@@ -61,6 +61,8 @@ var _is_fast_forward: bool = false
 var _is_paused: bool = false
 var _shovel_active: bool = false
 var _debug_mode: bool = false
+var _debug_infinite_sun: bool = false
+var _debug_no_cooldowns: bool = false
 var _seed_recharge_remaining: Dictionary = {}
 var _message: String = "Place base plants, then drag compatible plants together to fuse them."
 var _message_clock: float = 6.0
@@ -209,6 +211,14 @@ func _unhandled_input(event: InputEvent) -> void:
 						_spawn_zombie(zombie_type)
 						get_viewport().set_input_as_handled()
 						return
+				if debug_infinite_sun_rect().has_point(mouse_position):
+					_toggle_debug_infinite_sun()
+					get_viewport().set_input_as_handled()
+					return
+				if debug_no_cooldowns_rect().has_point(mouse_position):
+					_toggle_debug_no_cooldowns()
+					get_viewport().set_input_as_handled()
+					return
 
 			if _collect_sun_at(mouse_position):
 				get_viewport().set_input_as_handled()
@@ -899,6 +909,16 @@ func debug_spawn_button_rect(zombie_type: int) -> Rect2:
 	return Rect2(Vector2(viewport_size.x - 222.0 + float(zombie_type) * 72.0, 156.0), Vector2(68.0, 30.0))
 
 
+func debug_infinite_sun_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 300.0, 194.0), Vector2(140.0, 30.0))
+
+
+func debug_no_cooldowns_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 152.0, 194.0), Vector2(140.0, 30.0))
+
+
 func _toggle_pause() -> void:
 	_is_paused = not _is_paused
 	get_tree().paused = _is_paused
@@ -924,7 +944,27 @@ func _toggle_shovel() -> void:
 
 func _toggle_debug_mode() -> void:
 	_debug_mode = not _debug_mode
-	_set_message("Debug zombie spawner enabled." if _debug_mode else "Debug mode disabled.")
+	if not _debug_mode:
+		_debug_infinite_sun = false
+		_debug_no_cooldowns = false
+		_seed_recharge_remaining.clear()
+		_refresh_selected_seed_affordability()
+	_set_message("Debug tools enabled." if _debug_mode else "Debug mode disabled; debug cheats were turned off.")
+	queue_redraw()
+
+
+func _toggle_debug_infinite_sun() -> void:
+	_debug_infinite_sun = not _debug_infinite_sun
+	_refresh_selected_seed_affordability()
+	_set_message("Infinite sun enabled." if _debug_infinite_sun else "Infinite sun disabled.")
+	queue_redraw()
+
+
+func _toggle_debug_no_cooldowns() -> void:
+	_debug_no_cooldowns = not _debug_no_cooldowns
+	if _debug_no_cooldowns:
+		_seed_recharge_remaining.clear()
+	_set_message("No seed cooldowns enabled." if _debug_no_cooldowns else "Seed cooldowns restored.")
 	queue_redraw()
 
 
@@ -942,6 +982,8 @@ func _shovel_plant(plant: Node2D) -> void:
 
 
 func get_seed_recharge_seconds(plant_type: int) -> float:
+	if _debug_no_cooldowns:
+		return 0.0
 	match plant_type:
 		0, 3:
 			return 5.0
@@ -951,11 +993,13 @@ func get_seed_recharge_seconds(plant_type: int) -> float:
 
 
 func get_seed_recharge_remaining(plant_type: int) -> float:
+	if _debug_no_cooldowns:
+		return 0.0
 	return maxf(float(_seed_recharge_remaining.get(plant_type, 0.0)), 0.0)
 
 
 func can_afford_seed_packet(plant_type: int) -> bool:
-	return sun_amount >= int(PlantScript.sun_cost_for_type(plant_type))
+	return _debug_infinite_sun or sun_amount >= int(PlantScript.sun_cost_for_type(plant_type))
 
 
 func _refresh_selected_seed_affordability() -> void:
@@ -994,6 +1038,9 @@ func _select_seed_plant(plant_type: int) -> void:
 
 
 func _process_seed_recharges(delta: float) -> void:
+	if _debug_no_cooldowns:
+		_seed_recharge_remaining.clear()
+		return
 	for plant_type in _seed_recharge_remaining.keys():
 		var remaining := maxf(float(_seed_recharge_remaining[plant_type]) - delta, 0.0)
 		if remaining <= 0.0:
@@ -1051,7 +1098,7 @@ func _place_plant(cell: Vector2i) -> void:
 			return
 
 	var cost: int = PlantScript.sun_cost_for_type(selected_type)
-	if sun_amount < cost:
+	if not _debug_infinite_sun and sun_amount < cost:
 		_selected_plant = -1
 		_set_message("Not enough sun for %s." % PlantScript.name_for_type(selected_type))
 		queue_redraw()
@@ -1074,7 +1121,8 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.connect("sun_tower_collect_requested", Callable(self, "_auto_collect_sun_around"))
 	add_child(plant)
 	_plants.append(plant)
-	sun_amount -= cost
+	if not _debug_infinite_sun:
+		sun_amount -= cost
 	if recharge_duration > 0.0:
 		_seed_recharge_remaining[selected_type] = recharge_duration
 	_selected_plant = -1
@@ -1105,14 +1153,15 @@ func _attempt_seed_fusion(target: Node2D, seed_plant_type: int) -> void:
 		return
 
 	var cost: int = PlantScript.sun_cost_for_type(seed_plant_type)
-	if sun_amount < cost:
+	if not _debug_infinite_sun and sun_amount < cost:
 		_selected_plant = -1
 		_set_message("Not enough sun for %s." % PlantScript.name_for_type(seed_plant_type))
 		queue_redraw()
 		return
 
 	target.call("set_plant_type", result_type)
-	sun_amount -= cost
+	if not _debug_infinite_sun:
+		sun_amount -= cost
 	var recharge_duration := get_seed_recharge_seconds(seed_plant_type)
 	if recharge_duration > 0.0:
 		_seed_recharge_remaining[seed_plant_type] = recharge_duration
@@ -1247,6 +1296,7 @@ func _spawn_bambazooka_projectile(origin: Vector2, lane_index: int) -> void:
 	projectile.set("damage", 100.0)
 	projectile.set("speed", 360.0 * scale_factor)
 	projectile.set("is_explosive", true)
+	projectile.set("is_exploder_damage", true)
 	projectile.set("splash_cell_width", tile_size.x)
 	projectile.set("knockback_distance", 18.0 * scale_factor)
 	projectile.connect("impact_explosion_requested", Callable(self, "_spawn_bambazooka_impact"))
@@ -1311,7 +1361,9 @@ func _on_plant_explosion_requested(source: Node2D, origin: Vector2, lane_index: 
 				in_full_damage_zone = lane_distance == 0 and horizontal_distance <= pitch * 0.5
 			15:
 				in_full_damage_zone = lane_distance <= 1 and horizontal_distance <= pitch * 1.5
-		zombie.call("take_damage", full_damage if in_full_damage_zone else outer_damage)
+		# Every Potato Mine-family explosion carries the Exploder damage type.
+		# Zombies only receive the bonus while cone/bucket armor remains.
+		zombie.call("take_damage", full_damage if in_full_damage_zone else outer_damage, true)
 
 	var effect_radius := (float(area_radius) + 0.5) * tile_size.x
 	_spawn_explosion_effect(origin, effect_radius)
@@ -1403,8 +1455,9 @@ func _collect_sun_at(point: Vector2) -> bool:
 			continue
 		if bool(pickup.call("contains_point", point)):
 			var collected_amount := int(pickup.get("amount"))
-			sun_amount += collected_amount
-			_refresh_selected_seed_affordability()
+			if not _debug_infinite_sun:
+				sun_amount += collected_amount
+				_refresh_selected_seed_affordability()
 			pickup.queue_free()
 			_set_message("+%d sun" % collected_amount)
 			return true
@@ -1436,6 +1489,8 @@ func _auto_collect_sun_around(center: Vector2, lane_index: int, column_index: in
 
 
 func _on_sun_pickup_auto_collected(amount: int) -> void:
+	if _debug_infinite_sun:
+		return
 	sun_amount += amount
 	_refresh_selected_seed_affordability()
 
