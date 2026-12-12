@@ -27,7 +27,7 @@ func begin_fall(start_position: Vector2, landing_position: Vector2) -> void:
 	# pickup keeps the X coordinate where it was produced or entered the lawn.
 	_fall_target_position = Vector2(start_position.x, landing_position.y)
 	_fall_elapsed = 0.0
-	_fall_duration = clampf(start_position.distance_to(landing_position) / 360.0, 0.35, 1.8)
+	_fall_duration = clampf(start_position.distance_to(_fall_target_position) / 360.0, 0.35, 1.8)
 	_is_falling = true
 
 
