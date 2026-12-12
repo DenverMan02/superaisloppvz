@@ -33,6 +33,11 @@
 - Three-nut fires a three-projectile volley from its three heads and shares Pea-nut's four-tile range restriction.
 - Repeater's two peas and Gatling Pea's four peas launch together as one volley within a single shooting animation (one wind-up, launch, and recoil). Three-nut launches its three head shots together in one animation.
 - Plant dragging uses a separate, unconnected visual preview; the authoritative plant remains anchored in its original cell until fusion succeeds, so targeting, firing, and zombie bites are not affected by pointer movement.
+- Seed packet recharge begins after a successful placement: Peashooter 5 seconds, Sunflower 5 seconds, and Wall-nut 20 seconds. Recharge state is shown on the seed cards and prevents reuse until ready.
+- Sun pickups expire after 15 seconds. Their outer rays rotate, but the small white specular shine remains fixed.
+- Zombie spawning begins after 30 seconds. Subsequent spawn intervals begin at 24 seconds, shorten gradually with elapsed run time by 0.015 seconds per elapsed second, and bottom out at 12 seconds.
+- Plant render priority is based on placement: lower lanes draw in front of upper lanes, and within a lane plants farther left draw in front of plants to their right. Zombies draw above plants in their own lane so biting remains visible.
+- After Sun Tower produces its normal three 50-sun pickups, it attracts all sun pickups inside the centered 3x3-cell area. Pickups fly toward the tower and add their value when they arrive.
 - Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
 - The health values are applied when a plant is created; fusion preserves the receiving plant's remaining health percentage while scaling it to the result's maximum health.
 - Visual identity: Wall-nut uses a relatively flat shell fill, scalloped side ridges, and no central seam. Tall-nut keeps its taller squared-off silhouette; Jugger-nut is the same Tall-nut design made substantially taller, not a separate armored character.
@@ -41,6 +46,9 @@
 - Wall-nut's face should not have decorative eyebrows ("nutbrows") or an extra circular facial mark. Its shell should stay relatively flat.
 - Tall-nut and Jugger-nut should use the simplified flat shell treatment and remain fully inside one battlefield tile; Jugger-nut is Tall-nut made taller, not wider/armored.
 - Peanut-style pea muzzles should be tan/brown to match the peanut flesh rather than green; avoid detached dark shell patches.
+- Pea-nut fires one projectile from each of its two muzzles in a single volley. Repeater and Gatling Pea projectile spacing should be visibly wide enough to read as separate peas.
+- Tall-nut uses its full 82-unit shell height and is shifted upward in its tile; Jugger-nut uses its full 116-unit shell height and is shifted further upward. Do not shrink them to prevent their base extending into the next tile. Wall-nut is nudged slightly upward to keep its base inside the tile.
+- Tall-nut and Jugger-nut should have one mouth, not two.
 
 ### Plant leveling and perks
 
