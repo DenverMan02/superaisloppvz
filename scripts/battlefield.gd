@@ -59,8 +59,7 @@ var _game_over: bool = false
 var _zombie_count: int = 0
 
 var _dragged_plant: Node2D
-var _drag_original_position: Vector2 = Vector2.ZERO
-var _drag_original_z_index: int = 0
+var _drag_visual_plant: Node2D
 var _foreground_tree: Node2D
 var _foreground_hud: Node2D
 
@@ -176,8 +175,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 
-	if event is InputEventMouseMotion and _dragged_plant != null:
-		_dragged_plant.position = get_local_mouse_position()
+	if event is InputEventMouseMotion and is_instance_valid(_drag_visual_plant):
+		# Move a visuals-only preview. The real plant stays in its cell so
+		# targeting, firing, and zombie biting never observe a dragged position.
+		_drag_visual_plant.position = get_local_mouse_position()
 		get_viewport().set_input_as_handled()
 
 
@@ -851,9 +852,21 @@ func _plant_at_point(point: Vector2, excluded_plant: Node2D = null) -> Node2D:
 
 func _begin_plant_drag(plant: Node2D) -> void:
 	_dragged_plant = plant
-	_drag_original_position = plant.position
-	_drag_original_z_index = plant.z_index
-	plant.z_index = 20
+
+	# Keep the real plant in its original cell for all gameplay systems. A
+	# separate, unconnected visual copy follows the pointer during the drag.
+	var preview := PlantScript.new() as Node2D
+	preview.set("plant_type", int(plant.get("plant_type")))
+	preview.set("lane_index", int(plant.get("lane_index")))
+	preview.set("column_index", int(plant.get("column_index")))
+	preview.set("cell_size", plant.get("cell_size"))
+	preview.z_index = 20
+	preview.position = plant.position
+	add_child(preview)
+	preview.set("health", float(plant.get("health")))
+
+	_drag_visual_plant = preview
+	plant.visible = false
 	_set_message("Drop this plant onto a compatible plant to fuse it.")
 
 
@@ -861,12 +874,20 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 	var source := _dragged_plant
 	if not is_instance_valid(source):
 		_dragged_plant = null
+		if is_instance_valid(_drag_visual_plant):
+			_drag_visual_plant.queue_free()
+		_drag_visual_plant = null
 		return
 
 	var target := _plant_at_point(drop_position, source)
 	var source_type := int(source.get("plant_type"))
-	source.position = _drag_original_position
-	source.z_index = _drag_original_z_index
+
+	# Restore the real plant exactly where it has always been. The preview has
+	# no signals and is not in the gameplay plant list, so it cannot fight.
+	source.visible = true
+	if is_instance_valid(_drag_visual_plant):
+		_drag_visual_plant.queue_free()
+	_drag_visual_plant = null
 	_dragged_plant = null
 
 	if target == null:
