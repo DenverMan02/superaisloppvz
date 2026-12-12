@@ -57,6 +57,8 @@ var _zombie_spawn_clock: float = 30.0
 var _sky_sun_spawn_clock: float = 10.0
 var _elapsed_time: float = 0.0
 var _is_fast_forward: bool = false
+var _shovel_active: bool = false
+var _debug_mode: bool = false
 var _seed_recharge_remaining: Dictionary = {}
 var _message: String = "Place base plants, then drag compatible plants together to fuse them."
 var _message_clock: float = 6.0
@@ -147,8 +149,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_select_seed_plant(7)
 			get_viewport().set_input_as_handled()
 			return
+		if event.keycode == KEY_F2:
+			_toggle_debug_mode()
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_ESCAPE:
 			_selected_plant = -1
+			_shovel_active = false
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
@@ -164,6 +171,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_game_speed()
 				get_viewport().set_input_as_handled()
 				return
+			if shovel_button_rect().has_point(mouse_position):
+				_toggle_shovel()
+				get_viewport().set_input_as_handled()
+				return
+			if debug_toggle_rect().has_point(mouse_position):
+				_toggle_debug_mode()
+				get_viewport().set_input_as_handled()
+				return
+			if _debug_mode:
+				for zombie_type in range(3):
+					if debug_spawn_button_rect(zombie_type).has_point(mouse_position):
+						_spawn_zombie(zombie_type)
+						get_viewport().set_input_as_handled()
+						return
 
 			if _collect_sun_at(mouse_position):
 				get_viewport().set_input_as_handled()
@@ -172,24 +193,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			for card_index in range(SEED_PLANT_TYPES.size()):
 				if _card_rect(card_index).has_point(mouse_position):
 					var card_plant_type := int(SEED_PLANT_TYPES[card_index])
-					var remaining_recharge := get_seed_recharge_remaining(card_plant_type)
 					_select_seed_plant(card_plant_type)
 					get_viewport().set_input_as_handled()
 					return
 
 			var clicked_plant := _plant_at_point(mouse_position)
 			if clicked_plant != null:
-				_begin_plant_drag(clicked_plant)
+				if _shovel_active:
+					_shovel_plant(clicked_plant)
+				elif _selected_plant >= 0:
+					_attempt_seed_fusion(clicked_plant, _selected_plant)
+				else:
+					_begin_plant_drag(clicked_plant)
 				get_viewport().set_input_as_handled()
 				return
 
 			if not _game_over:
 				var cell := _cell_at_point(mouse_position)
 				if cell.x >= 0:
-					_place_plant(cell)
+					if _shovel_active:
+						_set_message("Click a plant to remove it.")
+					else:
+						_place_plant(cell)
 					get_viewport().set_input_as_handled()
 		else:
-			if _dragged_plant != null:
+			if is_instance_valid(_dragged_plant):
 				_finish_plant_drag(mouse_position)
 				get_viewport().set_input_as_handled()
 				return
@@ -820,10 +848,51 @@ func speed_button_rect() -> Rect2:
 	return Rect2(Vector2(viewport_size.x - 78.0, 100.0), Vector2(56.0, 48.0))
 
 
+func shovel_button_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 142.0, 100.0), Vector2(56.0, 48.0))
+
+
+func debug_toggle_rect() -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 206.0, 100.0), Vector2(56.0, 48.0))
+
+
+func debug_spawn_button_rect(zombie_type: int) -> Rect2:
+	var viewport_size := get_viewport_rect().size
+	return Rect2(Vector2(viewport_size.x - 222.0 + float(zombie_type) * 72.0, 156.0), Vector2(68.0, 30.0))
+
+
 func _toggle_game_speed() -> void:
 	_is_fast_forward = not _is_fast_forward
 	Engine.time_scale = 1.5 if _is_fast_forward else 1.0
 	queue_redraw()
+
+
+func _toggle_shovel() -> void:
+	_shovel_active = not _shovel_active
+	if _shovel_active:
+		_selected_plant = -1
+		_set_message("Shovel selected. Click a plant to remove it.")
+	else:
+		_set_message("Shovel deselected.")
+	queue_redraw()
+
+
+func _toggle_debug_mode() -> void:
+	_debug_mode = not _debug_mode
+	_set_message("Debug zombie spawner enabled." if _debug_mode else "Debug mode disabled.")
+	queue_redraw()
+
+
+func _shovel_plant(plant: Node2D) -> void:
+	if not is_instance_valid(plant):
+		return
+	_plants.erase(plant)
+	plant.queue_free()
+	_set_message("%s removed." % PlantScript.name_for_type(int(plant.get("plant_type"))))
+
+
 
 
 func get_seed_recharge_seconds(plant_type: int) -> float:
@@ -842,12 +911,20 @@ func get_seed_recharge_remaining(plant_type: int) -> float:
 func _select_seed_plant(plant_type: int) -> void:
 	var remaining := get_seed_recharge_remaining(plant_type)
 	if remaining > 0.0:
+		if _selected_plant == plant_type:
+			_selected_plant = -1
 		_set_message("%s is recharging (%.0f seconds)." % [
 			PlantScript.name_for_type(plant_type),
 			ceilf(remaining)
 		])
+		queue_redraw()
 		return
-	_selected_plant = plant_type
+
+	_shovel_active = false
+	if _selected_plant == plant_type:
+		_selected_plant = -1
+	else:
+		_selected_plant = plant_type
 	queue_redraw()
 
 
@@ -887,31 +964,34 @@ func _place_plant(cell: Vector2i) -> void:
 		_set_message("Choose a seed packet first.")
 		return
 
-	var recharge_duration := get_seed_recharge_seconds(_selected_plant)
-	var recharge_remaining := get_seed_recharge_remaining(_selected_plant)
+	var selected_type := _selected_plant
+	var recharge_duration := get_seed_recharge_seconds(selected_type)
+	var recharge_remaining := get_seed_recharge_remaining(selected_type)
 	if recharge_remaining > 0.0:
+		_selected_plant = -1
 		_set_message("%s is recharging (%.0f seconds)." % [
-			PlantScript.name_for_type(_selected_plant),
+			PlantScript.name_for_type(selected_type),
 			ceilf(recharge_remaining)
 		])
+		queue_redraw()
 		return
 
 	for existing_plant in _plants:
-		if not is_instance_valid(existing_plant):
+		if not is_instance_valid(existing_plant) or existing_plant.is_queued_for_deletion():
 			continue
 		if int(existing_plant.get("lane_index")) == cell.y and int(existing_plant.get("column_index")) == cell.x:
-			_set_message("Drag a compatible plant onto this one to fuse.")
+			_attempt_seed_fusion(existing_plant, selected_type)
 			return
 
-	var cost: int = PlantScript.sun_cost_for_type(_selected_plant)
+	var cost: int = PlantScript.sun_cost_for_type(selected_type)
 	if sun_amount < cost:
-		_set_message("Not enough sun for %s." % PlantScript.name_for_type(_selected_plant))
+		_set_message("Not enough sun for %s." % PlantScript.name_for_type(selected_type))
 		return
 
 	var layout := _board_layout()
 	var tile_size: Vector2 = layout["cell_size"]
 	var plant := PlantScript.new() as Node2D
-	plant.set("plant_type", _selected_plant)
+	plant.set("plant_type", selected_type)
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
 	plant.set("cell_size", tile_size)
@@ -924,8 +1004,47 @@ func _place_plant(cell: Vector2i) -> void:
 	_plants.append(plant)
 	sun_amount -= cost
 	if recharge_duration > 0.0:
-		_seed_recharge_remaining[_selected_plant] = recharge_duration
-	_set_message("%s planted." % PlantScript.name_for_type(_selected_plant))
+		_seed_recharge_remaining[selected_type] = recharge_duration
+	_selected_plant = -1
+	_set_message("%s planted." % PlantScript.name_for_type(selected_type))
+	queue_redraw()
+
+
+func _attempt_seed_fusion(target: Node2D, seed_plant_type: int) -> void:
+	if not is_instance_valid(target) or target.is_queued_for_deletion():
+		return
+	var target_type := int(target.get("plant_type"))
+	var result_type: int = PlantScript.fusion_result_for_pair(seed_plant_type, target_type)
+	if result_type < 0:
+		_set_message("%s cannot fuse with %s." % [
+			PlantScript.name_for_type(seed_plant_type),
+			PlantScript.name_for_type(target_type)
+		])
+		return
+
+	var recharge_remaining := get_seed_recharge_remaining(seed_plant_type)
+	if recharge_remaining > 0.0:
+		_selected_plant = -1
+		_set_message("%s is recharging (%.0f seconds)." % [
+			PlantScript.name_for_type(seed_plant_type),
+			ceilf(recharge_remaining)
+		])
+		queue_redraw()
+		return
+
+	var cost: int = PlantScript.sun_cost_for_type(seed_plant_type)
+	if sun_amount < cost:
+		_set_message("Not enough sun for %s." % PlantScript.name_for_type(seed_plant_type))
+		return
+
+	target.call("set_plant_type", result_type)
+	sun_amount -= cost
+	var recharge_duration := get_seed_recharge_seconds(seed_plant_type)
+	if recharge_duration > 0.0:
+		_seed_recharge_remaining[seed_plant_type] = recharge_duration
+	_selected_plant = -1
+	_set_message("Fused into %s!" % PlantScript.name_for_type(result_type))
+	queue_redraw()
 
 
 func _plant_at_point(point: Vector2, excluded_plant: Node2D = null) -> Node2D:
@@ -1015,8 +1134,8 @@ func _choose_zombie_type() -> int:
 	return 2
 
 
-func _spawn_zombie() -> void:
-	var zombie_type := _choose_zombie_type()
+func _spawn_zombie(zombie_type_override: int = -1) -> void:
+	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 2)
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
 	var tile_size: Vector2 = layout["cell_size"]
