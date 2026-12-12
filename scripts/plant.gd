@@ -22,18 +22,30 @@ var _burst_clock: float = 0.0
 var _shots_remaining: int = 0
 var _total_shots_fired: int = 0
 var _production_clock: float = 0.0
+var _animation_time: float = 0.0
+var _animation_phase: float = 0.0
+var _blink_amount: float = 0.0
+var _shoot_recoil: float = 0.0
 
 
 func _ready() -> void:
 	_production_clock = _production_interval() * 0.55
+	_animation_phase = float((lane_index * 7 + column_index * 11) % 13) * 0.37
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	_animation_time += delta
+	var blink_phase := fposmod(_animation_time + _animation_phase, 4.6)
+	_blink_amount = sin(blink_phase / 0.16 * PI) if blink_phase < 0.16 else 0.0
+	_shoot_recoil = move_toward(_shoot_recoil, 0.0, delta * 7.0)
+
 	if is_shooter():
 		_process_shooter(delta)
 	else:
 		_process_sun_production(delta)
+
+	queue_redraw()
 
 
 static func name_for_type(value: int) -> String:
@@ -150,6 +162,7 @@ func _process_shooter(delta: float) -> void:
 		if _burst_clock <= 0.0:
 			var muzzle := global_position + Vector2(cell_size.x * 0.23, -cell_size.y * 0.16)
 			_total_shots_fired += 1
+			_shoot_recoil = 1.0
 			var solar_shot := plant_type == 6 and _total_shots_fired % 7 == 0
 			projectile_requested.emit(muzzle, lane_index, 20.0, 560.0, solar_shot)
 			_shots_remaining -= 1
@@ -231,6 +244,14 @@ func _production_amount() -> int:
 
 func _draw() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
+	var sway := sin(_animation_time * 1.35 + _animation_phase) * 0.025
+	var bob := sin(_animation_time * 2.2 + _animation_phase) * 1.2 * s
+	var pivot := Vector2(0.0, 29.0 * s)
+	var recoil := Vector2(-_shoot_recoil * 3.5 * s, bob)
+
+	# Rotate around the plant's base so stems and heads sway while the roots
+	# stay planted. A quick recoil gives each shot a little physical weight.
+	draw_set_transform(pivot - pivot.rotated(sway) + recoil, sway, Vector2.ONE)
 
 	match plant_type:
 		0:
@@ -247,6 +268,8 @@ func _draw() -> void:
 			_draw_sun_tower(s)
 		6:
 			_draw_solar_pea(s)
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 
@@ -372,8 +395,10 @@ func _draw_pea_head(
 			var eye_x := (-0.27 if eye_index == 0 else 0.16) * radius
 			var eye_y := -0.25 * radius + (2.0 * s if eye_index == 1 else 0.0)
 			var eye_center := center + Vector2(eye_x, eye_y)
-			_draw_ellipse(eye_center, 4.8 * s, 7.1 * s, Color("#111a14"), Color("#111a14"), 0.0)
-			_draw_ellipse(eye_center + Vector2(-0.8 * s, -1.2 * s), 1.7 * s, 2.7 * s, Color.WHITE, Color.WHITE, 0.0)
+			var eye_height := lerpf(7.1, 0.8, _blink_amount) * s
+			var shine_height := lerpf(2.7, 0.25, _blink_amount) * s
+			_draw_ellipse(eye_center, 4.8 * s, eye_height, Color("#111a14"), Color("#111a14"), 0.0)
+			_draw_ellipse(eye_center + Vector2(-0.8 * s, -1.2 * s), 1.7 * s, shine_height, Color.WHITE, Color.WHITE, 0.0)
 
 	if show_muzzle:
 		_draw_pea_muzzle(center, radius, s, solar_palette)
@@ -535,8 +560,10 @@ func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
 	for eye_side in range(2):
 		var eye_x := (-0.29 if eye_side == 0 else 0.29) * radius
 		var eye_center := center + Vector2(eye_x, -0.16 * radius)
-		_draw_ellipse(eye_center, 0.105 * radius, 0.20 * radius, Color("#271b16"), Color("#271b16"), 0.0)
-		_draw_ellipse(eye_center + Vector2(-0.025 * radius, -0.055 * radius), 0.035 * radius, 0.075 * radius, Color.WHITE, Color.WHITE, 0.0)
+		var eye_height := lerpf(0.20, 0.025, _blink_amount) * radius
+		var shine_height := lerpf(0.075, 0.008, _blink_amount) * radius
+		_draw_ellipse(eye_center, 0.105 * radius, eye_height, Color("#271b16"), Color("#271b16"), 0.0)
+		_draw_ellipse(eye_center + Vector2(-0.025 * radius, -0.055 * radius), 0.035 * radius, shine_height, Color.WHITE, Color.WHITE, 0.0)
 
 	draw_arc(
 		center + Vector2(0.0, radius * 0.13),
