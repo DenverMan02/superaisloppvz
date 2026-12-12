@@ -483,7 +483,7 @@ func _draw_solar_pea(s: float) -> void:
 	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-1.0 * s, -48.0 * s), s)
 	_draw_leaf(Vector2(-24.0 * s, -17.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 	var head_center := Vector2(-1.0 * s, -49.0 * s)
-	_draw_solar_petals(head_center, 37.0 * s, s)
+	_draw_solar_petals(head_center, 30.0 * s, s)
 	_draw_pea_head(head_center, 38.0 * s, Color("#e99a37"), s, true, true, true)
 
 
