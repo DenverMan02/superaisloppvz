@@ -179,7 +179,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_debug_mode()
 				get_viewport().set_input_as_handled()
 				return
-			if _debug_mode:
+			if _debug_mode and not _game_over:
 				for zombie_type in range(3):
 					if debug_spawn_button_rect(zombie_type).has_point(mouse_position):
 						_spawn_zombie(zombie_type)
@@ -888,9 +888,10 @@ func _toggle_debug_mode() -> void:
 func _shovel_plant(plant: Node2D) -> void:
 	if not is_instance_valid(plant):
 		return
+	var plant_name := PlantScript.name_for_type(int(plant.get("plant_type")))
 	_plants.erase(plant)
 	plant.queue_free()
-	_set_message("%s removed." % PlantScript.name_for_type(int(plant.get("plant_type"))))
+	_set_message("%s removed." % plant_name)
 
 
 
