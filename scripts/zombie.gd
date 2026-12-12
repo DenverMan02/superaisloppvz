@@ -58,7 +58,7 @@ func take_damage(amount: float) -> void:
 func _draw() -> void:
 	# The rendered reference is a tall, left-facing zombie: oversized grey-green
 	# head, huge uneven eyes, open jaw, brown jacket, striped tie, blue trousers.
-	_draw_zombie_ellipse(Vector2(1.0, 38.0), 22.0, 4.0, Color(0.08, 0.12, 0.08, 0.22), Color.TRANSPARENT, 0.0)
+	_draw_zombie_ellipse(Vector2(1.0, 38.0), 22.0, 4.0, Color(0.08, 0.12, 0.08, 0.22), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 
 	# Rear leg and forward leg, both in torn navy trousers.
 	_draw_zombie_polygon(
