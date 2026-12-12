@@ -817,13 +817,13 @@ func _card_rect(index: int) -> Rect2:
 
 func speed_button_rect() -> Rect2:
 	var viewport_size := get_viewport_rect().size
-	return Rect2(Vector2(viewport_size.x - 168.0, 101.0), Vector2(150.0, 38.0))
+	return Rect2(Vector2(viewport_size.x - 78.0, 100.0), Vector2(56.0, 48.0))
 
 
 func _toggle_game_speed() -> void:
 	_is_fast_forward = not _is_fast_forward
 	Engine.time_scale = 1.5 if _is_fast_forward else 1.0
-	_set_message("Game speed: 1.5x" if _is_fast_forward else "Game speed: 1x")
+	queue_redraw()
 
 
 func get_seed_recharge_seconds(plant_type: int) -> float:
@@ -915,10 +915,6 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
 	plant.set("cell_size", tile_size)
-	plant.set(
-		"tile_background_color",
-		tile_color_a if (cell.x + cell.y) % 2 == 0 else tile_color_b
-	)
 	plant.position = _cell_center(cell, layout) + Vector2(0.0, tile_size.y * 0.055)
 	plant.z_index = _plant_render_order(cell)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
@@ -944,6 +940,7 @@ func _plant_at_point(point: Vector2, excluded_plant: Node2D = null) -> Node2D:
 
 func _begin_plant_drag(plant: Node2D) -> void:
 	_dragged_plant = plant
+	plant.tree_exiting.connect(Callable(self, "_on_dragged_plant_tree_exiting"), CONNECT_ONE_SHOT)
 
 	# Keep the real plant in its original cell for all gameplay systems. A
 	# separate, unconnected visual copy follows the pointer during the drag.
@@ -952,7 +949,6 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	preview.set("lane_index", int(plant.get("lane_index")))
 	preview.set("column_index", int(plant.get("column_index")))
 	preview.set("cell_size", plant.get("cell_size"))
-	preview.set("tile_background_color", plant.get("tile_background_color"))
 	preview.z_index = 1500
 	preview.position = plant.position
 	add_child(preview)
@@ -963,13 +959,23 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	_set_message("Drop this plant onto a compatible plant to fuse it.")
 
 
+func _on_dragged_plant_tree_exiting() -> void:
+	# A plant can be destroyed while its visual drag preview is being held.
+	# Tear down the preview immediately so release never touches a freed node.
+	_cancel_plant_drag()
+
+
+func _cancel_plant_drag() -> void:
+	if is_instance_valid(_drag_visual_plant):
+		_drag_visual_plant.queue_free()
+	_drag_visual_plant = null
+	_dragged_plant = null
+
+
 func _finish_plant_drag(drop_position: Vector2) -> void:
 	var source := _dragged_plant
 	if not is_instance_valid(source):
-		_dragged_plant = null
-		if is_instance_valid(_drag_visual_plant):
-			_drag_visual_plant.queue_free()
-		_drag_visual_plant = null
+		_cancel_plant_drag()
 		return
 
 	var target := _plant_at_point(drop_position, source)
@@ -978,10 +984,7 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 	# Restore the real plant exactly where it has always been. The preview has
 	# no signals and is not in the gameplay plant list, so it cannot fight.
 	source.visible = true
-	if is_instance_valid(_drag_visual_plant):
-		_drag_visual_plant.queue_free()
-	_drag_visual_plant = null
-	_dragged_plant = null
+	_cancel_plant_drag()
 
 	if target == null:
 		return
@@ -998,7 +1001,22 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 	_set_message("Fused into %s!" % PlantScript.name_for_type(result_type))
 
 
+func _choose_zombie_type() -> int:
+	# Introduce tougher headgear gradually so the opening stays readable.
+	if _elapsed_time < 60.0:
+		return 0
+	if _elapsed_time < 120.0:
+		return 1 if randf() < 0.30 else 0
+	var roll := randf()
+	if roll < 0.55:
+		return 0
+	if roll < 0.85:
+		return 1
+	return 2
+
+
 func _spawn_zombie() -> void:
+	var zombie_type := _choose_zombie_type()
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
 	var tile_size: Vector2 = layout["cell_size"]
@@ -1008,6 +1026,7 @@ func _spawn_zombie() -> void:
 	var center_y := origin.y + float(lane) * (tile_size.y + gap) + tile_size.y * 0.5
 
 	var zombie := ZombieScript.new() as Node2D
+	zombie.set("zombie_type", zombie_type)
 	zombie.set("lane_index", lane)
 	# Keep zombies in front of plants in their own lane while preserving the
 	# same lower-lane-first depth ordering used by planted units.
@@ -1019,7 +1038,7 @@ func _spawn_zombie() -> void:
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
 	add_child(zombie)
 	_zombie_count += 1
-	_set_message("A basic zombie has entered lane %d." % (lane + 1))
+	_set_message("A %s has entered lane %d." % [ZombieScript.name_for_type(zombie_type), lane + 1])
 
 
 func _spawn_projectile(
@@ -1028,8 +1047,7 @@ func _spawn_projectile(
 	damage: float,
 	projectile_speed: float,
 	is_solar_pea: bool,
-	max_travel_distance: float,
-	sun_landing_position: Vector2
+	max_travel_distance: float
 ) -> void:
 	if _game_over:
 		return
@@ -1041,8 +1059,7 @@ func _spawn_projectile(
 	pea.set("speed", projectile_speed * (tile_size.x / 88.0))
 	pea.set("is_solar_pea", is_solar_pea)
 	pea.set("max_travel_distance", max_travel_distance)
-	pea.set("sun_landing_position", sun_landing_position)
-	pea.connect("solar_sun_requested", Callable(self, "_spawn_sun"))
+	pea.connect("solar_sun_requested", Callable(self, "_spawn_solar_sun"))
 	pea.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pea.global_position = origin
 	add_child(pea)
@@ -1059,6 +1076,27 @@ func _spawn_sun(origin: Vector2, amount: int, landing_position: Vector2) -> void
 	add_child(pickup)
 	pickup.call("begin_fall", origin, landing_position)
 	_sun_pickups.append(pickup)
+
+
+func _spawn_solar_sun(origin: Vector2, amount: int) -> void:
+	# Solar Pea sun belongs near the zombie hit, not back at the shooter.
+	_spawn_sun(origin, amount, _nearest_tile_center_for_point(origin))
+
+
+func _nearest_tile_center_for_point(point: Vector2) -> Vector2:
+	if lane_count <= 0 or column_count <= 0:
+		return point
+	var layout := _board_layout()
+	var nearest_position := to_global(_cell_center(Vector2i(0, 0), layout))
+	var nearest_distance := point.distance_squared_to(nearest_position)
+	for lane in range(lane_count):
+		for column in range(column_count):
+			var candidate := to_global(_cell_center(Vector2i(column, lane), layout))
+			var distance := point.distance_squared_to(candidate)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_position = candidate
+	return nearest_position
 
 
 func _spawn_sky_sun() -> void:
