@@ -10,7 +10,7 @@ const SunPickupScript = preload("res://scripts/sun_pickup.gd")
 const ForegroundTreeScript = preload("res://scripts/foreground_tree.gd")
 const BattlefieldHudScript = preload("res://scripts/battlefield_hud.gd")
 
-const SEED_PLANT_TYPES = [0, 3] # Peashooter, Sunflower
+const SEED_PLANT_TYPES = [0, 3, 7] # Peashooter, Sunflower, Wall-nut
 const CARD_WIDTH: float = 190.0
 const CARD_HEIGHT: float = 74.0
 const CARD_SPACING: float = 12.0
@@ -127,6 +127,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.keycode == KEY_2:
 			_selected_plant = 3
+			queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_3:
+			_selected_plant = 7
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
@@ -796,12 +801,14 @@ func _plant_icon_color(plant_type: int) -> Color:
 			return Color("#63b44e")
 		3:
 			return Color("#f3bf43")
+		7:
+			return Color("#a97843")
 	return Color.WHITE
 
 
 func _place_plant(cell: Vector2i) -> void:
 	if _selected_plant < 0:
-		_set_message("Choose Peashooter or Sunflower first.")
+		_set_message("Choose a seed packet first.")
 		return
 
 	for existing_plant in _plants:
@@ -847,7 +854,7 @@ func _begin_plant_drag(plant: Node2D) -> void:
 	_drag_original_position = plant.position
 	_drag_original_z_index = plant.z_index
 	plant.z_index = 20
-	_set_message("Drop this plant onto an identical one to fuse it.")
+	_set_message("Drop this plant onto a compatible plant to fuse it.")
 
 
 func _finish_plant_drag(drop_position: Vector2) -> void:
@@ -903,7 +910,8 @@ func _spawn_projectile(
 	lane_index: int,
 	damage: float,
 	projectile_speed: float,
-	is_solar_pea: bool
+	is_solar_pea: bool,
+	max_travel_distance: float
 ) -> void:
 	if _game_over:
 		return
@@ -914,6 +922,7 @@ func _spawn_projectile(
 	pea.set("damage", damage)
 	pea.set("speed", projectile_speed * (tile_size.x / 88.0))
 	pea.set("is_solar_pea", is_solar_pea)
+	pea.set("max_travel_distance", max_travel_distance)
 	pea.connect("solar_sun_requested", Callable(self, "_spawn_sun"))
 	pea.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0)
 	pea.global_position = origin
@@ -954,13 +963,16 @@ func _update_combat_targets() -> void:
 		if not is_instance_valid(plant):
 			continue
 		var has_target := false
+		var attack_range := float(plant.call("get_attack_range_pixels"))
 		for zombie_node in zombies:
 			if not is_instance_valid(zombie_node):
 				continue
 			var zombie := zombie_node as Node2D
 			if zombie == null:
 				continue
-			if int(zombie.get("lane_index")) == int(plant.get("lane_index")) and zombie.global_position.x > plant.global_position.x:
+			var distance := zombie.global_position.x - plant.global_position.x
+			var in_range := attack_range < 0.0 or distance <= attack_range
+			if int(zombie.get("lane_index")) == int(plant.get("lane_index")) and distance > 0.0 and in_range:
 				has_target = true
 				break
 		plant.call("set_target_available", has_target)
