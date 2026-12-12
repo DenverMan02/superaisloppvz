@@ -101,7 +101,10 @@ func _draw_seed_bank() -> void:
 		var is_selected := plant_type == selected_plant
 		var fill := Color("#29392d") if not is_selected else Color("#435c35")
 		var outline := Color("#60745b") if not is_selected else Color("#ffe078")
+		var recharge_remaining := float(battlefield.call("get_seed_recharge_remaining", plant_type))
 		draw_rect(rect, fill, true)
+		if recharge_remaining > 0.0:
+			draw_rect(rect, Color(0.0, 0.0, 0.0, 0.52), true)
 		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
 
 		var icon_color: Color = battlefield.call("_plant_icon_color", plant_type)
@@ -120,15 +123,33 @@ func _draw_seed_bank() -> void:
 				17,
 				Color("#f4f1df")
 			)
-			draw_string(
-				font,
-				rect.position + Vector2(54.0, 55.0),
-				"%d sun  [%d]" % [cost, card_index + 1],
-				HORIZONTAL_ALIGNMENT_LEFT,
-				CARD_WIDTH - 62.0,
-				15,
-				Color("#ffdc55")
-			)
+			if recharge_remaining > 0.0:
+				draw_string(
+					font,
+					rect.position + Vector2(54.0, 55.0),
+					"Recharging %.1fs" % recharge_remaining,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					CARD_WIDTH - 62.0,
+					15,
+					Color("#f1d58a")
+				)
+				var recharge_duration := float(battlefield.call("get_seed_recharge_seconds", plant_type))
+				var recharge_progress := 1.0 - clampf(recharge_remaining / maxf(recharge_duration, 0.01), 0.0, 1.0)
+				draw_rect(
+					Rect2(rect.position + Vector2(0.0, CARD_HEIGHT - 5.0), Vector2(CARD_WIDTH * recharge_progress, 4.0)),
+					Color("#edc65c"),
+					true
+				)
+			else:
+				draw_string(
+					font,
+					rect.position + Vector2(54.0, 55.0),
+					"%d sun  [%d]" % [cost, card_index + 1],
+					HORIZONTAL_ALIGNMENT_LEFT,
+					CARD_WIDTH - 62.0,
+					15,
+					Color("#ffdc55")
+				)
 
 
 func _card_rect(index: int) -> Rect2:
