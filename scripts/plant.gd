@@ -232,6 +232,14 @@ func _draw() -> void:
 			_draw_sun_tower(s)
 
 
+func _draw_ground_shadow(center: Vector2, radius_x: float, radius_y: float) -> void:
+	var points := PackedVector2Array()
+	for point_index in range(24):
+		var angle := TAU * float(point_index) / 24.0
+		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
+	draw_colored_polygon(points, Color(0.14, 0.25, 0.12, 0.30))
+
+
 func _ellipse_points(center: Vector2, radius_x: float, radius_y: float, rotation: float = 0.0) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for point_index in range(28):
