@@ -196,12 +196,12 @@ func _draw() -> void:
 				var offset_y := -height * 0.27 + float(nozzle) * height * 0.10
 				draw_line(Vector2(width * 0.08, offset_y), Vector2(width * 0.29, offset_y), dark_green, 4.0)
 				draw_circle(Vector2(width * 0.30, offset_y), 3.0, Color("#a8db68"))
-	3:
+		3:
 			_draw_sunflower_face(Vector2(0.0, -height * 0.13), width * 0.19)
-	4:
+		4:
 			_draw_sunflower_face(Vector2(-width * 0.16, -height * 0.13), width * 0.15)
 			_draw_sunflower_face(Vector2(width * 0.16, -height * 0.17), width * 0.15)
-	5:
+		5:
 			# Sun Tower is a taller, higher-output prototype. Its exact identity
 			# and production balance remain open for the design pass.
 			draw_rect(Rect2(-width * 0.18, -height * 0.28, width * 0.36, height * 0.55), Color("#527d3d"), true)
