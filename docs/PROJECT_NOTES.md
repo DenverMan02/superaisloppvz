@@ -33,6 +33,9 @@
 - Three-nut fires a three-projectile burst and currently shares Pea-nut's four-tile range restriction.
 - Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
 - The health values are applied when a plant is created; fusion preserves the receiving plant's remaining health percentage while scaling it to the result's maximum health.
+- Visual identity: Wall-nut uses a relatively flat shell fill, scalloped side ridges, and no central seam. Tall-nut keeps its taller squared-off silhouette; Jugger-nut is the same Tall-nut design made substantially taller, not a separate armored character.
+- Sunflower Seeds intentionally remains a Wall-nut with sunflower petals.
+- Pea-nut is one connected peanut-shaped plant body with an upper and lower head. Three-nut is also one connected plant body, adding a side-upper Repeater-derived head. Multiple faces/heads must not be drawn as separate miniature plants.
 
 ### Plant leveling and perks
 
