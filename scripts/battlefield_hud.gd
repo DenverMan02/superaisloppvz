@@ -3,7 +3,7 @@ extends Node2D
 ## HUD pass drawn above the foreground tree. Input is still handled by Battlefield.
 
 const PlantScript = preload("res://scripts/plant.gd")
-const SEED_PLANT_TYPES = [0, 3, 7]
+const SEED_PLANT_TYPES = [0, 3, 7, 13]
 const CARD_WIDTH: float = 190.0
 const CARD_HEIGHT: float = 74.0
 const CARD_SPACING: float = 12.0
@@ -83,7 +83,7 @@ func _draw() -> void:
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
-			"1/2/3 select or deselect   |   Click plants to fuse   |   Shovel removes one plant   |   Pause button freezes play   |   F2 debug",
+			"1/2/3/4 select or deselect   |   Click plants to fuse   |   Shovel removes one plant   |   Pause freezes play   |   F2 debug",
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			16,
