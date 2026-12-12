@@ -15,8 +15,8 @@ var plant_type: int = 0
 @export var cell_size: Vector2 = Vector2(88.0, 88.0)
 @export var health: float = 300.0
 
-# The element chart is not finalized yet. Keep this explicit and empty rather
-# than silently assigning a speculative elemental affinity to these plants.
+# The element chart is not finalized yet. Most plants remain unassigned, while
+# the Potato Mine family receives its explicitly approved internal "exploder" tag.
 @export var elements: Array[String] = []
 
 var _has_target: bool = false
@@ -386,7 +386,9 @@ func _emit_queued_shots() -> void:
 
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
 	var standard_muzzle: Vector2
-	if plant_type == 11:
+	if plant_type == 18:
+		standard_muzzle = Vector2(50.0, -42.0) * s
+	elif plant_type == 11:
 		# Pea-nut fires from both its upper and lower muzzles.
 		standard_muzzle = Vector2(13.6, -35.1) * s
 	elif plant_type == 12:
@@ -1550,13 +1552,16 @@ func _draw_bambazooka(s: float) -> void:
 	_draw_ellipse(Vector2(-7.0, -48.0) * s, 13.0 * s, 5.0 * s, Color("#a6ca4e"), Color("#4e7834"), 1.5 * s, -0.1)
 	draw_line(Vector2(-25.0, -22.0) * s, Vector2(24.0, -22.0) * s, Color("#d5d45b"), 4.0 * s)
 	draw_line(Vector2(-24.0, 17.0) * s, Vector2(23.0, 17.0) * s, Color("#d5d45b"), 4.0 * s)
+	var barrel_motion := Vector2(_shoot_stem_bend * 18.0 * s, -absf(_shoot_stem_bend) * 3.0 * s)
 	var barrel := PackedVector2Array([
 		Vector2(2.0, -47.0), Vector2(44.0, -60.0),
 		Vector2(57.0, -48.0), Vector2(49.0, -25.0),
 		Vector2(7.0, -30.0)
 	]) * s
+	for barrel_point_index in range(barrel.size()):
+		barrel[barrel_point_index] += barrel_motion
 	_draw_outlined_polygon(barrel, Color("#8ab849"), Color("#2c5932"), 4.0 * s)
-	_draw_ellipse(Vector2(50.0, -42.0) * s, 7.0 * s, 10.0 * s, Color("#1f422b"), Color("#294f31"), 2.0 * s, -0.35)
+	_draw_ellipse(Vector2(50.0, -42.0) * s + barrel_motion, 7.0 * s, 10.0 * s, Color("#1f422b"), Color("#294f31"), 2.0 * s, -0.35)
 	_draw_ellipse(Vector2(-12.0, -1.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
 	_draw_ellipse(Vector2(8.0, -3.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
 	_draw_ellipse(Vector2(-10.0, 1.0) * s, 2.5 * s, 4.0 * s, Color("#1d261a"), Color("#1d261a"), 0.0)
