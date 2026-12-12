@@ -621,44 +621,6 @@ func _draw_cloud(center: Vector2, size_multiplier: float) -> void:
 	)
 
 
-func _draw_seed_bank() -> void:
-	var font := ThemeDB.fallback_font
-	for card_index in range(SEED_PLANT_TYPES.size()):
-		var plant_type: int = int(SEED_PLANT_TYPES[card_index])
-		var rect := _card_rect(card_index)
-		var is_selected := plant_type == _selected_plant
-		var fill := Color("#29392d") if not is_selected else Color("#435c35")
-		var outline := Color("#60745b") if not is_selected else Color("#ffe078")
-		draw_rect(rect, fill, true)
-		draw_rect(rect, outline, false, 3.0 if is_selected else 1.5)
-
-		var icon_color := _plant_icon_color(plant_type)
-		draw_circle(rect.position + Vector2(27.0, 27.0), 15.0, icon_color)
-		draw_circle(rect.position + Vector2(22.0, 22.0), 4.0, Color("#e2f0b2"))
-
-		if font != null:
-			var plant_name: String = PlantScript.name_for_type(plant_type)
-			var cost: int = PlantScript.sun_cost_for_type(plant_type)
-			draw_string(
-				font,
-				rect.position + Vector2(54.0, 29.0),
-				plant_name,
-				HORIZONTAL_ALIGNMENT_LEFT,
-				CARD_WIDTH - 62.0,
-				17,
-				Color("#f4f1df")
-			)
-			draw_string(
-				font,
-				rect.position + Vector2(54.0, 55.0),
-				"%d sun  [%d]" % [cost, card_index + 1],
-				HORIZONTAL_ALIGNMENT_LEFT,
-				CARD_WIDTH - 62.0,
-				15,
-				Color("#ffdc55")
-			)
-
-
 func _draw_board() -> void:
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
