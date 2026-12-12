@@ -9,6 +9,11 @@ Instructions for AI coding agents working in this repository.
 - The repository currently contains the Godot project configuration, project icon, Git settings, README, and `github.py` Git helper.
 - Gameplay scope, mechanics, art direction, architecture, and progression are **not yet decided**. Treat them as open design questions, not established requirements.
 
+## Approved creative direction
+
+- **No conventional graphics or imported game-art sprites.** Visuals are to be generated procedurally in code and/or authored as custom SVG. Do not introduce raster sprites, downloaded art packs, or conventional external graphics unless the user explicitly changes this direction.
+- **Core gimmick: PVZ3-style plant fusion.** Plants can be fused with other plants in the same tier. The exact fusion rules, outcomes, limits, economy, and progression are still open design questions; do not assume or implement details until discussed.
+
 ## Working principles
 
 1. **Discuss before committing to major design decisions.** Do not invent a full game direction, core loop, progression model, mechanics, or content roster and then implement it as though it were approved.
