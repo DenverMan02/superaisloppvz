@@ -909,60 +909,12 @@ func _draw_tallnut(s: float) -> void:
 
 
 func _draw_juggernut(s: float) -> void:
+	# Jugger-nut is the same design language as Tall-nut, simply much taller.
+	# Keep the familiar shell, ridges, and stern face; only increase its stature.
 	_begin_nut_idle_transform(s, 1.3, 0.55)
-	_draw_tallnut_shell(59.0 * s, 78.0 * s, s, Color("#c98c32"))
-	_draw_nut_damage(59.0 * s, 78.0 * s, s)
-
-	# Three interlocking brow plates give Jugger-nut the heavy, armored
-	# silhouette in the supplied loading-screen reference.
-	var armor_outline := Color("#69421f")
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-57.0, -45.0) * s, Vector2(-47.0, -64.0) * s,
-			Vector2(-22.0, -67.0) * s, Vector2(-8.0, -53.0) * s,
-			Vector2(-10.0, -37.0) * s, Vector2(-52.0, -34.0) * s
-		]),
-		Color("#f1c25b"), armor_outline, 3.0 * s
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-22.0, -57.0) * s, Vector2(-5.0, -76.0) * s,
-			Vector2(20.0, -68.0) * s, Vector2(29.0, -49.0) * s,
-			Vector2(15.0, -36.0) * s, Vector2(-12.0, -38.0) * s
-		]),
-		Color("#f6cf68"), armor_outline, 3.0 * s
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(13.0, -49.0) * s, Vector2(29.0, -66.0) * s,
-			Vector2(51.0, -59.0) * s, Vector2(59.0, -37.0) * s,
-			Vector2(39.0, -30.0) * s, Vector2(17.0, -35.0) * s
-		]),
-		Color("#e9b84d"), armor_outline, 3.0 * s
-	)
-	# The face is recessed under the plates, with a wide, angry mouth.
-	_draw_ellipse(Vector2(-19.0, -17.0) * s, 13.0 * s, 6.0 * s, Color("#fff1c9"), Color("#6a421f"), 2.0 * s)
-	_draw_ellipse(Vector2(19.0, -17.0) * s, 13.0 * s, 6.0 * s, Color("#fff1c9"), Color("#6a421f"), 2.0 * s)
-	draw_circle(Vector2(-18.0, -16.0) * s, 3.0 * s, Color("#2b1a10"))
-	draw_circle(Vector2(18.0, -16.0) * s, 3.0 * s, Color("#2b1a10"))
-	draw_line(Vector2(-34.0, -27.0) * s, Vector2(-7.0, -24.0) * s, armor_outline, 5.0 * s)
-	draw_line(Vector2(7.0, -24.0) * s, Vector2(34.0, -27.0) * s, armor_outline, 5.0 * s)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-19.0, 1.0) * s, Vector2(-10.0, -7.0) * s,
-			Vector2(13.0, -7.0) * s, Vector2(23.0, 2.0) * s,
-			Vector2(18.0, 20.0) * s, Vector2(-13.0, 20.0) * s
-		]),
-		Color("#321d17"), Color("#69421f"), 2.0 * s
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-12.0, -6.0) * s, Vector2(0.0, -5.0) * s,
-			Vector2(11.0, -6.0) * s, Vector2(7.0, 1.0) * s,
-			Vector2(-8.0, 1.0) * s
-		]),
-		Color("#fff0cc"), Color("#fff0cc"), 0.0
-	)
+	_draw_tallnut_shell(59.0 * s, 116.0 * s, s, Color("#d9a13a"))
+	_draw_nut_damage(59.0 * s, 116.0 * s, s)
+	_draw_tallnut_face(59.0 * s, 116.0 * s, s)
 	_end_nut_idle_transform()
 
 
@@ -986,17 +938,89 @@ func _draw_sunflower_seeds(s: float) -> void:
 
 
 func _draw_pea_nut(s: float) -> void:
-	# Pea-nut is two joined peanut-shaped faces, not one walnut with a cannon.
-	_draw_peanut_lobe(Vector2(0.0, -34.0 * s), 36.0 * s, 43.0 * s, s, 0.2, 0.9)
-	_draw_peanut_lobe(Vector2(0.0, 35.0 * s), 43.0 * s, 48.0 * s, s, 1.1, 1.0)
+	_draw_multihead_peanut(s, false)
 
 
 func _draw_three_nut(s: float) -> void:
-	# Three-nut is a cluster of three individual nut faces, matching its
-	# three-lobed reference silhouette rather than a single shell with ports.
-	_draw_three_nut_head(Vector2(-22.0, -34.0) * s, 29.0 * s, 34.0 * s, s, 0.1, 1.0, 0)
-	_draw_three_nut_head(Vector2(23.0, -20.0) * s, 30.0 * s, 35.0 * s, s, 1.4, 0.95, 1)
-	_draw_three_nut_head(Vector2(0.0, 37.0) * s, 34.0 * s, 39.0 * s, s, 2.5, 1.05, 2)
+	_draw_multihead_peanut(s, true)
+
+
+func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
+	# Each hybrid is ONE connected plant body. The heads are separate faces
+	# attached to a shared peanut-shaped shell, not three miniature plants.
+	_begin_nut_idle_transform(s, 0.3, 0.85)
+
+	var body_points: PackedVector2Array
+	if has_third_head:
+		body_points = PackedVector2Array([
+			Vector2(-0.34, -1.00), Vector2(-0.02, -0.98),
+			Vector2(0.19, -0.79), Vector2(0.43, -0.91),
+			Vector2(0.79, -0.77), Vector2(0.98, -0.48),
+			Vector2(0.93, -0.20), Vector2(0.69, 0.02),
+			Vector2(0.59, 0.24), Vector2(0.84, 0.52),
+			Vector2(0.72, 0.83), Vector2(0.37, 1.00),
+			Vector2(-0.22, 0.98), Vector2(-0.67, 0.80),
+			Vector2(-0.94, 0.50), Vector2(-0.88, 0.19),
+			Vector2(-0.67, -0.02), Vector2(-0.82, -0.27),
+			Vector2(-0.95, -0.58), Vector2(-0.75, -0.87)
+		])
+	else:
+		body_points = PackedVector2Array([
+			Vector2(-0.39, -1.00), Vector2(0.13, -1.02),
+			Vector2(0.63, -0.82), Vector2(0.79, -0.53),
+			Vector2(0.51, -0.20), Vector2(0.43, 0.02),
+			Vector2(0.69, 0.31), Vector2(0.77, 0.62),
+			Vector2(0.49, 0.89), Vector2(0.06, 1.00),
+			Vector2(-0.47, 0.92), Vector2(-0.78, 0.65),
+			Vector2(-0.75, 0.34), Vector2(-0.49, 0.06),
+			Vector2(-0.51, -0.18), Vector2(-0.77, -0.48),
+			Vector2(-0.68, -0.82)
+		])
+
+	var body_size := Vector2(48.0, 76.0) * s
+	var scaled_body := PackedVector2Array()
+	for point in body_points:
+		scaled_body.append(point * body_size)
+	_draw_outlined_polygon(scaled_body, Color("#edc092"), Color("#754d2f"), 3.6 * s)
+
+	# A small number of soft shell patches give the plant its peanut texture
+	# without covering the shared body in excessive shading.
+	_draw_ellipse(Vector2(-14.0, -54.0) * s, 17.0 * s, 9.0 * s, Color("#f7d4a8"), Color("#f7d4a8"), 0.0, -0.25)
+	_draw_ellipse(Vector2(-23.0, 8.0) * s, 10.0 * s, 15.0 * s, Color("#d4a078"), Color("#d4a078"), 0.0, -0.25)
+	_draw_ellipse(Vector2(19.0, 49.0) * s, 13.0 * s, 10.0 * s, Color("#d4a078"), Color("#d4a078"), 0.0, -0.2)
+
+	_draw_nut_damage(48.0 * s, 76.0 * s, s)
+
+	if has_third_head:
+		# The extra upper-side head is the Repeater-derived head: smaller,
+		# more assertive, and marked by Repeater-style brows.
+		_draw_multihead_peanut_face(Vector2(-18.0, -43.0) * s, 25.0 * s, s, 0.2, false)
+		_draw_multihead_peanut_face(Vector2(27.0, -31.0) * s, 24.0 * s, s, 1.4, true)
+		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 30.0 * s, s, 2.7, false)
+	else:
+		_draw_multihead_peanut_face(Vector2(0.0, -40.0) * s, 29.0 * s, s, 0.4, false)
+		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 32.0 * s, s, 2.1, false)
+
+	_end_nut_idle_transform()
+
+
+func _draw_multihead_peanut_face(center: Vector2, size: float, s: float, phase: float, repeater_style: bool) -> void:
+	# Small, independent head motion stays attached to one continuous body.
+	var time_value := _animation_time * 2.15 + _animation_phase + phase
+	var bob := sin(time_value) * 1.4 * s
+	var tilt := sin(time_value * 0.62) * 0.018
+	draw_set_transform(center + Vector2(0.0, bob), tilt, Vector2.ONE)
+
+	# Peanut-inspired head shape with one large and one smaller eye.
+	_draw_nut_eye(Vector2(-0.25 * size, -0.17 * size), 0.27 * size, 0.30 * size, s, Vector2(0.12, 0.02))
+	_draw_nut_eye(Vector2(0.37 * size, -0.22 * size), 0.17 * size, 0.22 * size, s, Vector2(-0.04, 0.02))
+
+	if repeater_style:
+		draw_line(Vector2(-0.48, -0.52) * size, Vector2(-0.05, -0.43) * size, Color("#754d2f"), 3.2 * s)
+		draw_line(Vector2(0.16, -0.44) * size, Vector2(0.50, -0.55) * size, Color("#754d2f"), 3.2 * s)
+
+	_draw_nut_muzzle(Vector2(0.47 * size, 0.17 * size), 0.34 * size, s)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _begin_nut_idle_transform(s: float, phase: float, strength: float) -> void:
@@ -1025,6 +1049,8 @@ func _end_nut_idle_transform() -> void:
 
 
 func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
+	# Keep the iconic irregular Wall-nut outline and scalloped left shell edge,
+	# but use a much flatter fill with only a restrained highlight.
 	var points := PackedVector2Array([
 		Vector2(-0.39, -1.00) * Vector2(radius_x, radius_y),
 		Vector2(-0.72, -0.94) * Vector2(radius_x, radius_y),
@@ -1045,9 +1071,10 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 		Vector2(0.29, -0.94) * Vector2(radius_x, radius_y),
 		Vector2(-0.05, -0.96) * Vector2(radius_x, radius_y)
 	])
-	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.2 * s)
+	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.0 * s)
 
-	# The reference has layered scalloped shell ridges along the left edge.
+	# Two shallow, scalloped ridges remain along the left side, without deep
+	# dark shading or any line running down the middle of the nut.
 	var ridge_a := PackedVector2Array([
 		Vector2(-0.60, -0.91) * Vector2(radius_x, radius_y),
 		Vector2(-0.85, -0.72) * Vector2(radius_x, radius_y),
@@ -1057,52 +1084,17 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 		Vector2(-0.79, 0.39) * Vector2(radius_x, radius_y),
 		Vector2(-0.55, 0.73) * Vector2(radius_x, radius_y)
 	])
-	var ridge_b := PackedVector2Array([
-		Vector2(-0.73, -0.75) * Vector2(radius_x, radius_y),
-		Vector2(-0.91, -0.54) * Vector2(radius_x, radius_y),
-		Vector2(-0.82, -0.31) * Vector2(radius_x, radius_y),
-		Vector2(-0.94, -0.05) * Vector2(radius_x, radius_y),
-		Vector2(-0.83, 0.28) * Vector2(radius_x, radius_y),
-		Vector2(-0.66, 0.58) * Vector2(radius_x, radius_y)
-	])
-	draw_polyline(ridge_a, Color("#f2c96b"), 5.0 * s, true)
-	draw_polyline(ridge_b, Color("#8c5724"), 3.4 * s, true)
+	draw_polyline(ridge_a, Color("#f0c86c"), 4.2 * s, true)
 
-	# Large warm facets and darker lobes create the irregular walnut texture.
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-0.60, -0.73) * Vector2(radius_x, radius_y),
-			Vector2(-0.28, -0.91) * Vector2(radius_x, radius_y),
-			Vector2(0.10, -0.86) * Vector2(radius_x, radius_y),
-			Vector2(-0.13, -0.67) * Vector2(radius_x, radius_y),
-			Vector2(-0.53, -0.48) * Vector2(radius_x, radius_y)
-		]),
-		Color("#e9ba53"), Color("#e9ba53"), 0.0
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-0.77, 0.18) * Vector2(radius_x, radius_y),
-			Vector2(-0.43, 0.35) * Vector2(radius_x, radius_y),
-			Vector2(-0.30, 0.70) * Vector2(radius_x, radius_y),
-			Vector2(-0.62, 0.74) * Vector2(radius_x, radius_y),
-			Vector2(-0.82, 0.48) * Vector2(radius_x, radius_y)
-		]),
-		Color("#b9782b"), Color("#b9782b"), 0.0
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(0.20, 0.70) * Vector2(radius_x, radius_y),
-			Vector2(0.48, 0.57) * Vector2(radius_x, radius_y),
-			Vector2(0.75, 0.63) * Vector2(radius_x, radius_y),
-			Vector2(0.55, 0.86) * Vector2(radius_x, radius_y),
-			Vector2(0.22, 0.91) * Vector2(radius_x, radius_y)
-		]),
-		Color("#b8752d"), Color("#b8752d"), 0.0
-	)
-	draw_line(
-		Vector2(-0.14 * radius_x, -0.83 * radius_y),
-		Vector2(0.02 * radius_x, 0.84 * radius_y),
-		Color("#8a5727"), 2.0 * s
+	# One soft top highlight; no extra lower-shell facets.
+	_draw_ellipse(
+		Vector2(-0.18 * radius_x, -0.66 * radius_y),
+		0.36 * radius_x,
+		0.13 * radius_y,
+		Color("#e8b64b"),
+		Color("#e8b64b"),
+		0.0,
+		-0.25
 	)
 
 
