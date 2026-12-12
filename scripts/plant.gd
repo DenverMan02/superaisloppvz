@@ -246,20 +246,17 @@ func _process_shooter(delta: float) -> void:
 
 	if _shots_remaining > 0:
 		_burst_clock -= delta
-		if _burst_clock <= 0.0:
-			_total_shots_fired += 1
-			var solar_shot := plant_type == 6 and _total_shots_fired % 7 == 0
-			_queued_solar_shots.append(solar_shot)
-			_shots_remaining -= 1
-			_burst_clock = _burst_gap()
-			if _shots_remaining == 0:
-				_fire_clock = _fire_interval()
 		return
 
 	_fire_clock -= delta
 	if _fire_clock <= 0.0:
-		_shots_remaining = _shot_count()
-		_burst_clock = 0.0
+		# Queue the complete attack as one volley. Repeater and Gatling share
+		# one wind-up, one launch frame, and one recoil animation.
+		for shot_index in range(_shot_count()):
+			_total_shots_fired += 1
+			var solar_shot := plant_type == 6 and _total_shots_fired % 7 == 0
+			_queued_solar_shots.append(solar_shot)
+		_fire_clock = _fire_interval()
 
 
 func _process_shoot_animation(delta: float) -> void:
@@ -286,7 +283,7 @@ func _process_shoot_animation(delta: float) -> void:
 			var thrust_amount := clampf(_shoot_phase_clock / 0.10, 0.0, 1.0)
 			_shoot_stem_bend = lerpf(-0.25, 0.23, thrust_amount)
 			if _shoot_phase_clock >= 0.10:
-				_emit_queued_shot()
+				_emit_queued_shots()
 				_shoot_phase = 3
 				_shoot_phase_clock = 0.0
 		3:
@@ -298,31 +295,50 @@ func _process_shoot_animation(delta: float) -> void:
 				_shoot_stem_bend = 0.0
 
 
-func _emit_queued_shot() -> void:
+func _emit_queued_shots() -> void:
 	if _queued_solar_shots.is_empty():
 		return
 
-	var solar_shot: bool = _queued_solar_shots.pop_front()
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-	var muzzle_world: Vector2
+	var standard_muzzle: Vector2
 	if plant_type == 11 or plant_type == 12:
-		# Nut shooters have no stem; their muzzle is attached directly to the shell.
-		muzzle_world = Vector2(37.0 * s, -8.0 * s)
+		# Nut shooters have no stem; their muzzles are attached to the shared shell.
+		standard_muzzle = Vector2(37.0 * s, -8.0 * s)
 	else:
 		var stem_root := Vector2(0.0, 29.0 * s)
 		var head_center := _pea_head_center(s)
 		var stem_angle := _pea_stem_angle()
 		var head_world_center := stem_root + (head_center - stem_root).rotated(stem_angle)
-		var muzzle_offset := Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
-		muzzle_world = head_world_center + muzzle_offset
-	projectile_requested.emit(
-		to_global(muzzle_world),
-		lane_index,
-		_projectile_damage(),
-		560.0,
-		solar_shot,
-		_projectile_range_pixels()
-	)
+		standard_muzzle = head_world_center + Vector2(38.0 * s * 0.66, -38.0 * s * 0.02)
+
+	var volley_size := _queued_solar_shots.size()
+	for shot_index in range(volley_size):
+		var solar_shot: bool = _queued_solar_shots[shot_index]
+		var muzzle_position := standard_muzzle
+
+		if plant_type == 12:
+			# Three-nut fires from its three heads in the same attack.
+			var nut_head_muzzles := [
+				Vector2(13.6, -35.1),
+				Vector2(38.3, -27.0),
+				Vector2(15.0, 48.4)
+			]
+			muzzle_position = nut_head_muzzles[mini(shot_index, nut_head_muzzles.size() - 1)] * s
+		elif volley_size > 1:
+			# Space the peas into a short horizontal volley while launching
+			# every projectile on the same frame.
+			muzzle_position.x -= float(shot_index) * 11.0 * s
+
+		projectile_requested.emit(
+			to_global(muzzle_position),
+			lane_index,
+			_projectile_damage(),
+			560.0,
+			solar_shot,
+			_projectile_range_pixels()
+		)
+
+	_queued_solar_shots.clear()
 
 
 func _process_sun_production(delta: float) -> void:
@@ -901,20 +917,20 @@ func _draw_wallnut(s: float) -> void:
 
 
 func _draw_tallnut(s: float) -> void:
-	_begin_nut_idle_transform(s, 0.7, 0.75)
-	_draw_tallnut_shell(54.0 * s, 82.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(54.0 * s, 82.0 * s, s)
-	_draw_tallnut_face(54.0 * s, 82.0 * s, s)
+	_begin_nut_idle_transform(s, 0.7, 0.75, -5.0)
+	_draw_tallnut_shell(54.0 * s, 66.0 * s, s, Color("#d9a13a"))
+	_draw_nut_damage(54.0 * s, 66.0 * s, s)
+	_draw_tallnut_face(54.0 * s, 66.0 * s, s)
 	_end_nut_idle_transform()
 
 
 func _draw_juggernut(s: float) -> void:
 	# Jugger-nut is the same design language as Tall-nut, simply much taller.
 	# Keep the familiar shell, ridges, and stern face; only increase its stature.
-	_begin_nut_idle_transform(s, 1.3, 0.55)
-	_draw_tallnut_shell(59.0 * s, 116.0 * s, s, Color("#d9a13a"))
-	_draw_nut_damage(59.0 * s, 116.0 * s, s)
-	_draw_tallnut_face(59.0 * s, 116.0 * s, s)
+	_begin_nut_idle_transform(s, 1.3, 0.55, -8.0)
+	_draw_tallnut_shell(59.0 * s, 72.0 * s, s, Color("#d9a13a"))
+	_draw_nut_damage(59.0 * s, 72.0 * s, s)
+	_draw_tallnut_face(59.0 * s, 72.0 * s, s)
 	_end_nut_idle_transform()
 
 
@@ -1040,7 +1056,12 @@ func _draw_multihead_peanut_face(
 	draw_set_transform(body_offset, body_tilt, body_scale)
 
 
-func _begin_nut_idle_transform(s: float, phase: float, strength: float) -> void:
+func _begin_nut_idle_transform(
+	s: float,
+	phase: float,
+	strength: float,
+	vertical_offset: float = 0.0
+) -> void:
 	# Stemless nuts animate as a single solid body: gentle breathing, a soft
 	# vertical bob, and a little side-to-side weight shift.
 	var time_value := _animation_time * 2.0 + _animation_phase + phase
@@ -1048,7 +1069,7 @@ func _begin_nut_idle_transform(s: float, phase: float, strength: float) -> void:
 	var tilt := sin(time_value * 0.58) * 0.022 * strength
 	tilt += _shoot_stem_bend * 0.07
 	var bob := sin(time_value) * 1.8 * s * strength
-	draw_set_transform(Vector2(0.0, bob), tilt, Vector2(1.0 + breath, 1.0 - breath))
+	draw_set_transform(Vector2(0.0, vertical_offset * s + bob), tilt, Vector2(1.0 + breath, 1.0 - breath))
 
 
 func _begin_nut_part_transform(center: Vector2, s: float, phase: float, strength: float) -> void:
@@ -1116,8 +1137,8 @@ func _draw_walnut_shell(radius_x: float, radius_y: float, s: float, shell_color:
 
 
 func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color: Color) -> void:
-	# Squared-off, broad-shouldered silhouette, with the shell layers exposed
-	# down the left side just like the supplied Tall-nut render.
+	# Keep Tall-nut's tall, broad-shouldered silhouette while removing the
+	# unnecessary internal seam and layered shading from the first pass.
 	var points := PackedVector2Array([
 		Vector2(-0.66, -1.00) * Vector2(radius_x, radius_y),
 		Vector2(-0.23, -1.03) * Vector2(radius_x, radius_y),
@@ -1134,42 +1155,8 @@ func _draw_tallnut_shell(radius_x: float, radius_y: float, s: float, shell_color
 		Vector2(-0.96, -0.25) * Vector2(radius_x, radius_y),
 		Vector2(-0.85, -0.73) * Vector2(radius_x, radius_y)
 	])
-	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.4 * s)
+	_draw_outlined_polygon(points, shell_color, Color("#62401f"), 4.0 * s)
 
-	var side_ridge := PackedVector2Array([
-		Vector2(-0.57, -0.95) * Vector2(radius_x, radius_y),
-		Vector2(-0.82, -0.77) * Vector2(radius_x, radius_y),
-		Vector2(-0.76, -0.48) * Vector2(radius_x, radius_y),
-		Vector2(-0.91, -0.17) * Vector2(radius_x, radius_y),
-		Vector2(-0.84, 0.19) * Vector2(radius_x, radius_y),
-		Vector2(-0.72, 0.63) * Vector2(radius_x, radius_y),
-		Vector2(-0.43, 0.89) * Vector2(radius_x, radius_y)
-	])
-	draw_polyline(side_ridge, Color("#f3c86d"), 5.2 * s, true)
-	draw_line(
-		Vector2(-0.56 * radius_x, -0.80 * radius_y),
-		Vector2(-0.60 * radius_x, 0.83 * radius_y),
-		Color("#9b6429"), 2.6 * s
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(-0.52, -0.83) * Vector2(radius_x, radius_y),
-			Vector2(-0.18, -0.96) * Vector2(radius_x, radius_y),
-			Vector2(0.25, -0.92) * Vector2(radius_x, radius_y),
-			Vector2(0.02, -0.80) * Vector2(radius_x, radius_y),
-			Vector2(-0.39, -0.68) * Vector2(radius_x, radius_y)
-		]),
-		Color("#edc15d"), Color("#edc15d"), 0.0
-	)
-	_draw_outlined_polygon(
-		PackedVector2Array([
-			Vector2(0.42, 0.62) * Vector2(radius_x, radius_y),
-			Vector2(0.78, 0.47) * Vector2(radius_x, radius_y),
-			Vector2(0.72, 0.81) * Vector2(radius_x, radius_y),
-			Vector2(0.42, 0.93) * Vector2(radius_x, radius_y)
-		]),
-		Color("#b8792d"), Color("#b8792d"), 0.0
-	)
 
 
 func _draw_nut_damage(radius_x: float, radius_y: float, s: float) -> void:
@@ -1211,10 +1198,8 @@ func _draw_wallnut_face(radius_x: float, radius_y: float, s: float) -> void:
 	# shared with the stern Tall-nut face.
 	_draw_nut_eye(Vector2(-0.25 * radius_x, -0.14 * radius_y), 0.18 * radius_x, 0.18 * radius_y, s, Vector2(0.02, 0.02))
 	_draw_nut_eye(Vector2(0.27 * radius_x, -0.19 * radius_y), 0.15 * radius_x, 0.16 * radius_y, s, Vector2(0.02, 0.01))
-	draw_arc(Vector2(-0.26 * radius_x, -0.39 * radius_y), 0.16 * radius_x, 0.15, PI - 0.22, 18, Color("#956023"), 2.8 * s)
-	draw_arc(Vector2(0.30 * radius_x, -0.43 * radius_y), 0.13 * radius_x, 0.05, PI - 0.18, 18, Color("#956023"), 2.6 * s)
-	draw_line(Vector2(-0.04 * radius_x, 0.11 * radius_y), Vector2(0.04 * radius_x, 0.11 * radius_y), Color("#67401e"), 2.0 * s)
-	draw_arc(Vector2(0.02 * radius_x, 0.18 * radius_y), 0.14 * radius_x, 0.18, PI - 0.18, 16, Color("#6e431f"), 2.2 * s)
+	# Tiny, simple smile: no decorative brow arcs or odd circular marks.
+	draw_arc(Vector2(0.02 * radius_x, 0.16 * radius_y), 0.11 * radius_x, 0.18, PI - 0.18, 16, Color("#6e431f"), 2.0 * s)
 
 
 func _draw_tallnut_face(radius_x: float, radius_y: float, s: float) -> void:
