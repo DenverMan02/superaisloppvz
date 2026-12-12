@@ -11,6 +11,9 @@ signal reached_house
 var _target_plant: Node2D
 var _bite_clock: float = 0.55
 var _hit_flash: float = 0.0
+var _animation_time: float = 0.0
+var _walk_phase: float = 0.0
+var _bite_amount: float = 0.0
 
 
 func _ready() -> void:
@@ -19,15 +22,22 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_target_plant):
+	_animation_time += delta
+	var is_biting := is_instance_valid(_target_plant)
+
+	if is_biting:
 		_bite_clock -= delta
 		if _bite_clock <= 0.0:
 			if _target_plant.has_method("take_damage"):
 				_target_plant.call("take_damage", 60.0)
 			_bite_clock = 0.85
+		_bite_amount = (sin(_animation_time * 8.0) + 1.0) * 0.5
 	else:
 		_target_plant = null
 		position.x -= speed * delta
+		_bite_amount = move_toward(_bite_amount, 0.0, delta * 5.0)
+
+	_walk_phase += delta * (5.0 + speed * 0.035)
 
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(_hit_flash - delta, 0.0)
@@ -37,6 +47,9 @@ func _process(delta: float) -> void:
 	if position.x <= exit_x:
 		reached_house.emit()
 		queue_free()
+		return
+
+	queue_redraw()
 
 
 func set_target_plant(value: Node2D) -> void:
@@ -60,25 +73,39 @@ func _draw() -> void:
 	# silhouettes, clean outlines, and mostly flat colors.
 	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 
-	# Short legs and broad shoes.
+	# The shadow stays on the lawn while the body bobs above it.
+	var is_walking := not is_instance_valid(_target_plant)
+	var gait := sin(_walk_phase) if is_walking else 0.0
+	var left_stride := gait * 4.0
+	var right_stride := -gait * 4.0
+	var left_lift := maxf(gait, 0.0) * 3.0
+	var right_lift := maxf(-gait, 0.0) * 3.0
+	var body_bob := absf(sin(_walk_phase * 2.0)) * 1.4 if is_walking else sin(_animation_time * 6.0) * 0.7
+	draw_set_transform(Vector2(0.0, body_bob), 0.0, Vector2.ONE)
+
+	# Alternating feet give the zombie a clear, simple shuffling gait.
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-12.0, 1.0), Vector2(-2.0, 2.0), Vector2(-5.0, 25.0),
-			Vector2(-12.0, 29.0), Vector2(-18.0, 24.0)
+			Vector2(-12.0, 1.0), Vector2(-2.0, 2.0),
+			Vector2(-5.0 + left_stride, 25.0 - left_lift),
+			Vector2(-12.0 + left_stride, 29.0 - left_lift),
+			Vector2(-18.0 + left_stride, 24.0 - left_lift)
 		]),
 		Color("#3f5684"), Color("#354b70"), 2.0
 	)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(2.0, 2.0), Vector2(13.0, 0.0), Vector2(18.0, 22.0),
-			Vector2(13.0, 29.0), Vector2(6.0, 25.0)
+			Vector2(2.0, 2.0), Vector2(13.0, 0.0),
+			Vector2(18.0 + right_stride, 22.0 - right_lift),
+			Vector2(13.0 + right_stride, 29.0 - right_lift),
+			Vector2(6.0 + right_stride, 25.0 - right_lift)
 		]),
 		Color("#465b8a"), Color("#354b70"), 2.0
 	)
-	_draw_zombie_ellipse(Vector2(-17.0, 29.0), 11.0, 5.5, Color("#7b5737"), Color("#3d3528"), 2.0)
-	_draw_zombie_ellipse(Vector2(11.0, 29.0), 11.0, 5.5, Color("#87603a"), Color("#3d3528"), 2.0)
-	draw_line(Vector2(-25.0, 31.0), Vector2(-8.0, 31.0), Color("#30291f"), 1.7)
-	draw_line(Vector2(3.0, 31.0), Vector2(20.0, 31.0), Color("#30291f"), 1.7)
+	_draw_zombie_ellipse(Vector2(-17.0 + left_stride, 29.0 - left_lift), 11.0, 5.5, Color("#7b5737"), Color("#3d3528"), 2.0)
+	_draw_zombie_ellipse(Vector2(11.0 + right_stride, 29.0 - right_lift), 11.0, 5.5, Color("#87603a"), Color("#3d3528"), 2.0)
+	draw_line(Vector2(-25.0 + left_stride, 31.0 - left_lift), Vector2(-8.0 + left_stride, 31.0 - left_lift), Color("#30291f"), 1.7)
+	draw_line(Vector2(3.0 + right_stride, 31.0 - right_lift), Vector2(20.0 + right_stride, 31.0 - right_lift), Color("#30291f"), 1.7)
 
 	# Rounded jacket body.
 	_draw_zombie_polygon(
@@ -90,17 +117,22 @@ func _draw() -> void:
 		]),
 		Color("#805a3a"), Color("#48543e"), 2.4
 	)
-	# Simple sleeves and visible green hands.
-	draw_line(Vector2(-15.0, -30.0), Vector2(-21.0, -9.0), Color("#805a3a"), 8.0)
-	draw_line(Vector2(15.0, -30.0), Vector2(21.0, -8.0), Color("#805a3a"), 8.0)
-	draw_line(Vector2(-21.0, -10.0), Vector2(-23.0, 3.0), Color("#97a781"), 5.5)
-	draw_line(Vector2(21.0, -9.0), Vector2(23.0, 4.0), Color("#97a781"), 5.5)
-	_draw_zombie_ellipse(Vector2(-23.0, 5.0), 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
-	_draw_zombie_ellipse(Vector2(23.0, 6.0), 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
+	# Arms swing opposite the legs while walking, then settle while biting.
+	var arm_swing := gait * 5.0 if is_walking else sin(_animation_time * 5.0) * 1.0
+	var left_wrist := Vector2(-21.0 - arm_swing, -9.0)
+	var right_wrist := Vector2(21.0 + arm_swing, -8.0)
+	var left_hand := Vector2(-23.0 - arm_swing, 5.0)
+	var right_hand := Vector2(23.0 + arm_swing, 6.0)
+	draw_line(Vector2(-15.0, -30.0), left_wrist, Color("#805a3a"), 8.0)
+	draw_line(Vector2(15.0, -30.0), right_wrist, Color("#805a3a"), 8.0)
+	draw_line(left_wrist, left_hand + Vector2(0.0, -2.0), Color("#97a781"), 5.5)
+	draw_line(right_wrist, right_hand + Vector2(0.0, -2.0), Color("#97a781"), 5.5)
+	_draw_zombie_ellipse(left_hand, 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
+	_draw_zombie_ellipse(right_hand, 4.8, 5.5, Color("#a4b38e"), Color("#526249"), 1.4)
 	for finger in range(2):
 		var finger_offset := float(finger) * 3.0
-		draw_line(Vector2(-25.0 + finger_offset, 7.0), Vector2(-26.0 + finger_offset, 12.0), Color("#879b76"), 1.8)
-		draw_line(Vector2(22.0 + finger_offset, 8.0), Vector2(23.0 + finger_offset, 13.0), Color("#879b76"), 1.8)
+		draw_line(left_hand + Vector2(-2.0 + finger_offset, 2.0), left_hand + Vector2(-3.0 + finger_offset, 7.0), Color("#879b76"), 1.8)
+		draw_line(right_hand + Vector2(-1.0 + finger_offset, 2.0), right_hand + Vector2(finger_offset, 7.0), Color("#879b76"), 1.8)
 
 	# Shirt collar and simple tie.
 	_draw_zombie_polygon(
@@ -138,7 +170,8 @@ func _draw() -> void:
 	# The mouth sits well inside the round head silhouette, not on the jaw edge.
 	_draw_zombie_ellipse(Vector2(-21.0, -47.0), 1.6, 2.0, Color("#485640"), Color("#485640"), 0.0)
 	_draw_zombie_ellipse(Vector2(-16.0, -47.0), 1.4, 1.8, Color("#485640"), Color("#485640"), 0.0)
-	_draw_zombie_ellipse(Vector2(-14.0, -40.0), 6.6, 4.2, Color("#39252a"), Color("#39252a"), 0.0)
+	var mouth_height := lerpf(3.0, 6.2, _bite_amount)
+	_draw_zombie_ellipse(Vector2(-14.0, -40.0), 6.6, mouth_height, Color("#39252a"), Color("#39252a"), 0.0)
 	# A short upper tooth and tiny tongue remain completely inside the mouth.
 	_draw_zombie_polygon(
 		PackedVector2Array([
@@ -152,6 +185,7 @@ func _draw() -> void:
 	# A few hair tufts keep the silhouette lively without cluttering it.
 	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
 	draw_line(Vector2(-5.0, -80.0), Vector2(-6.0, -84.0), Color("#354033"), 2.2)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_zombie_polygon(points: PackedVector2Array, fill: Color, outline: Color, line_width: float) -> void:
