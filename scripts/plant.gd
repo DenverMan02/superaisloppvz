@@ -18,8 +18,6 @@ var plant_type: int = 0
 
 var _has_target: bool = false
 var _fire_clock: float = 0.0
-var _burst_clock: float = 0.0
-var _shots_remaining: int = 0
 var _total_shots_fired: int = 0
 var _production_clock: float = 0.0
 var _animation_time: float = 0.0
@@ -188,7 +186,6 @@ func set_plant_type(value: int) -> void:
 	_max_health = max_health_for_type(plant_type)
 	health = _max_health * health_ratio
 	_damage_since_sun = 0.0
-	_shots_remaining = 0
 	_total_shots_fired = 0
 	_fire_clock = 0.0
 	_queued_solar_shots.clear()
@@ -216,7 +213,6 @@ func get_attack_range_pixels() -> float:
 func set_target_available(value: bool) -> void:
 	_has_target = value
 	if not _has_target:
-		_shots_remaining = 0
 		_queued_solar_shots.clear()
 		_fire_clock = minf(_fire_clock, 0.12)
 
@@ -242,10 +238,6 @@ func take_damage(amount: float) -> void:
 
 func _process_shooter(delta: float) -> void:
 	if not _has_target:
-		return
-
-	if _shots_remaining > 0:
-		_burst_clock -= delta
 		return
 
 	_fire_clock -= delta
@@ -318,12 +310,13 @@ func _emit_queued_shots() -> void:
 
 		if plant_type == 12:
 			# Three-nut fires from its three heads in the same attack.
-			var nut_head_muzzles := [
-				Vector2(13.6, -35.1),
-				Vector2(38.3, -27.0),
-				Vector2(15.0, 48.4)
-			]
-			muzzle_position = nut_head_muzzles[mini(shot_index, nut_head_muzzles.size() - 1)] * s
+			match shot_index:
+				0:
+					muzzle_position = Vector2(-6.3, -38.8) * s
+				1:
+					muzzle_position = Vector2(38.3, -27.0) * s
+				_:
+					muzzle_position = Vector2(15.0, 48.4) * s
 		elif volley_size > 1:
 			# Space the peas into a short horizontal volley while launching
 			# every projectile on the same frame.
@@ -440,12 +433,6 @@ func _projectile_damage() -> float:
 
 func _projectile_range_pixels() -> float:
 	return get_attack_range_pixels()
-
-
-func _burst_gap() -> float:
-	if plant_type == 2:
-		return 0.11
-	return 0.16
 
 
 func _fire_interval() -> float:
@@ -1183,7 +1170,18 @@ func _draw_wallnut_face(radius_x: float, radius_y: float, s: float) -> void:
 	_draw_nut_eye(Vector2(-0.25 * radius_x, -0.14 * radius_y), 0.18 * radius_x, 0.18 * radius_y, s, Vector2(0.02, 0.02))
 	_draw_nut_eye(Vector2(0.27 * radius_x, -0.19 * radius_y), 0.15 * radius_x, 0.16 * radius_y, s, Vector2(0.02, 0.01))
 	# Tiny, simple smile: no decorative brow arcs or odd circular marks.
-	draw_arc(Vector2(0.02 * radius_x, 0.16 * radius_y), 0.11 * radius_x, 0.18, PI - 0.18, 16, Color("#6e431f"), 2.0 * s)
+	draw_line(
+		Vector2(-0.07 * radius_x, 0.16 * radius_y),
+		Vector2(0.0, 0.19 * radius_y),
+		Color("#6e431f"),
+		1.8 * s
+	)
+	draw_line(
+		Vector2(0.0, 0.19 * radius_y),
+		Vector2(0.07 * radius_x, 0.16 * radius_y),
+		Color("#6e431f"),
+		1.8 * s
+	)
 
 
 func _draw_tallnut_face(radius_x: float, radius_y: float, s: float) -> void:
