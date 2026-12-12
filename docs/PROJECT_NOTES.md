@@ -37,7 +37,11 @@
 - Sun pickups expire after 15 seconds. Their outer rays rotate, but the small white specular shine remains fixed.
 - Zombie spawning begins after 30 seconds. Subsequent spawn intervals begin at 24 seconds, shorten gradually with elapsed run time by 0.015 seconds per elapsed second, and bottom out at 12 seconds.
 - Plant render priority is based on placement: lower lanes draw in front of upper lanes, and within a lane plants farther left draw in front of plants to their right. Zombies draw above plants in their own lane so biting remains visible.
-- After Sun Tower produces its normal three 50-sun pickups, it attracts all sun pickups inside the centered 3x3-cell area. Pickups fly toward the tower and add their value when they arrive.
+- After Sun Tower produces two 25-sun pickups and one 50-sun pickup, it attracts all sun pickups whose landing tiles are inside the centered 3x3-cell area. Falling pickups land on their tile first, then fly toward the tower and add their value when they arrive.
+- Plant-generated sun falls onto the center of the tile belonging to the plant that produced it, including damage-generated Sunflower Seeds sun and Solar Pea bonus sun from projectile hits.
+- During daytime levels, a 25-sun pickup falls from the sky onto a random lawn tile every 10 seconds. Night levels disable these ambient sky drops; the level's `is_night_level` property controls this.
+- The HUD includes a clickable speed toggle between normal speed and 1.5x speed. This changes `Engine.time_scale` and resets to normal when a new battlefield scene loads.
+- Wall-nut family damage forms use irregular shell-contour notches cut out with the actual tile color, rather than detached dark polygons/rectangles.
 - Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
 - The health values are applied when a plant is created; fusion preserves the receiving plant's remaining health percentage while scaling it to the result's maximum health.
 - Visual identity: Wall-nut uses a relatively flat shell fill, scalloped side ridges, and no central seam. Tall-nut keeps its taller squared-off silhouette; Jugger-nut is the same Tall-nut design made substantially taller, not a separate armored character.
