@@ -3,10 +3,12 @@ extends Node2D
 ## A procedurally drawn plant with a small, data-driven set of prototype behaviors.
 
 signal projectile_requested(origin: Vector2, lane_index: int, damage: float, projectile_speed: float, is_solar_pea: bool, max_travel_distance: float)
+signal bambazooka_projectile_requested(origin: Vector2, lane_index: int)
+signal explosion_requested(source: Node2D, origin: Vector2, lane_index: int, plant_type: int)
 signal sun_produced(origin: Vector2, amount: int, landing_position: Vector2)
 signal sun_tower_collect_requested(origin: Vector2, lane_index: int, column_index: int)
 
-@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut")
+@export_enum("Peashooter", "Repeater", "Gatling Pea", "Sunflower", "Twin Sunflower", "Sun Tower", "Solar Pea", "Wall-nut", "Tall-nut", "Jugger-nut", "Sunflower Seeds", "Pea-nut", "Three-nut", "Potato Mine", "Devastater", "Mashed Destruction", "Golden Yukon", "Explode-O-Nut", "Bambazooka")
 var plant_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export_range(0, 29, 1) var column_index: int = 0
@@ -39,11 +41,15 @@ var _sun_animation_clock: float = 0.0
 var _sun_reach: float = 0.0
 var _max_health: float = 300.0
 var _damage_since_sun: float = 0.0
+var _arming_remaining: float = 0.0
+var _explosion_triggered: bool = false
 
 
 func _ready() -> void:
 	_max_health = max_health_for_type(plant_type)
 	health = _max_health
+	_configure_internal_elements()
+	_arming_remaining = 15.0 if plant_type == 13 else 0.0
 	_production_clock = _production_interval() * 0.55
 	_animation_phase = float((lane_index * 7 + column_index * 11) % 13) * 0.37
 	queue_redraw()
@@ -53,6 +59,8 @@ func _process(delta: float) -> void:
 	_animation_time += delta
 	var blink_phase := fposmod(_animation_time + _animation_phase, 4.6)
 	_blink_amount = sin(blink_phase / 0.16 * PI) if blink_phase < 0.16 else 0.0
+	if plant_type == 13 and _arming_remaining > 0.0:
+		_arming_remaining = maxf(_arming_remaining - delta, 0.0)
 
 	if is_shooter():
 		_process_shoot_animation(delta)
@@ -91,6 +99,18 @@ static func name_for_type(value: int) -> String:
 			return "Pea-nut"
 		12:
 			return "Three-nut"
+		13:
+			return "Potato Mine"
+		14:
+			return "Devastater"
+		15:
+			return "Mashed Destruction"
+		16:
+			return "Golden Yukon"
+		17:
+			return "Explode-O-Nut"
+		18:
+			return "Bambazooka"
 	return "Unknown"
 
 
@@ -113,6 +133,8 @@ static func sun_cost_for_type(value: int) -> int:
 			return 200
 		7:
 			return 50
+		13:
+			return 25
 	return 9999
 
 
@@ -122,11 +144,11 @@ func get_sun_cost() -> int:
 
 static func tier_for_type(value: int) -> int:
 	match value:
-		0, 3, 7:
+		0, 3, 7, 13:
 			return 1
-		1, 4, 6, 8, 10, 11:
+		1, 4, 6, 8, 10, 11, 14, 16, 17, 18:
 			return 2
-		2, 5, 9, 12:
+		2, 5, 9, 12, 15:
 			return 3
 	return 0
 
@@ -146,6 +168,18 @@ static func max_health_for_type(value: int) -> float:
 			return 1550.0
 		12:
 			return 2300.0
+		13:
+			return 300.0
+		14:
+			return 650.0
+		15:
+			return 950.0
+		16:
+			return 550.0
+		17:
+			return 1200.0
+		18:
+			return 450.0
 	return 300.0
 
 
@@ -164,6 +198,10 @@ static func fusion_result_for_type(value: int) -> int:
 			return 8
 		8:
 			return 9
+		13:
+			return 14
+		14:
+			return 15
 	return -1
 
 
@@ -177,6 +215,12 @@ static func fusion_result_for_pair(first_type: int, second_type: int) -> int:
 		return 11 # Pea-nut
 	if (first_type == 8 and second_type == 11) or (first_type == 11 and second_type == 8):
 		return 12 # Three-nut
+	if (first_type == 3 and second_type == 13) or (first_type == 13 and second_type == 3):
+		return 16 # Golden Yukon
+	if (first_type == 7 and second_type == 13) or (first_type == 13 and second_type == 7):
+		return 17 # Explode-O-Nut
+	if (first_type == 0 and second_type == 13) or (first_type == 13 and second_type == 0):
+		return 18 # Bambazooka
 	if first_type != second_type:
 		return -1
 	return fusion_result_for_type(first_type)
@@ -186,6 +230,9 @@ func set_plant_type(value: int) -> void:
 	_max_health = max_health_for_type(plant_type)
 	# Fusion is a full restoration: the resulting plant starts at max health.
 	health = _max_health
+	_configure_internal_elements()
+	_arming_remaining = 15.0 if plant_type == 13 else 0.0
+	_explosion_triggered = false
 	_damage_since_sun = 0.0
 	_total_shots_fired = 0
 	_fire_clock = 0.0
@@ -200,8 +247,49 @@ func set_plant_type(value: int) -> void:
 	queue_redraw()
 
 
+func _configure_internal_elements() -> void:
+	# The whole Potato Mine family carries this internal tag. Trigger behavior
+	# is still explicit per plant type and is not inherited from this element.
+	elements.clear()
+	if plant_type >= 13 and plant_type <= 18:
+		elements.append("exploder")
+
+
+func is_contact_explosive() -> bool:
+	return plant_type == 13 or plant_type == 14 or plant_type == 15 or plant_type == 16
+
+
+func is_armed() -> bool:
+	return plant_type != 13 or _arming_remaining <= 0.0
+
+
+func get_arming_progress() -> float:
+	if plant_type != 13:
+		return 1.0
+	return 1.0 - clampf(_arming_remaining / 15.0, 0.0, 1.0)
+
+
+func trigger_contact_explosion() -> bool:
+	if _explosion_triggered or not is_contact_explosive() or not is_armed():
+		return false
+	_explosion_triggered = true
+	explosion_requested.emit(self, global_position, lane_index, plant_type)
+	return true
+
+
+static func explosion_radius_in_tiles(value: int) -> int:
+	match value:
+		13, 16:
+			return 0
+		14, 17:
+			return 1
+		15:
+			return 2
+	return -1
+
+
 func is_shooter() -> bool:
-	return plant_type == 0 or plant_type == 1 or plant_type == 2 or plant_type == 6 or plant_type == 11 or plant_type == 12
+	return plant_type == 0 or plant_type == 1 or plant_type == 2 or plant_type == 6 or plant_type == 11 or plant_type == 12 or plant_type == 18
 
 
 func get_attack_range_pixels() -> float:
@@ -233,6 +321,9 @@ func take_damage(amount: float) -> void:
 			sun_produced.emit(spawn_position, 25, _sun_landing_position())
 
 	if health <= 0.0:
+		if plant_type == 17 and not _explosion_triggered:
+			_explosion_triggered = true
+			explosion_requested.emit(self, global_position, lane_index, plant_type)
 		queue_free()
 	else:
 		queue_redraw()
@@ -264,19 +355,19 @@ func _process_shoot_animation(delta: float) -> void:
 	_shoot_phase_clock += delta
 	match _shoot_phase:
 		1:
-			# Wind the whole upper stem backward. The head follows the stalk
-			# tip but is drawn independently at zero rotation.
-			var pull_amount := clampf(_shoot_phase_clock / 0.14, 0.0, 1.0)
+			# Bambazooka has a deliberately longer wind-up before firing.
+			var windup_duration := 0.52 if plant_type == 18 else 0.14
+			var pull_amount := clampf(_shoot_phase_clock / windup_duration, 0.0, 1.0)
 			pull_amount = pull_amount * pull_amount * (3.0 - 2.0 * pull_amount)
 			_shoot_stem_bend = lerpf(0.0, -0.25, pull_amount)
-			if _shoot_phase_clock >= 0.14:
+			if _shoot_phase_clock >= windup_duration:
 				_shoot_phase = 2
 				_shoot_phase_clock = 0.0
 		2:
-			# Reverse through neutral and go past it into a forward snap.
-			var thrust_amount := clampf(_shoot_phase_clock / 0.10, 0.0, 1.0)
+			var thrust_duration := 0.16 if plant_type == 18 else 0.10
+			var thrust_amount := clampf(_shoot_phase_clock / thrust_duration, 0.0, 1.0)
 			_shoot_stem_bend = lerpf(-0.25, 0.23, thrust_amount)
-			if _shoot_phase_clock >= 0.10:
+			if _shoot_phase_clock >= thrust_duration:
 				_emit_queued_shots()
 				_shoot_phase = 3
 				_shoot_phase_clock = 0.0
@@ -329,14 +420,17 @@ func _emit_queued_shots() -> void:
 			# Separate each pea clearly instead of stacking the volley tightly.
 			muzzle_position.x -= float(shot_index) * 24.0 * s
 
-		projectile_requested.emit(
-			to_global(muzzle_position),
-			lane_index,
-			_projectile_damage(),
-			560.0,
-			solar_shot,
-			_projectile_range_pixels()
-		)
+		if plant_type == 18:
+			bambazooka_projectile_requested.emit(to_global(muzzle_position), lane_index)
+		else:
+			projectile_requested.emit(
+				to_global(muzzle_position),
+				lane_index,
+				_projectile_damage(),
+				560.0,
+				solar_shot,
+				_projectile_range_pixels()
+			)
 
 	_queued_solar_shots.clear()
 
@@ -452,6 +546,8 @@ func _projectile_range_pixels() -> float:
 func _fire_interval() -> float:
 	if plant_type == 2 or plant_type == 12:
 		return 1.55
+	if plant_type == 18:
+		return 4.0
 	return 1.35
 
 
@@ -517,6 +613,18 @@ func _draw() -> void:
 			_draw_pea_nut(s)
 		12:
 			_draw_three_nut(s)
+		13:
+			_draw_potato_mine(s)
+		14:
+			_draw_devastater(s)
+		15:
+			_draw_mashed_destruction(s)
+		16:
+			_draw_golden_yukon(s)
+		17:
+			_draw_explode_o_nut(s)
+		18:
+			_draw_bambazooka(s)
 
 
 
@@ -1318,3 +1426,141 @@ func _draw_nut_muzzle(center: Vector2, radius: float, s: float) -> void:
 	_draw_ellipse(center + Vector2(-radius * 0.12, -radius * 0.18), radius * 0.74, radius * 0.65, Color("#f3c99e"), Color("#a97650"), 1.5 * s)
 	_draw_ellipse(center + Vector2(radius * 0.12, radius * 0.06), radius * 0.25, radius * 0.30, Color("#33231b"), Color("#33231b"), 0.0)
 	_draw_ellipse(center + Vector2(-radius * 0.22, -radius * 0.34), radius * 0.18, radius * 0.10, Color("#fff0d7"), Color("#fff0d7"), 0.0, -0.35)
+
+
+
+func _draw_mine_rocks(s: float, dark: Color = Color("#6d3928")) -> void:
+	var centers: Array[Vector2] = [
+		Vector2(-48.0, 27.0), Vector2(-32.0, 39.0),
+		Vector2(-10.0, 43.0), Vector2(16.0, 41.0),
+		Vector2(39.0, 32.0), Vector2(52.0, 19.0)
+	]
+	var radii: Array[Vector2] = [
+		Vector2(18.0, 13.0), Vector2(21.0, 15.0),
+		Vector2(22.0, 14.0), Vector2(24.0, 15.0),
+		Vector2(21.0, 15.0), Vector2(16.0, 12.0)
+	]
+	for rock_index in range(centers.size()):
+		var rock_color := dark.lightened(0.08 if rock_index % 2 == 0 else 0.0)
+		_draw_ellipse(centers[rock_index] * s, radii[rock_index].x * s, radii[rock_index].y * s, rock_color, Color("#48251f"), 2.8 * s)
+
+
+func _draw_mine_button(base: Vector2, stem_height: float, radius: float, s: float) -> void:
+	var top := base - Vector2(0.0, stem_height)
+	draw_line(base, top, Color("#382c2a"), 10.0 * s)
+	draw_line(base + Vector2(-1.5 * s, 0.0), top + Vector2(-1.5 * s, 0.0), Color("#77736e"), 5.0 * s)
+	_draw_ellipse(top, radius * 1.12, radius * 0.80, Color("#7d1013"), Color("#4a1112"), 2.5 * s)
+	_draw_ellipse(top + Vector2(-1.0 * s, -2.0 * s), radius * 0.88, radius * 0.60, Color("#f32125"), Color("#a80c13"), 1.8 * s)
+	_draw_ellipse(top + Vector2(-radius * 0.28, -radius * 0.25), radius * 0.24, radius * 0.16, Color("#fff1dc"), Color("#fff1dc"), 0.0)
+
+
+func _draw_mine_head(
+	center: Vector2,
+	radius: float,
+	s: float,
+	body_color: Color,
+	stem_height: float,
+	expression: int = 0
+) -> void:
+	var outline := Color("#70432c")
+	_draw_ellipse(center + Vector2(0.0, 3.0 * s), radius * 1.08, radius * 0.94, Color("#9a5b32"), Color("#5d3022"), 3.4 * s)
+	_draw_ellipse(center, radius, radius * 0.88, body_color, outline, 3.0 * s)
+	_draw_ellipse(center + Vector2(-radius * 0.38, -radius * 0.43), radius * 0.22, radius * 0.095, body_color.lightened(0.22), body_color.lightened(0.22), 0.0, -0.35)
+	_draw_ellipse(center + Vector2(radius * 0.38, -radius * 0.24), radius * 0.11, radius * 0.07, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+	_draw_ellipse(center + Vector2(-radius * 0.55, radius * 0.16), radius * 0.10, radius * 0.075, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+
+	var eye_y := -radius * 0.12
+	for eye_index in range(2):
+		var eye_x := (-0.28 if eye_index == 0 else 0.28) * radius
+		var eye_center := center + Vector2(eye_x, eye_y + (3.0 * s if eye_index == 1 else 0.0))
+		_draw_ellipse(eye_center + Vector2(0.0, 1.5 * s), radius * 0.19, radius * 0.25, Color("#663a2b"), Color("#663a2b"), 1.0 * s)
+		_draw_ellipse(eye_center, radius * 0.15, radius * 0.21, Color("#fff7dc"), Color("#784b34"), 1.6 * s)
+		_draw_ellipse(eye_center + Vector2(2.0 * s, 2.0 * s), radius * 0.065, radius * 0.105, Color("#241914"), Color("#241914"), 0.0)
+		_draw_ellipse(eye_center + Vector2(0.0, -radius * 0.08), radius * 0.038, radius * 0.045, Color.WHITE, Color.WHITE, 0.0)
+
+	if expression > 0:
+		draw_line(center + Vector2(-radius * 0.48, -radius * 0.42), center + Vector2(-radius * 0.05, -radius * 0.31), outline, 3.4 * s)
+		draw_line(center + Vector2(radius * 0.05, -radius * 0.31), center + Vector2(radius * 0.48, -radius * 0.42), outline, 3.4 * s)
+		_draw_ellipse(center + Vector2(0.0, radius * 0.35), radius * 0.18, radius * 0.10, Color("#3d211b"), Color("#3d211b"), 0.0)
+	else:
+		_draw_ellipse(center + Vector2(0.0, radius * 0.34), radius * 0.17, radius * 0.085, Color("#4b2920"), Color("#4b2920"), 0.0)
+		draw_line(center + Vector2(-radius * 0.11, radius * 0.30), center + Vector2(0.0, radius * 0.39), Color("#fff3dc"), 1.8 * s)
+		draw_line(center + Vector2(0.0, radius * 0.39), center + Vector2(radius * 0.11, radius * 0.30), Color("#fff3dc"), 1.8 * s)
+
+	_draw_mine_button(center + Vector2(0.0, -radius * 0.76), stem_height, radius * 0.34, s)
+
+
+func _draw_potato_mine(s: float) -> void:
+	_draw_mine_rocks(s)
+	var stem_height := lerpf(3.0, 38.0, get_arming_progress()) * s
+	_draw_mine_head(Vector2(0.0, -2.0 * s), 53.0 * s, s, Color("#efcf78"), stem_height)
+
+
+func _draw_devastater(s: float) -> void:
+	_draw_mine_rocks(s)
+	_draw_mine_head(Vector2(-27.0 * s, 2.0 * s), 43.0 * s, s, Color("#efcf78"), 31.0 * s)
+	_draw_mine_head(Vector2(27.0 * s, 2.0 * s), 43.0 * s, s, Color("#f1d78d"), 34.0 * s)
+
+
+func _draw_mashed_destruction(s: float) -> void:
+	_draw_mine_rocks(s, Color("#723329"))
+	var flame_colors: Array[Color] = [Color("#b9472f"), Color("#e36a39"), Color("#ef9b43")]
+	for flame_index in range(9):
+		var angle := PI + float(flame_index) * PI / 8.0
+		var direction := Vector2(cos(angle), sin(angle))
+		var base := direction * 47.0 * s + Vector2(0.0, 11.0 * s)
+		var tip := base + direction * 22.0 * s + Vector2(0.0, -5.0 * s)
+		var side := Vector2(-direction.y, direction.x) * 10.0 * s
+		_draw_outlined_polygon(PackedVector2Array([base - side, tip, base + side]), flame_colors[flame_index % flame_colors.size()], Color("#6d2b28"), 2.0 * s)
+	_draw_mine_head(Vector2(0.0, 4.0 * s), 59.0 * s, s, Color("#dc8756"), 47.0 * s, 1)
+	_draw_mine_button(Vector2(-38.0 * s, -26.0 * s), 26.0 * s, 12.0 * s, s)
+	_draw_mine_button(Vector2(39.0 * s, -24.0 * s), 30.0 * s, 12.0 * s, s)
+
+
+func _draw_golden_yukon(s: float) -> void:
+	for petal_index in range(12):
+		var angle := TAU * float(petal_index) / 12.0
+		var direction := Vector2(cos(angle), sin(angle))
+		var petal_center := direction * 48.0 * s + Vector2(0.0, -4.0 * s)
+		_draw_ellipse(petal_center, 11.0 * s, 22.0 * s, Color("#ffd447") if petal_index % 2 == 0 else Color("#f6b927"), Color("#c78522"), 2.0 * s, angle - PI * 0.5)
+	_draw_leaf(Vector2(-38.0 * s, 29.0 * s), 42.0 * s, 14.0 * s, PI + 0.12, s)
+	_draw_leaf(Vector2(39.0 * s, 29.0 * s), 42.0 * s, 14.0 * s, -0.12, s)
+	_draw_mine_head(Vector2(0.0, 1.0 * s), 41.0 * s, s, Color("#e6ad48"), 34.0 * s)
+
+
+func _draw_explode_o_nut(s: float) -> void:
+	_draw_mine_rocks(s, Color("#8b3d2a"))
+	_begin_nut_idle_transform(s, 0.2, 0.9, -5.0)
+	_draw_walnut_shell(53.0 * s, 68.0 * s, s, Color("#cf6845"))
+	_draw_tallnut_face(53.0 * s, 68.0 * s, s)
+	_end_nut_idle_transform()
+	_draw_mine_button(Vector2(0.0, -60.0 * s), 28.0 * s, 13.0 * s, s)
+
+
+func _draw_bambazooka(s: float) -> void:
+	_draw_base_rosette(s)
+	# A thick bamboo stalk forms the body, with visible joints and a side-facing launcher.
+	var body := PackedVector2Array([
+		Vector2(-25.0, 28.0), Vector2(-29.0, -35.0),
+		Vector2(-20.0, -57.0), Vector2(8.0, -62.0),
+		Vector2(26.0, -43.0), Vector2(24.0, 27.0),
+		Vector2(9.0, 37.0), Vector2(-13.0, 36.0)
+	]) * s
+	_draw_outlined_polygon(body, Color("#72a83c"), Color("#285632"), 4.0 * s)
+	_draw_ellipse(Vector2(-7.0, -48.0) * s, 13.0 * s, 5.0 * s, Color("#a6ca4e"), Color("#4e7834"), 1.5 * s, -0.1)
+	draw_line(Vector2(-25.0, -22.0) * s, Vector2(24.0, -22.0) * s, Color("#d5d45b"), 4.0 * s)
+	draw_line(Vector2(-24.0, 17.0) * s, Vector2(23.0, 17.0) * s, Color("#d5d45b"), 4.0 * s)
+	var barrel := PackedVector2Array([
+		Vector2(2.0, -47.0), Vector2(44.0, -60.0),
+		Vector2(57.0, -48.0), Vector2(49.0, -25.0),
+		Vector2(7.0, -30.0)
+	]) * s
+	_draw_outlined_polygon(barrel, Color("#8ab849"), Color("#2c5932"), 4.0 * s)
+	_draw_ellipse(Vector2(50.0, -42.0) * s, 7.0 * s, 10.0 * s, Color("#1f422b"), Color("#294f31"), 2.0 * s, -0.35)
+	_draw_ellipse(Vector2(-12.0, -1.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
+	_draw_ellipse(Vector2(8.0, -3.0) * s, 7.0 * s, 10.0 * s, Color("#fff6d8"), Color("#31562f"), 1.6 * s)
+	_draw_ellipse(Vector2(-10.0, 1.0) * s, 2.5 * s, 4.0 * s, Color("#1d261a"), Color("#1d261a"), 0.0)
+	_draw_ellipse(Vector2(10.0, -1.0) * s, 2.5 * s, 4.0 * s, Color("#1d261a"), Color("#1d261a"), 0.0)
+	draw_line(Vector2(-19.0, -12.0) * s, Vector2(-4.0, -10.0) * s, Color("#28502d"), 3.0 * s)
+	draw_line(Vector2(3.0, -10.0) * s, Vector2(18.0, -13.0) * s, Color("#28502d"), 3.0 * s)
+	_draw_ellipse(Vector2(1.0, 12.0) * s, 8.0 * s, 3.0 * s, Color("#29422a"), Color("#29422a"), 0.0)
