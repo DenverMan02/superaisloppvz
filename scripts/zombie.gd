@@ -157,6 +157,10 @@ func _process(delta: float) -> void:
 
 
 func set_target_plant(value: Node2D) -> void:
+	if is_airborne_thrown_imp():
+		_target_plant = null
+		_bite_amount = 0.0
+		return
 	if _target_plant == value:
 		return
 	_target_plant = value
@@ -201,7 +205,16 @@ func start_thrown_arc(landing_position: Vector2) -> void:
 	_throw_arc_remaining = _throw_arc_duration
 
 
+func is_airborne_thrown_imp() -> bool:
+	return zombie_type == 6 and _throw_arc_remaining > 0.0
+
+
 func take_damage(amount: float, is_exploder_damage: bool = false) -> void:
+	# Thrown Imps are intangible while travelling. This guard also protects
+	# them from any future damage source that forgets to filter the group.
+	if is_airborne_thrown_imp():
+		return
+
 	var previous_health := health
 	var remaining_damage := maxf(amount, 0.0)
 	if _armor_health > 0.0:
