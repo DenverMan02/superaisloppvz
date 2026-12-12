@@ -123,7 +123,6 @@ func _draw() -> void:
 
 	# One large, round head with a slightly jutting left-facing jaw.
 	_draw_zombie_ellipse(Vector2(-3.0, -55.0), 23.0, 25.0, Color("#a5b38e"), Color("#465641"), 2.8)
-	_draw_zombie_ellipse(Vector2(-13.0, -43.0), 13.0, 10.0, Color("#a5b38e"), Color("#53644b"), 1.6)
 	# A single soft highlight instead of lots of dark wrinkles and facets.
 	_draw_zombie_ellipse(Vector2(-12.0, -68.0), 8.0, 3.0, Color("#c0cba4"), Color("#c0cba4"), 0.0, -0.3)
 
@@ -136,25 +135,26 @@ func _draw() -> void:
 	_draw_zombie_ellipse(Vector2(-1.5, -61.5), 1.9, 2.0, Color("#182018"), Color("#182018"), 0.0)
 	_draw_zombie_ellipse(Vector2(-5.2, -66.5), 1.8, 2.0, Color.WHITE, Color.WHITE, 0.0)
 
-	# Small nostrils and an open, simple mouth with two crooked teeth.
+	# Two small nostrils and a cleaner, compact open mouth.
 	_draw_zombie_ellipse(Vector2(-22.0, -47.0), 1.8, 2.5, Color("#485640"), Color("#485640"), 0.0)
 	_draw_zombie_ellipse(Vector2(-16.0, -47.0), 1.5, 2.0, Color("#485640"), Color("#485640"), 0.0)
-	_draw_zombie_ellipse(Vector2(-20.0, -37.5), 8.5, 6.0, Color("#39252a"), Color("#48523f"), 1.6)
 	_draw_zombie_polygon(
 		PackedVector2Array([
-			Vector2(-26.0, -42.0), Vector2(-21.0, -42.0), Vector2(-20.0, -37.0),
+			Vector2(-28.0, -41.0), Vector2(-21.0, -42.0), Vector2(-14.0, -40.0),
+			Vector2(-12.0, -36.0), Vector2(-16.0, -32.5), Vector2(-23.0, -33.0),
+			Vector2(-28.0, -36.0)
+		]),
+		Color("#39252a"), Color("#39252a"), 0.0
+	)
+	# One clear upper tooth and a small tongue keep the expression readable.
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(-25.5, -41.0), Vector2(-20.5, -41.3), Vector2(-20.0, -37.2),
 			Vector2(-25.0, -37.0)
 		]),
-		Color("#e7e0ca"), Color("#807966"), 0.7
+		Color("#e7e0ca"), Color("#e7e0ca"), 0.0
 	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-16.0, -41.0), Vector2(-11.0, -40.0), Vector2(-13.0, -36.5),
-			Vector2(-17.0, -37.0)
-		]),
-		Color("#e2dbc5"), Color("#807966"), 0.7
-	)
-	_draw_zombie_ellipse(Vector2(-18.0, -33.0), 3.8, 1.8, Color("#b75d63"), Color("#80414b"), 0.6)
+	_draw_zombie_ellipse(Vector2(-18.0, -34.0), 3.0, 1.2, Color("#b75d63"), Color("#b75d63"), 0.0)
 
 	# A few hair tufts keep the silhouette lively without cluttering it.
 	draw_line(Vector2(-19.0, -77.0), Vector2(-23.0, -82.0), Color("#354033"), 2.2)
