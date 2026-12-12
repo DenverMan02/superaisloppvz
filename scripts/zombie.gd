@@ -2,9 +2,9 @@ extends Node2D
 ## Basic lane-following zombie with a simple bite behavior and procedural look.
 
 signal reached_house
-signal flag_boost_requested(lane_index: int)
+signal flag_boost_requested(lane_index: int, boost_multiplier: float, boost_duration: float)
 
-@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie", "Flag Zombie") var zombie_type: int = 0
+@export_enum("Basic Zombie", "Conehead Zombie", "Buckethead Zombie", "Flag Zombie", "Rally Zombie", "Brickhead Zombie", "Imp") var zombie_type: int = 0
 @export_range(0, 19, 1) var lane_index: int = 0
 @export var speed: float = 24.0
 @export var health: float = 200.0
@@ -31,6 +31,13 @@ func _ready() -> void:
 			_armor_health = 360.0
 		2:
 			_armor_health = 1100.0
+		4:
+			health = 260.0
+			_flag_swing_clock = randf_range(5.5, 6.5)
+		5:
+			_armor_health = 2000.0
+		6:
+			health = 100.0
 	_armor_max_health = _armor_health
 	if zombie_type == 3:
 		_flag_swing_clock = randf_range(6.0, 8.0)
@@ -46,6 +53,12 @@ static func name_for_type(value: int) -> String:
 			return "Buckethead Zombie"
 		3:
 			return "Flag Zombie"
+		4:
+			return "Rally Zombie"
+		5:
+			return "Brickhead Zombie"
+		6:
+			return "Imp"
 	return "Basic Zombie"
 
 
@@ -57,20 +70,22 @@ func _process(delta: float) -> void:
 		if _speed_boost_remaining <= 0.0:
 			_speed_boost_multiplier = 1.0
 
-	if zombie_type == 3:
+	if zombie_type == 3 or zombie_type == 4:
 		if _flag_swing_active:
 			_flag_swing_remaining -= delta
 			if _flag_swing_remaining <= 0.0:
 				_flag_swing_active = false
-				flag_boost_requested.emit(lane_index)
-				_flag_swing_clock = randf_range(7.0, 9.0)
+				var rally_multiplier := 2.0 if zombie_type == 4 else 1.5
+				var rally_duration := 6.0 if zombie_type == 4 else 5.0
+				flag_boost_requested.emit(lane_index, rally_multiplier, rally_duration)
+				_flag_swing_clock = randf_range(5.5, 6.5) if zombie_type == 4 else randf_range(7.0, 9.0)
 		else:
 			_flag_swing_clock -= delta
 			if _flag_swing_clock <= 0.0:
 				_flag_swing_active = true
-				_flag_swing_remaining = 1.1
+				_flag_swing_remaining = 1.0 if zombie_type == 4 else 1.1
 
-	var is_flag_swinging := zombie_type == 3 and _flag_swing_active
+	var is_flag_swinging := (zombie_type == 3 or zombie_type == 4) and _flag_swing_active
 	var is_biting := is_instance_valid(_target_plant)
 
 	if is_flag_swinging:
@@ -153,9 +168,16 @@ func _draw() -> void:
 	# silhouettes, clean outlines, and mostly flat colors.
 	_draw_zombie_ellipse(Vector2(0.0, 35.0), 19.0, 4.0, Color(0.06, 0.09, 0.06, 0.20), Color(0.0, 0.0, 0.0, 0.0), 0.0)
 	if zombie_type == 3:
-		_draw_flag_banner()
+		_draw_flag_banner(false)
+	elif zombie_type == 4:
+		_draw_flag_banner(true)
 
 	# Keep the ground shadow stationary beneath the moving feet.
+	var is_imp := zombie_type == 6
+	if is_imp:
+		# Draw the Imp smaller while lowering its local origin so its feet still
+		# touch the same ground line as the other zombies.
+		draw_set_transform(Vector2(0.0, 13.3), 0.0, Vector2(0.62, 0.62))
 	var is_walking := not is_instance_valid(_target_plant) and not _flag_swing_active
 	var gait := sin(_walk_phase) if is_walking else 0.0
 	var left_stride := gait * 4.0
@@ -190,6 +212,8 @@ func _draw() -> void:
 	draw_line(Vector2(3.0 + right_stride, 31.0 - right_lift), Vector2(20.0 + right_stride, 31.0 - right_lift), Color("#30291f"), 1.7)
 
 	# Rounded jacket body.
+	var jacket_fill := Color("#a3373e") if is_imp else Color("#805a3a")
+	var jacket_edge := Color("#702b32") if is_imp else Color("#48543e")
 	_draw_zombie_polygon(
 		PackedVector2Array([
 			Vector2(-17.0, -36.0), Vector2(-10.0, -42.0), Vector2(8.0, -41.0),
@@ -197,7 +221,7 @@ func _draw() -> void:
 			Vector2(4.0, 12.0), Vector2(-10.0, 10.0), Vector2(-18.0, 4.0),
 			Vector2(-20.0, -15.0)
 		]),
-		Color("#805a3a"), Color("#48543e"), 2.4
+		jacket_fill, jacket_edge, 2.4
 	)
 	# Both arms remain visibly attached at the shoulders. Each one is drawn as
 	# overlapping upper arm, forearm, wrist and hand segments with shared joints.
@@ -210,7 +234,7 @@ func _draw() -> void:
 	var left_hand: Vector2
 	var right_hand: Vector2
 
-	if zombie_type == 3 and _flag_swing_active:
+	if (zombie_type == 3 or zombie_type == 4) and _flag_swing_active:
 		# Raise both hands during the rally swing.
 		var flag_swing := sin(_animation_time * 15.0) * 5.0
 		left_elbow = Vector2(-22.0 - flag_swing * 0.35, -31.0)
@@ -219,7 +243,7 @@ func _draw() -> void:
 		right_wrist = Vector2(23.0 + flag_swing, -31.0 - absf(flag_swing) * 0.25)
 		left_hand = Vector2(-34.0 - flag_swing, -13.0)
 		right_hand = Vector2(18.0 + flag_swing, -39.0 - absf(flag_swing) * 0.3)
-	elif zombie_type == 3:
+	elif zombie_type == 3 or zombie_type == 4:
 		# Keep one hand clamped around the flag pole while shuffling.
 		var arm_swing := gait * 3.0
 		left_elbow = Vector2(-21.0 - arm_swing * 0.4, -23.0)
@@ -250,24 +274,25 @@ func _draw() -> void:
 	_draw_zombie_arm(left_shoulder, left_elbow, left_wrist, left_hand)
 	_draw_zombie_arm(right_shoulder, right_elbow, right_wrist, right_hand)
 
-	# Shirt collar and simple tie.
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-8.0, -39.0), Vector2(-1.0, -31.0), Vector2(6.0, -39.0),
-			Vector2(2.0, -44.0), Vector2(-5.0, -44.0)
-		]),
-		Color("#e4e1d0"), Color("#8c8d7b"), 1.0
-	)
-	_draw_zombie_polygon(
-		PackedVector2Array([
-			Vector2(-4.0, -34.0), Vector2(3.0, -34.0), Vector2(2.0, -18.0),
-			Vector2(5.0, -7.0), Vector2(-1.0, -2.0), Vector2(-7.0, -9.0),
-			Vector2(-5.0, -20.0)
-		]),
-		Color("#b53c42"), Color("#6c2b32"), 1.2
-	)
-	for stripe_y in [-26.0, -18.0, -10.0]:
-		draw_line(Vector2(-4.0, stripe_y), Vector2(1.0, stripe_y + 2.5), Color("#f3ead8"), 1.8)
+	# Regular zombies wear a shirt collar and tie; the Imp has a plain red shirt.
+	if not is_imp:
+		_draw_zombie_polygon(
+			PackedVector2Array([
+				Vector2(-8.0, -39.0), Vector2(-1.0, -31.0), Vector2(6.0, -39.0),
+				Vector2(2.0, -44.0), Vector2(-5.0, -44.0)
+			]),
+			Color("#e4e1d0"), Color("#8c8d7b"), 1.0
+		)
+		_draw_zombie_polygon(
+			PackedVector2Array([
+				Vector2(-4.0, -34.0), Vector2(3.0, -34.0), Vector2(2.0, -18.0),
+				Vector2(5.0, -7.0), Vector2(-1.0, -2.0), Vector2(-7.0, -9.0),
+				Vector2(-5.0, -20.0)
+			]),
+			Color("#b53c42"), Color("#6c2b32"), 1.2
+		)
+		for stripe_y in [-26.0, -18.0, -10.0]:
+			draw_line(Vector2(-4.0, stripe_y), Vector2(1.0, stripe_y + 2.5), Color("#f3ead8"), 1.8)
 
 	# One large, round head with a slightly jutting left-facing jaw.
 	_draw_zombie_ellipse(Vector2(-3.0, -55.0), 23.0, 25.0, Color("#a5b38e"), Color("#465641"), 2.8)
@@ -303,9 +328,11 @@ func _draw() -> void:
 	draw_line(Vector2(-5.0, -80.0), Vector2(-6.0, -84.0), Color("#354033"), 2.2)
 	if _armor_health > 0.0:
 		_draw_headgear()
+	if is_imp:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_flag_banner() -> void:
+func _draw_flag_banner(is_rally: bool = false) -> void:
 	# Based on References/Zombies/FlagZombie.png: a tall wooden pole and a
 	# rippling red brain banner, kept behind the zombie's body and gripping hand.
 	var wave_phase := _animation_time * 4.5 + (0.9 if _flag_swing_active else 0.0)
@@ -328,11 +355,31 @@ func _draw_flag_banner() -> void:
 		Vector2(22.0 + swing_motion * 0.35, -91.0 + wave * 0.45),
 		Vector2(-6.0 + swing_motion * 0.15, -96.0)
 	])
-	draw_colored_polygon(banner, Color("#d20f1b"))
+	var banner_fill := Color("#58317d") if is_rally else Color("#d20f1b")
+	var banner_outline := Color("#e8aa35") if is_rally else Color("#71101a")
+	draw_colored_polygon(banner, banner_fill)
 	for point_index in range(banner.size()):
-		draw_line(banner[point_index], banner[(point_index + 1) % banner.size()], Color("#71101a"), 2.6)
-	draw_line(Vector2(-5.0, -132.0), Vector2(16.0, -139.0 + wave * 0.35), Color("#ff6070"), 3.0)
-	draw_line(Vector2(16.0, -139.0 + wave * 0.35), Vector2(43.0, -134.0 + wave), Color("#ff6070"), 2.0)
+		draw_line(banner[point_index], banner[(point_index + 1) % banner.size()], banner_outline, 4.0 if is_rally else 2.6)
+	draw_line(Vector2(-5.0, -132.0), Vector2(16.0, -139.0 + wave * 0.35), Color("#ffcf63") if is_rally else Color("#ff6070"), 3.0)
+	draw_line(Vector2(16.0, -139.0 + wave * 0.35), Vector2(43.0, -134.0 + wave), Color("#ffcf63") if is_rally else Color("#ff6070"), 2.0)
+	if is_rally:
+		# The Rally banner uses the gold double-chevron shown in its reference.
+		_draw_zombie_polygon(
+			PackedVector2Array([
+				Vector2(0.0, -106.0), Vector2(13.0, -98.0),
+				Vector2(0.0, -90.0), Vector2(6.0, -90.0),
+				Vector2(22.0, -98.0), Vector2(6.0, -106.0)
+			]),
+			Color("#f3a52d"), Color("#8e5425"), 1.6
+		)
+		_draw_zombie_polygon(
+			PackedVector2Array([
+				Vector2(15.0, -106.0), Vector2(28.0, -98.0),
+				Vector2(15.0, -90.0), Vector2(21.0, -90.0),
+				Vector2(37.0, -98.0), Vector2(21.0, -106.0)
+			]),
+			Color("#f3a52d"), Color("#8e5425"), 1.6
+		)
 
 	# A compact cream brain emblem: connected lobes with a dark red fold line.
 	var brain_center := Vector2(23.0, -116.0 + wave * 0.5)
@@ -352,7 +399,9 @@ func _draw_headgear() -> void:
 	var armor_ratio := clampf(_armor_health / maxf(_armor_max_health, 0.01), 0.0, 1.0)
 	var moderately_damaged := armor_ratio <= 0.66
 	var heavily_damaged := armor_ratio <= 0.33
-	if zombie_type == 1:
+	if zombie_type == 5:
+		_draw_brickhead_armor(moderately_damaged, heavily_damaged)
+	elif zombie_type == 1:
 		# A bright traffic cone sits on the crown and remains until its armor
 		# durability is exhausted.
 		var cone: PackedVector2Array
@@ -430,9 +479,66 @@ func _draw_headgear() -> void:
 		draw_arc(Vector2(-2.0, -116.0), 19.0, PI, TAU, 16, Color("#65777b"), 2.0, true)
 
 
+func _draw_brickhead_armor(moderately_damaged: bool, heavily_damaged: bool) -> void:
+	# Brickhead wears a stacked orange brick wall around the head, with a
+	# narrow eye opening and a masonry hammer embedded in the upper course.
+	var brick_fill := Color("#df5a1b")
+	var brick_edge := Color("#6e2915")
+	var mortar := Color("#65757a")
+	# Upper course: missing blocks expose the intermediate and severe damage states.
+	var top_bricks: Array[Rect2] = [
+		Rect2(-33.0, -128.0, 23.0, 23.0),
+		Rect2(-8.0, -130.0, 24.0, 25.0),
+		Rect2(18.0, -126.0, 18.0, 21.0)
+	]
+	for brick_index in range(top_bricks.size()):
+		if heavily_damaged and brick_index == 2:
+			continue
+		if moderately_damaged and brick_index == 2:
+			continue
+		draw_rect(top_bricks[brick_index], brick_fill.darkened(0.04 * float(brick_index)), true)
+		draw_rect(top_bricks[brick_index], brick_edge, false, 2.2)
+	# Side blocks frame the zombie's eyes instead of hiding them.
+	draw_rect(Rect2(-35.0, -103.0, 12.0, 34.0), brick_fill.darkened(0.08), true)
+	draw_rect(Rect2(-35.0, -103.0, 12.0, 34.0), brick_edge, false, 2.0)
+	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_fill.darkened(0.12), true)
+	draw_rect(Rect2(13.0, -103.0, 23.0, 34.0), brick_edge, false, 2.0)
+	# Bottom course protects the jaw and shirt collar.
+	if not heavily_damaged:
+		draw_rect(Rect2(-33.0, -67.0, 30.0, 22.0), brick_fill.darkened(0.05), true)
+		draw_rect(Rect2(-33.0, -67.0, 30.0, 22.0), brick_edge, false, 2.0)
+		draw_rect(Rect2(-1.0, -67.0, 37.0, 22.0), brick_fill.darkened(0.10), true)
+		draw_rect(Rect2(-1.0, -67.0, 37.0, 22.0), brick_edge, false, 2.0)
+	else:
+		draw_line(Vector2(-29.0, -64.0), Vector2(-12.0, -48.0), brick_edge, 2.5)
+		draw_line(Vector2(2.0, -65.0), Vector2(17.0, -53.0), brick_edge, 2.5)
+	# Mortar seams and chipped damage.
+	draw_line(Vector2(-9.0, -128.0), Vector2(-8.0, -105.0), mortar, 3.0)
+	draw_line(Vector2(16.0, -104.0), Vector2(35.0, -104.0), mortar, 3.0)
+	if moderately_damaged:
+		draw_line(Vector2(-28.0, -116.0), Vector2(-18.0, -105.0), Color("#7f321b"), 2.2)
+		draw_line(Vector2(-18.0, -105.0), Vector2(-22.0, -94.0), Color("#7f321b"), 2.2)
+	if heavily_damaged:
+		draw_line(Vector2(17.0, -119.0), Vector2(7.0, -108.0), Color("#7f321b"), 3.0)
+		draw_line(Vector2(7.0, -108.0), Vector2(11.0, -94.0), Color("#7f321b"), 2.5)
+		draw_line(Vector2(-32.0, -85.0), Vector2(-22.0, -77.0), Color("#7f321b"), 2.5)
+	# A metal masonry hammer is caught in the top-right bricks.
+	draw_line(Vector2(20.0, -119.0), Vector2(43.0, -145.0), Color("#744324"), 5.0)
+	draw_line(Vector2(20.0, -119.0), Vector2(43.0, -145.0), Color("#b77b43"), 2.0)
+	_draw_zombie_polygon(
+		PackedVector2Array([
+			Vector2(30.0, -151.0), Vector2(48.0, -156.0),
+			Vector2(54.0, -148.0), Vector2(43.0, -136.0),
+			Vector2(35.0, -139.0)
+		]),
+		Color("#aab8bb"), Color("#46585d"), 2.2
+	)
+	_draw_zombie_ellipse(Vector2(35.0, -144.0), 4.0, 3.0, Color("#d7e1e1"), Color("#64777b"), 1.0)
+
+
 func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: Vector2) -> void:
-	var outline := Color("#48543e")
-	var sleeve := Color("#805a3a")
+	var outline := Color("#702b32") if zombie_type == 6 else Color("#48543e")
+	var sleeve := Color("#a3373e") if zombie_type == 6 else Color("#805a3a")
 	var skin := Color("#97a781")
 	var skin_highlight := Color("#a4b38e")
 
