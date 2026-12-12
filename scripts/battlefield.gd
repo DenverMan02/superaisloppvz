@@ -460,6 +460,26 @@ func _draw_house(center: Vector2, size_multiplier: float) -> void:
 	for roof_edge in range(roof.size()):
 		draw_line(roof[roof_edge], roof[(roof_edge + 1) % roof.size()], Color("#56372f"), 5.0 * s)
 	draw_line(Vector2(center.x - 63.0 * s, wall.position.y - 17.0 * s), Vector2(center.x + 63.0 * s, wall.position.y - 17.0 * s), Color("#b9654b"), 3.0 * s)
+	# Rows of terracotta roof tiles make the house less like a flat triangle.
+	for tile_row in range(1, 8):
+		var row_amount := float(tile_row) / 8.0
+		var row_y := center.y - 139.0 * s + row_amount * 79.0 * s
+		var row_half_width := row_amount * 82.0 * s
+		draw_line(
+			Vector2(center.x - row_half_width, row_y),
+			Vector2(center.x + row_half_width, row_y),
+			Color("#bd7257"),
+			1.5 * s
+		)
+		for tile_column in range(tile_row + 1):
+			var tile_x := center.x - row_half_width + float(tile_column) * (row_half_width * 2.0) / float(maxi(tile_row, 1))
+			var seam_y := row_y - 4.0 * s if tile_column % 2 == 0 else row_y + 2.0 * s
+			draw_line(
+				Vector2(tile_x, seam_y),
+				Vector2(tile_x - 3.0 * s, row_y + 5.0 * s),
+				Color("#704034"),
+				1.0 * s
+			)
 
 	# Chimney, windows and trim.
 	draw_rect(Rect2(center.x + 38.0 * s, center.y - 133.0 * s, 20.0 * s, 43.0 * s), Color("#9e5a49"), true)
@@ -739,7 +759,7 @@ func _draw_board() -> void:
 			draw_rect(cell_rect, tile_color, true)
 			draw_rect(cell_rect, tile_outline_color, false, maxf(fit_scale, 0.75))
 
-			# Fine grass strokes add texture without making the grid noisy.
+			# Small irregular grass clumps and occasional weeds soften the chessboard squares.
 			var blade_color := Color(0.30, 0.50, 0.25, 0.27)
 			for tuft in range(3):
 				var tuft_x := cell_position.x + tile_size.x * (0.18 + float(tuft) * 0.29)
@@ -749,6 +769,28 @@ func _draw_board() -> void:
 					Vector2(tuft_x - 3.0 * fit_scale, tuft_y - 8.0 * fit_scale),
 					blade_color,
 					1.5 * fit_scale
+				)
+			var weed_count := (lane * 3 + column * 2 + 1) % 4
+			for weed_index in range(weed_count):
+				var weed_x := cell_position.x + tile_size.x * (0.16 + float((weed_index * 23 + column * 7) % 67) / 100.0)
+				var weed_y := cell_position.y + tile_size.y * (0.22 + float((weed_index * 19 + lane * 11) % 59) / 100.0)
+				draw_line(
+					Vector2(weed_x, weed_y + 3.0 * fit_scale),
+					Vector2(weed_x - 2.5 * fit_scale, weed_y - 4.0 * fit_scale),
+					Color("#6c9856"),
+					1.3 * fit_scale
+				)
+				draw_line(
+					Vector2(weed_x, weed_y + 3.0 * fit_scale),
+					Vector2(weed_x + 2.5 * fit_scale, weed_y - 3.0 * fit_scale),
+					Color("#749e5c"),
+					1.2 * fit_scale
+				)
+			if (lane * 5 + column * 3) % 9 == 0:
+				draw_circle(
+					cell_position + Vector2(tile_size.x * 0.72, tile_size.y * 0.35),
+					1.8 * fit_scale,
+					Color("#d4d0a0")
 				)
 
 	# Plant shadows belong to the battlefield, not to the moving plant nodes.
