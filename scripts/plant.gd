@@ -529,5 +529,3 @@ func _draw_sun_tower(s: float) -> void:
 	_draw_sunflower_head(left_head, 19.0 * s, s)
 	_draw_sunflower_head(right_head, 19.0 * s, s)
 	_draw_sunflower_head(crown_head, 19.0 * s, s)
-
-
