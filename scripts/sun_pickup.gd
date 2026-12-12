@@ -15,7 +15,8 @@ func _process(delta: float) -> void:
 
 
 func contains_point(point: Vector2) -> bool:
-	return global_position.distance_to(point) <= 25.0
+	var hit_radius := 25.0 * maxf(absf(scale.x), absf(scale.y))
+	return global_position.distance_to(point) <= hit_radius
 
 
 func _draw() -> void:
