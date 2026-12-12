@@ -1508,7 +1508,8 @@ func _draw_mine_head(
 	stem_height: float,
 	expression: int = 0,
 	phase_offset: float = 0.0,
-	show_button: bool = true
+	show_button: bool = true,
+	show_spots: bool = true
 ) -> void:
 	# All potato heads share a soft breathing/bobbing animation and use the
 	# plant blink timer. Each head has a slightly different phase when fused.
@@ -1521,9 +1522,10 @@ func _draw_mine_head(
 	var outline := Color("#70432c")
 	_draw_ellipse(Vector2(0.0, 3.0 * s), radius * 1.08, radius * 0.94, Color("#9a5b32"), Color("#5d3022"), 3.4 * s)
 	_draw_ellipse(Vector2.ZERO, radius, radius * 0.88, body_color, outline, 3.0 * s)
-	_draw_ellipse(Vector2(-radius * 0.38, -radius * 0.43), radius * 0.22, radius * 0.095, body_color.lightened(0.22), body_color.lightened(0.22), 0.0, -0.35)
-	_draw_ellipse(Vector2(radius * 0.38, -radius * 0.24), radius * 0.11, radius * 0.07, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
-	_draw_ellipse(Vector2(-radius * 0.55, radius * 0.16), radius * 0.10, radius * 0.075, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+	if show_spots:
+		_draw_ellipse(Vector2(-radius * 0.38, -radius * 0.43), radius * 0.22, radius * 0.095, body_color.lightened(0.22), body_color.lightened(0.22), 0.0, -0.35)
+		_draw_ellipse(Vector2(radius * 0.38, -radius * 0.24), radius * 0.11, radius * 0.07, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
+		_draw_ellipse(Vector2(-radius * 0.55, radius * 0.16), radius * 0.10, radius * 0.075, Color("#bd8b4d"), Color("#bd8b4d"), 0.0)
 
 	var blink_open := 1.0 - _blink_amount * 0.96
 	var eye_y := -radius * 0.12
@@ -1615,7 +1617,7 @@ func _draw_mashed_destruction(s: float) -> void:
 	_draw_outlined_polygon(aura_points, Color("#a92e2d"), Color("#5a2528"), 3.8 * s)
 
 	_draw_mine_rocks(s, Color("#753329"))
-	_draw_mine_head(Vector2(0.0, 3.0 * s), 57.0 * s, s, Color("#dc7653"), 0.0, 1, 0.3, false)
+	_draw_mine_head(Vector2(0.0, 3.0 * s), 57.0 * s, s, Color("#dc7653"), 0.0, 1, 0.3, false, false)
 
 	# The reference's creamy mashed-potato beard/moustache is a large, connected
 	# cluster that covers the lower face, rather than a ring of small flames.
