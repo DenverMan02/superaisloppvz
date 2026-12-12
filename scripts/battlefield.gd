@@ -587,6 +587,24 @@ func _draw_board() -> void:
 					1.5 * fit_scale
 				)
 
+	# Plant shadows belong to the battlefield, not to the moving plant nodes.
+	# CanvasItem children are drawn after this parent, so every plant stays in
+	# front of every shadow, including when several plants overlap while dragging.
+	for plant in _plants:
+		if not is_instance_valid(plant):
+			continue
+		var plant_lane := int(plant.get("lane_index"))
+		var plant_column := int(plant.get("column_index"))
+		if plant_lane < 0 or plant_lane >= lane_count or plant_column < 0 or plant_column >= column_count:
+			continue
+		var shadow_center := _cell_center(Vector2i(plant_column, plant_lane), layout)
+		shadow_center.y += tile_size.y * 0.37
+		_draw_ellipse(
+			shadow_center,
+			Vector2(tile_size.x * 0.20, tile_size.y * 0.055),
+			Color(0.05, 0.09, 0.04, 0.38)
+		)
+
 
 func _board_layout() -> Dictionary:
 	var viewport_size := get_viewport_rect().size
@@ -701,7 +719,7 @@ func _place_plant(cell: Vector2i) -> void:
 	plant.set("lane_index", cell.y)
 	plant.set("column_index", cell.x)
 	plant.set("cell_size", layout["cell_size"])
-	plant.position = _cell_center(cell, layout)
+	plant.position = _cell_center(cell, layout) + Vector2(0.0, Vector2(layout["cell_size"]).y * 0.055)
 	plant.connect("projectile_requested", Callable(self, "_spawn_projectile"))
 	plant.connect("sun_produced", Callable(self, "_spawn_sun"))
 	add_child(plant)
