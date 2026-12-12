@@ -19,14 +19,16 @@ To fuse, drag one plant and drop it directly onto another. Self-fusion recipes r
 - Repeater (one head with a single nozzle) fires a two-pea volley, while Gatling Pea (the Repeater design with a helmet and four-port muzzle) fires a four-pea volley; each volley uses one shooting animation. Multi-head flower production is also unlocked through fusion.
 - Wall-nut, Tall-nut, and Jugger-nut defensive forms. The nut family has no stem and visibly loses shell chunks at 50% and 25% health remaining.
 - Sunflower Seeds: a Wall-nut/Sunflower hybrid that produces a 25-sun pickup for each 25% of its maximum health lost.
-- Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It only acquires targets within four tiles, and its projectiles despawn after four tiles.
+- Pea-nut: a Wall-nut/Peashooter hybrid with 1550 prototype health and 30-damage shots. It fires simultaneously from both muzzles, only acquires targets within four tiles, and its projectiles despawn after four tiles.
 - Three-nut: a Tall-nut/Pea-nut hybrid with three heads that launch a three-pea volley in one shooting animation and the same four-tile range restriction.
 - Solar Pea cross-fusion: combine a Peashooter and Sunflower. It fires a normal pea for six shots, then a Solar Pea on the seventh; a Solar Pea projectile creates one 25-sun pickup when it hits a zombie.
 - Pea projectiles and a basic zombie that walks down a lane, bites a blocking plant, and ends the run if it reaches the house.
-- Clickable sun pickups and plant-based sun production.
+- Clickable sun pickups and plant-based sun production. Sun pickups despawn after 15 seconds.
+- Sun Tower keeps its three normal 50-sun pickups, then attracts and automatically collects all sun within the centered 3x3-cell area.
+- Seed packet recharge: Peashooter and Sunflower 5 seconds; Wall-nut 20 seconds. The HUD shows the remaining recharge time.
 - Procedural placeholder drawings; no imported sprites or art packs.
 - Keyboard shortcuts 1 and 2 for seed selection, Escape to deselect, and R to restart after game over.
-- First zombie arrives after 30 seconds; subsequent zombies arrive every 24 seconds.
+- First zombie arrives after 30 seconds. Subsequent spawn intervals begin at 24 seconds and shorten gradually as the run continues, down to a 12-second minimum.
 - The garden scene frames the lawn with a house on the left and a road on the right. These are procedural placeholders.
 
 ## Temporary prototype tuning
@@ -42,6 +44,7 @@ These are playtest defaults, not locked balance:
 - Sun Tower: three separate 50-sun pickups about every 10 seconds (one per head).
 - Basic zombie: 200 health, 24 pixels/second, and 60 damage every 0.85 seconds while biting.
 - Wall-nut family maximum health placeholders: Wall-nut 1200, Tall-nut 1900, Jugger-nut 2800, Sunflower Seeds 1400, Pea-nut 1550, and Three-nut 2300.
+- Repeater and Gatling Pea volley projectiles are spaced farther apart for visibility.
 - Starting sun: 150.
 
 The board defaults to 5 lanes by 9 columns and reserves side margins for the house and road. The garden backdrop is drawn procedurally with a coordinated grass palette. Plant and zombie visuals remain temporary placeholders and are expected to receive a dedicated design pass.
