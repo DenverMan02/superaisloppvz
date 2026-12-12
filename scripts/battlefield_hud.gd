@@ -31,20 +31,12 @@ func _draw() -> void:
 
 	var speed_rect: Rect2 = battlefield.call("speed_button_rect")
 	var fast_forward := bool(battlefield.get("_is_fast_forward"))
-	draw_rect(speed_rect, Color("#29392d") if not fast_forward else Color("#526b37"), true)
-	draw_rect(speed_rect, Color("#8d9e73") if not fast_forward else Color("#ffe078"), false, 2.0)
+	# The active state is shown only by a lighter button surface.
+	draw_rect(speed_rect, Color("#354b39") if not fast_forward else Color("#789b61"), true)
+	draw_rect(speed_rect, Color("#a2b394"), false, 1.8)
+	_draw_speedometer_icon(speed_rect.get_center())
 
 	var font := ThemeDB.fallback_font
-	if font != null:
-		draw_string(
-			font,
-			speed_rect.position + Vector2(17.0, 25.0),
-			"1.5x SPEED" if not fast_forward else "NORMAL SPEED",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			speed_rect.size.x - 20.0,
-			16,
-			Color("#fff0c6")
-		)
 		draw_string(
 			font,
 			Vector2(CARD_START_X, 112.0),
@@ -104,6 +96,20 @@ func _draw() -> void:
 				19,
 				Color("#fff0d0")
 			)
+
+
+
+func _draw_speedometer_icon(center: Vector2) -> void:
+	var icon_color := Color("#fff1d0")
+	var arc_center := center + Vector2(0.0, 5.0)
+	draw_arc(arc_center, 14.0, PI, TAU, 24, icon_color, 2.6, true)
+	for tick_index in range(5):
+		var angle := PI + float(tick_index) * PI / 4.0
+		var inner_point := arc_center + Vector2(cos(angle), sin(angle)) * 9.5
+		var outer_point := arc_center + Vector2(cos(angle), sin(angle)) * 13.5
+		draw_line(inner_point, outer_point, icon_color, 1.8)
+	draw_line(arc_center, arc_center + Vector2(8.0, -8.0), Color("#ffe07a"), 2.8)
+	draw_circle(arc_center, 3.0, icon_color)
 
 
 func _draw_seed_bank() -> void:
