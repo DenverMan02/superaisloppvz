@@ -206,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _debug_mode and not _game_over:
-				for zombie_type in range(3):
+				for zombie_type in range(4):
 					if debug_spawn_button_rect(zombie_type).has_point(mouse_position):
 						_spawn_zombie(zombie_type)
 						get_viewport().set_input_as_handled()
@@ -906,7 +906,7 @@ func debug_toggle_rect() -> Rect2:
 
 func debug_spawn_button_rect(zombie_type: int) -> Rect2:
 	var viewport_size := get_viewport_rect().size
-	return Rect2(Vector2(viewport_size.x - 222.0 + float(zombie_type) * 72.0, 156.0), Vector2(68.0, 30.0))
+	return Rect2(Vector2(viewport_size.x - 280.0 + float(zombie_type) * 68.0, 156.0), Vector2(64.0, 30.0))
 
 
 func debug_infinite_sun_rect() -> Rect2:
@@ -1244,13 +1244,20 @@ func _finish_plant_drag(drop_position: Vector2) -> void:
 
 
 func _choose_zombie_type() -> int:
-	# Introduce tougher headgear gradually so the opening stays readable.
+	# Introduce support units after the opening. Flag Zombies are uncommon:
+	# they briefly stop to rally the other zombies in their lane.
 	if _elapsed_time < 60.0:
 		return 0
-	if _elapsed_time < 120.0:
-		return 1 if randf() < 0.30 else 0
 	var roll := randf()
-	if roll < 0.55:
+	if _elapsed_time < 120.0:
+		if roll < 0.10:
+			return 3
+		if roll < 0.40:
+			return 1
+		return 0
+	if roll < 0.05:
+		return 3
+	if roll < 0.60:
 		return 0
 	if roll < 0.85:
 		return 1
@@ -1258,7 +1265,7 @@ func _choose_zombie_type() -> int:
 
 
 func _spawn_zombie(zombie_type_override: int = -1) -> void:
-	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 2)
+	var zombie_type := _choose_zombie_type() if zombie_type_override < 0 else clampi(zombie_type_override, 0, 3)
 	var layout := _board_layout()
 	var origin: Vector2 = layout["origin"]
 	var tile_size: Vector2 = layout["cell_size"]
@@ -1276,12 +1283,30 @@ func _spawn_zombie(zombie_type_override: int = -1) -> void:
 	zombie.z_index = lane * 32 + column_count + 1
 	zombie.position = Vector2(origin.x + board_size.x + tile_size.x * 0.55, center_y)
 	zombie.set("exit_x", origin.x - tile_size.x * 0.55)
-	zombie.set("speed", 24.0 * (tile_size.x / 88.0))
+	var zombie_speed := 29.0 if zombie_type == 3 else 24.0
+	zombie.set("speed", zombie_speed * (tile_size.x / 88.0))
 	zombie.scale = Vector2(tile_size.x / 88.0, tile_size.y / 88.0) * 0.88
 	zombie.connect("reached_house", Callable(self, "_on_zombie_reached_house"))
+	zombie.connect("flag_boost_requested", Callable(self, "_on_flag_boost_requested"))
 	add_child(zombie)
 	_zombie_count += 1
 	_set_message("A %s has entered lane %d." % [ZombieScript.name_for_type(zombie_type), lane + 1])
+
+
+func _on_flag_boost_requested(lane_index: int) -> void:
+	var boosted_zombies := 0
+	for zombie_node in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(zombie_node) or zombie_node.is_queued_for_deletion():
+			continue
+		if int(zombie_node.get("lane_index")) != lane_index:
+			continue
+		if zombie_node.has_method("apply_speed_boost"):
+			zombie_node.call("apply_speed_boost", 1.5, 5.0)
+			boosted_zombies += 1
+	_set_message("Flag Zombie rallied lane %d! %d zombies move 1.5x faster for 5 seconds." % [
+		lane_index + 1,
+		boosted_zombies
+	])
 
 
 func _spawn_bambazooka_projectile(origin: Vector2, lane_index: int) -> void:
@@ -1334,9 +1359,10 @@ func _on_plant_explosion_requested(source: Node2D, origin: Vector2, lane_index: 
 	var full_damage := 1800.0
 	var outer_damage := 650.0
 	if plant_type == 17:
-		# Explode-O-Nut is deliberately much weaker than Devastater.
-		full_damage = 250.0
-		outer_damage = 250.0
+		# Explode-O-Nut is still weaker than Devastater, but its delayed
+		# death-triggered blast should be a meaningful defensive payoff.
+		full_damage = 400.0
+		outer_damage = 400.0
 
 	var zombies := get_tree().get_nodes_in_group("zombies")
 	for zombie_node in zombies:
