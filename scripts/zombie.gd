@@ -235,28 +235,28 @@ func _draw_headgear() -> void:
 		# A bright traffic cone sits on the crown and remains until its armor
 		# durability is exhausted.
 		var cone := PackedVector2Array([
-			Vector2(-22.0, -80.0), Vector2(-3.0, -116.0),
-			Vector2(18.0, -80.0), Vector2(16.0, -76.0),
-			Vector2(-20.0, -76.0)
+			Vector2(-25.0, -65.0), Vector2(-3.0, -125.0),
+			Vector2(21.0, -65.0), Vector2(18.0, -60.0),
+			Vector2(-23.0, -60.0)
 		])
 		draw_colored_polygon(cone, Color("#ed8534"))
 		for point_index in range(cone.size()):
 			draw_line(cone[point_index], cone[(point_index + 1) % cone.size()], Color("#754526"), 2.0)
-		draw_line(Vector2(-17.0, -84.0), Vector2(15.0, -84.0), Color("#fff0d0"), 4.0)
-		draw_line(Vector2(-8.0, -101.0), Vector2(4.0, -104.0), Color("#f8b45a"), 2.0)
+		draw_line(Vector2(-21.0, -72.0), Vector2(17.0, -72.0), Color("#fff0d0"), 4.0)
+		draw_line(Vector2(-10.0, -101.0), Vector2(5.0, -105.0), Color("#f8b45a"), 2.0)
 	elif zombie_type == 2:
 		# The bucket is a broad metal shell with a thick rolled rim.
 		var bucket := PackedVector2Array([
-			Vector2(-15.0, -111.0), Vector2(11.0, -111.0),
-			Vector2(23.0, -81.0), Vector2(19.0, -75.0),
-			Vector2(-24.0, -75.0), Vector2(-27.0, -81.0)
+			Vector2(-17.0, -116.0), Vector2(13.0, -116.0),
+			Vector2(27.0, -64.0), Vector2(21.0, -58.0),
+			Vector2(-27.0, -58.0), Vector2(-31.0, -64.0)
 		])
 		draw_colored_polygon(bucket, Color("#9daeb3"))
 		for point_index in range(bucket.size()):
 			draw_line(bucket[point_index], bucket[(point_index + 1) % bucket.size()], Color("#3f5156"), 2.4)
-		draw_line(Vector2(-23.0, -81.0), Vector2(21.0, -81.0), Color("#52666b"), 5.0)
-		draw_line(Vector2(-13.0, -105.0), Vector2(7.0, -105.0), Color("#dce6e5"), 2.0)
-		draw_arc(Vector2(-2.0, -110.0), 18.0, PI, TAU, 16, Color("#65777b"), 2.0, true)
+		draw_line(Vector2(-29.0, -66.0), Vector2(25.0, -66.0), Color("#52666b"), 5.0)
+		draw_line(Vector2(-14.0, -108.0), Vector2(8.0, -108.0), Color("#dce6e5"), 2.0)
+		draw_arc(Vector2(-2.0, -116.0), 19.0, PI, TAU, 16, Color("#65777b"), 2.0, true)
 
 
 func _draw_zombie_arm(shoulder: Vector2, elbow: Vector2, wrist: Vector2, hand: Vector2) -> void:
