@@ -214,8 +214,6 @@ func _production_amount() -> int:
 
 func _draw() -> void:
 	var s := minf(cell_size.x / 168.0, cell_size.y / 150.0)
-	var height := cell_size.y
-	_draw_ground_shadow(Vector2(0.0, height * 0.315), cell_size.x * 0.29 * s, 10.0 * s)
 
 	match plant_type:
 		0:
@@ -232,12 +230,7 @@ func _draw() -> void:
 			_draw_sun_tower(s)
 
 
-func _draw_ground_shadow(center: Vector2, radius_x: float, radius_y: float) -> void:
-	var points := PackedVector2Array()
-	for point_index in range(24):
-		var angle := TAU * float(point_index) / 24.0
-		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
-	draw_colored_polygon(points, Color(0.14, 0.25, 0.12, 0.30))
+
 
 
 func _ellipse_points(center: Vector2, radius_x: float, radius_y: float, rotation: float = 0.0) -> PackedVector2Array:
@@ -333,25 +326,16 @@ func _draw_pea_head(
 	show_muzzle: bool = true
 ) -> void:
 	# A round pea-shaped cranium and a broad, forward-facing trumpet opening.
-	draw_circle(center + Vector2(0.0, 2.0 * s), radius + 3.0 * s, Color("#245d32"))
-	draw_circle(center, radius, Color("#438b35"))
-	draw_circle(center + Vector2(-2.0 * s, -2.0 * s), radius - 2.0 * s, base_color)
+	draw_circle(center + Vector2(0.0, 1.0 * s), radius + 2.0 * s, Color("#3d8033"))
+	draw_circle(center, radius, base_color)
 	_draw_ellipse(
-		center + Vector2(-10.0 * s, -13.0 * s),
-		radius * 0.52,
-		radius * 0.32,
-		Color("#a5df63"),
-		Color("#a5df63"),
+		center + Vector2(-10.0 * s, -14.0 * s),
+		radius * 0.43,
+		radius * 0.23,
+		Color("#91d45a"),
+		Color("#91d45a"),
 		0.0,
 		-0.35
-	)
-	_draw_ellipse(
-		center + Vector2(-1.0 * s, radius * 0.43),
-		radius * 0.68,
-		radius * 0.20,
-		Color("#4d9e3c"),
-		Color("#4d9e3c"),
-		0.0
 	)
 
 	if show_eyes:
@@ -391,74 +375,74 @@ func _draw_pea_brows(center: Vector2, radius: float, s: float) -> void:
 
 func _draw_gatling_pea(s: float) -> void:
 	_draw_base_rosette(s)
-	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(-5.0 * s, -19.0 * s), s)
-	_draw_stem_segment(Vector2(-5.0 * s, -19.0 * s), Vector2(-13.0 * s, -48.0 * s), s)
-	_draw_leaf(Vector2(-24.0 * s, -19.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
+	_draw_stem_segment(Vector2(0.0, 29.0 * s), Vector2(0.0, -17.0 * s), s)
+	_draw_stem_segment(Vector2(0.0, -17.0 * s), Vector2(-3.0 * s, -46.0 * s), s)
+	_draw_leaf(Vector2(-24.0 * s, -18.0 * s), 37.0 * s, 12.0 * s, PI + 0.12, s)
 
-	var head_center := Vector2(-13.0 * s, -49.0 * s)
-	_draw_gatling_helmet(head_center, 38.0 * s, s)
-	_draw_pea_head(head_center, 38.0 * s, Color("#5fa847"), s, false, false)
-	# A cool tinted visor and compact four-port muzzle make this unmistakably
-	# the armored Gatling evolution rather than a generic pea head.
-	_draw_ellipse(
-		head_center + Vector2(-3.0 * s, -7.0 * s),
-		25.0 * s,
-		13.0 * s,
-		Color("#398da4"),
-		Color("#23546b"),
-		2.0 * s,
-		-0.12
-	)
-	_draw_ellipse(
-		head_center + Vector2(-10.0 * s, -12.0 * s),
-		7.0 * s,
-		4.0 * s,
-		Color("#85d9d5"),
-		Color("#85d9d5"),
-		0.0,
-		-0.15
-	)
-	_draw_gatling_muzzle(head_center, 38.0 * s, s)
+	var head_center := Vector2(-2.0 * s, -48.0 * s)
+	_draw_pea_head(head_center, 30.0 * s, Color("#70ca39"), s, false, false)
+	_draw_gatling_helmet(head_center, 30.0 * s, s)
+
+	# Eyes and mouth remain visible beneath the helmet brim.
+	_draw_ellipse(head_center + Vector2(-11.0 * s, -2.0 * s), 3.0 * s, 4.0 * s, Color("#101711"), Color("#101711"), 0.0, -0.24)
+	_draw_ellipse(head_center + Vector2(4.0 * s, -4.0 * s), 3.2 * s, 4.0 * s, Color("#101711"), Color("#101711"), 0.0, 0.20)
+	draw_line(head_center + Vector2(-8.0 * s, 5.0 * s), head_center + Vector2(3.0 * s, 4.0 * s), Color("#172016"), 2.0 * s)
+	_draw_gatling_muzzle(head_center, 30.0 * s, s)
 
 
 func _draw_gatling_helmet(center: Vector2, radius: float, s: float) -> void:
-	var helmet := PackedVector2Array([
-		center + Vector2(-0.91 * radius, -0.24 * radius),
-		center + Vector2(-0.82 * radius, -0.83 * radius),
-		center + Vector2(-0.36 * radius, -1.18 * radius),
-		center + Vector2(0.36 * radius, -1.15 * radius),
-		center + Vector2(0.83 * radius, -0.76 * radius),
-		center + Vector2(0.90 * radius, -0.25 * radius),
-		center + Vector2(0.42 * radius, -0.40 * radius),
-		center + Vector2(-0.48 * radius, -0.40 * radius)
+	# Olive military helmet, curved crown, heavy rim and side ear guard.
+	var dome := PackedVector2Array([
+		center + Vector2(-0.98 * radius, -0.26 * radius),
+		center + Vector2(-0.91 * radius, -0.84 * radius),
+		center + Vector2(-0.56 * radius, -1.22 * radius),
+		center + Vector2(0.12 * radius, -1.34 * radius),
+		center + Vector2(0.70 * radius, -1.08 * radius),
+		center + Vector2(0.98 * radius, -0.42 * radius),
+		center + Vector2(0.92 * radius, -0.17 * radius),
+		center + Vector2(-0.88 * radius, -0.16 * radius)
 	])
-	_draw_outlined_polygon(helmet, Color("#815a32"), Color("#3c3926"), 4.0 * s)
-	var helmet_plate := PackedVector2Array([
-		center + Vector2(-0.52 * radius, -0.91 * radius),
-		center + Vector2(-0.16 * radius, -1.07 * radius),
-		center + Vector2(0.48 * radius, -0.88 * radius),
-		center + Vector2(0.57 * radius, -0.66 * radius),
-		center + Vector2(-0.50 * radius, -0.64 * radius)
+	_draw_outlined_polygon(dome, Color("#777526"), Color("#252819"), 3.0 * s)
+	var helmet_highlight := PackedVector2Array([
+		center + Vector2(-0.77 * radius, -0.83 * radius),
+		center + Vector2(-0.43 * radius, -1.13 * radius),
+		center + Vector2(0.10 * radius, -1.23 * radius),
+		center + Vector2(0.51 * radius, -1.03 * radius),
+		center + Vector2(0.12 * radius, -0.98 * radius),
+		center + Vector2(-0.54 * radius, -0.91 * radius)
 	])
-	_draw_outlined_polygon(helmet_plate, Color("#b18448"), Color("#574326"), 2.0 * s)
-	_draw_ellipse(center + Vector2(-0.50 * radius, -0.56 * radius), 2.6 * s, 2.6 * s, Color("#d1a65a"), Color("#4f3d26"), 1.0 * s)
-	_draw_ellipse(center + Vector2(0.52 * radius, -0.56 * radius), 2.6 * s, 2.6 * s, Color("#d1a65a"), Color("#4f3d26"), 1.0 * s)
+	_draw_outlined_polygon(helmet_highlight, Color("#85832c"), Color("#85832c"), 0.0)
+	draw_line(center + Vector2(-0.98 * radius, -0.22 * radius), center + Vector2(0.98 * radius, -0.22 * radius), Color("#252819"), 5.0 * s)
+	draw_line(center + Vector2(-0.83 * radius, -0.29 * radius), center + Vector2(0.82 * radius, -0.29 * radius), Color("#a09b38"), 1.5 * s)
+	_draw_ellipse(center + Vector2(-0.83 * radius, -0.10 * radius), 5.5 * s, 8.5 * s, Color("#494d2b"), Color("#22261a"), 2.0 * s)
+	draw_line(center + Vector2(-0.72 * radius, -0.06 * radius), center + Vector2(-0.58 * radius, 0.43 * radius), Color("#323626"), 3.0 * s)
+	draw_line(center + Vector2(0.55 * radius, -0.12 * radius), center + Vector2(0.48 * radius, 0.30 * radius), Color("#323626"), 2.5 * s)
+	_draw_ellipse(center + Vector2(0.48 * radius, 0.31 * radius), 3.0 * s, 2.4 * s, Color("#777b58"), Color("#292d20"), 1.0 * s)
+	_draw_gatling_star(center + Vector2(0.31 * radius, -0.88 * radius), 5.8 * s)
+
+
+func _draw_gatling_star(center: Vector2, outer_radius: float) -> void:
+	var points := PackedVector2Array()
+	for point_index in range(10):
+		var angle := -PI * 0.5 + float(point_index) * PI / 5.0
+		var radius := outer_radius if point_index % 2 == 0 else outer_radius * 0.43
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	draw_colored_polygon(points, Color("#fff9e8"))
 
 
 func _draw_gatling_muzzle(center: Vector2, radius: float, s: float) -> void:
-	var muzzle_center := center + Vector2(radius * 0.68, -radius * 0.02)
-	_draw_ellipse(muzzle_center, radius * 0.60, radius * 0.54, Color("#235d2c"), Color("#183f25"), 3.0 * s)
-	_draw_ellipse(muzzle_center, radius * 0.48, radius * 0.43, Color("#80c94c"), Color("#2e7430"), 2.0 * s)
+	# Metallic barrel housing with four dark circular ports.
+	var muzzle_center := center + Vector2(radius * 0.78, -radius * 0.01)
+	_draw_ellipse(muzzle_center, radius * 0.60, radius * 0.58, Color("#34452b"), Color("#1f3324"), 2.5 * s)
+	_draw_ellipse(muzzle_center, radius * 0.48, radius * 0.46, Color("#c4c9b7"), Color("#657064"), 2.2 * s)
+	_draw_ellipse(muzzle_center + Vector2(-1.0 * s, -1.0 * s), radius * 0.36, radius * 0.35, Color("#e1e4d8"), Color("#7a8476"), 1.0 * s)
 	for port_index in range(4):
 		var port_x := -1.0 if port_index % 2 == 0 else 1.0
 		var port_y := -1.0 if port_index < 2 else 1.0
-		var port_center := muzzle_center + Vector2(port_x * 5.8 * s, port_y * 5.8 * s)
-		_draw_ellipse(port_center, 5.2 * s, 5.2 * s, Color("#244b2d"), Color("#173923"), 1.4 * s)
-		_draw_ellipse(port_center, 3.5 * s, 3.5 * s, Color("#0d2117"), Color("#0d2117"), 0.0)
+		var port_center := muzzle_center + Vector2(port_x * 5.2 * s, port_y * 5.2 * s)
+		_draw_ellipse(port_center, 3.3 * s, 3.3 * s, Color("#26342d"), Color("#667069"), 1.1 * s)
+		_draw_ellipse(port_center, 2.1 * s, 2.1 * s, Color("#0b120f"), Color("#0b120f"), 0.0)
 
-
-func _draw_flower_branch(from: Vector2, to: Vector2, s: float) -> void:
-	_draw_stem_segment(from, to, s)
 
 
 func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
@@ -473,29 +457,15 @@ func _draw_sunflower_head(center: Vector2, radius: float, s: float) -> void:
 			radius * 0.31,
 			radius * 0.59,
 			petal_color,
-			Color("#b88c22"),
-			1.7 * s,
+			Color("#d5ad40"),
+			1.0 * s,
 			angle - PI * 0.5
 		)
 
-	# Orange-brown seed disk with a darker lower edge, rather than a plain yellow face.
-	draw_circle(center + Vector2(0.0, radius * 0.04), radius * 1.04, Color("#6f3c20"))
-	draw_circle(center + Vector2(0.0, -radius * 0.01), radius * 0.96, Color("#b96b28"))
-	draw_circle(center + Vector2(-radius * 0.06, -radius * 0.10), radius * 0.84, Color("#e69a38"))
-	_draw_ellipse(
-		center + Vector2(0.0, radius * 0.30),
-		radius * 0.82,
-		radius * 0.46,
-		Color("#9d5528"),
-		Color("#9d5528"),
-		0.0
-	)
-
-	# A few soft seed flecks suggest the sunflower's center without overwhelming it.
-	for seed_index in range(11):
-		var seed_angle := TAU * float(seed_index) / 11.0
-		var seed_center := center + Vector2(cos(seed_angle), sin(seed_angle)) * radius * 0.56
-		draw_circle(seed_center, 0.85 * s, Color("#f3bd67"))
+	# A clean, mostly flat orange seed disk with only a gentle rim.
+	draw_circle(center, radius * 0.99, Color("#a85f2a"))
+	draw_circle(center + Vector2(-radius * 0.03, -radius * 0.03), radius * 0.91, Color("#d88635"))
+	draw_circle(center + Vector2(-radius * 0.05, -radius * 0.07), radius * 0.84, Color("#e99b3e"))
 
 	for eye_side in range(2):
 		var eye_x := (-0.29 if eye_side == 0 else 0.29) * radius
@@ -541,17 +511,19 @@ func _draw_twin_sunflower(s: float) -> void:
 
 
 func _draw_sun_tower(s: float) -> void:
-	# Three independent flowering branches: lower-left, lower-right, and a higher crown.
+	# Three heads arranged compactly so each retains near-Sunflower scale.
 	_draw_base_rosette(s)
-	var left_head := Vector2(-34.0 * s, -46.0 * s)
-	var right_head := Vector2(34.0 * s, -53.0 * s)
-	var crown_head := Vector2(0.0, -83.0 * s)
+	var left_head := Vector2(-31.0 * s, -41.0 * s)
+	var right_head := Vector2(31.0 * s, -46.0 * s)
+	var crown_head := Vector2(0.0, -67.0 * s)
 	_draw_flower_branch(Vector2(-4.0 * s, 29.0 * s), left_head + Vector2(0.0, 14.0 * s), s)
 	_draw_flower_branch(Vector2(4.0 * s, 29.0 * s), right_head + Vector2(0.0, 14.0 * s), s)
-	_draw_flower_branch(Vector2(0.0, 21.0 * s), crown_head + Vector2(0.0, 13.0 * s), s)
+	_draw_flower_branch(Vector2(0.0, 21.0 * s), crown_head + Vector2(0.0, 14.0 * s), s)
 	_draw_leaf(Vector2(-29.0 * s, 0.0), 28.0 * s, 8.5 * s, PI + 0.16, s)
 	_draw_leaf(Vector2(28.0 * s, -2.0 * s), 29.0 * s, 8.5 * s, -0.16, s)
-	_draw_leaf(Vector2(-1.0 * s, -33.0 * s), 27.0 * s, 8.0 * s, -PI * 0.5, s)
-	_draw_sunflower_head(left_head, 16.0 * s, s)
-	_draw_sunflower_head(right_head, 16.0 * s, s)
-	_draw_sunflower_head(crown_head, 16.0 * s, s)
+	_draw_leaf(Vector2(-1.0 * s, -26.0 * s), 25.0 * s, 7.5 * s, -PI * 0.5, s)
+	_draw_sunflower_head(left_head, 19.0 * s, s)
+	_draw_sunflower_head(right_head, 19.0 * s, s)
+	_draw_sunflower_head(crown_head, 19.0 * s, s)
+
+
