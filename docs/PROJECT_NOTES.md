@@ -30,7 +30,7 @@
 - Mixed recipes: Sunflower + Wall-nut = Sunflower Seeds; Peashooter + Wall-nut = Pea-nut; Tall-nut + Pea-nut = Three-nut.
 - Sunflower Seeds generates a 25-sun pickup for each 25% of its maximum health lost. This damage threshold is a prototype default and remains open to balance changes.
 - Pea-nut deals 30 damage per projectile (Peashooter currently deals 20) and only acquires targets up to four tiles ahead. Its projectiles also despawn after travelling four tiles.
-- Three-nut fires a three-projectile burst and currently shares Pea-nut's four-tile range restriction.
+- Three-nut fires a three-projectile volley from its three heads and shares Pea-nut's four-tile range restriction.
 - Repeater's two peas and Gatling Pea's four peas launch together as one volley within a single shooting animation (one wind-up, launch, and recoil). Three-nut launches its three head shots together in one animation.
 - Plant dragging uses a separate, unconnected visual preview; the authoritative plant remains anchored in its original cell until fusion succeeds, so targeting, firing, and zombie bites are not affected by pointer movement.
 - Current prototype maximum-health values (all subject to playtesting): Wall-nut 1200; Tall-nut 1900; Jugger-nut 2800; Sunflower Seeds 1400; Pea-nut 1550; Three-nut 2300.
