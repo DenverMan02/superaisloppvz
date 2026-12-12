@@ -209,26 +209,26 @@ func _process_shoot_animation(delta: float) -> void:
 	_shoot_phase_clock += delta
 	match _shoot_phase:
 		1:
-			var pull_amount := clampf(_shoot_phase_clock / 0.08, 0.0, 1.0)
+			var pull_amount := clampf(_shoot_phase_clock / 0.025, 0.0, 1.0)
 			pull_amount = pull_amount * pull_amount * (3.0 - 2.0 * pull_amount)
 			_shoot_extension = lerpf(0.0, -5.0, pull_amount)
 			_shoot_rotation = lerpf(0.0, -0.045, pull_amount)
-			if _shoot_phase_clock >= 0.08:
+			if _shoot_phase_clock >= 0.025:
 				_shoot_phase = 2
 				_shoot_phase_clock = 0.0
 		2:
-			var thrust_amount := clampf(_shoot_phase_clock / 0.055, 0.0, 1.0)
+			var thrust_amount := clampf(_shoot_phase_clock / 0.035, 0.0, 1.0)
 			_shoot_extension = lerpf(-5.0, 7.0, thrust_amount)
 			_shoot_rotation = lerpf(-0.045, 0.075, thrust_amount)
-			if _shoot_phase_clock >= 0.055:
+			if _shoot_phase_clock >= 0.035:
 				_emit_queued_shot()
 				_shoot_phase = 3
 				_shoot_phase_clock = 0.0
 		3:
 			# Spring-like recoil: the head overshoots neutral, then settles.
-			_shoot_extension = 7.0 * exp(-17.0 * _shoot_phase_clock) * cos(24.0 * _shoot_phase_clock)
+			_shoot_extension = 7.0 * exp(-46.0 * _shoot_phase_clock) * cos(70.0 * _shoot_phase_clock)
 			_shoot_rotation = _shoot_extension * 0.006
-			if _shoot_phase_clock >= 0.22:
+			if _shoot_phase_clock >= 0.045:
 				_shoot_phase = 0
 				_shoot_phase_clock = 0.0
 				_shoot_extension = 0.0
