@@ -46,7 +46,7 @@ var sun_amount: int = 150
 var _selected_plant: int = 0
 var _plants: Array[Node2D] = []
 var _sun_pickups: Array[Node2D] = []
-var _zombie_spawn_clock: float = 8.5
+var _zombie_spawn_clock: float = 30.0
 var _message: String = "Place base plants, then drag matching plants together to fuse them."
 var _message_clock: float = 6.0
 var _game_over: bool = false
@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 		_zombie_spawn_clock -= delta
 		if _zombie_spawn_clock <= 0.0:
 			_spawn_zombie()
-			_zombie_spawn_clock = 12.0
+			_zombie_spawn_clock = 24.0
 		_update_combat_targets()
 
 	_cleanup_invalid_nodes()
@@ -103,8 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_R and _game_over:
-			get_tree().reload_current_scene()
 			get_viewport().set_input_as_handled()
+			get_tree().reload_current_scene()
 			return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -213,61 +213,146 @@ func _draw() -> void:
 
 
 func _draw_background(viewport_size: Vector2) -> void:
-	# A layered sky-to-garden gradient replaces the single flat background.
-	var band_count := 36
-	for band in range(band_count):
-		var t := float(band) / float(band_count)
-		var band_color: Color
-		if t < 0.58:
-			band_color = Color("#82b8c7").lerp(Color("#d1dfb8"), t / 0.58)
-		else:
-			band_color = Color("#d1dfb8").lerp(background_color, (t - 0.58) / 0.42)
-		var y := viewport_size.y * t
+	var layout := _board_layout()
+	var lawn_origin: Vector2 = layout["origin"]
+	var lawn_size: Vector2 = layout["board_size"]
+	var fit_scale: float = layout["scale"]
+
+	# The entire scene shares one garden palette; the visible side yards frame the lawn.
+	draw_rect(Rect2(Vector2.ZERO, viewport_size), Color("#62884e"), true)
+
+	# Soft sky is limited to the horizon so the lawn remains the dominant setting.
+	var horizon_y := maxf(lawn_origin.y - 28.0 * fit_scale, 95.0)
+	for band in range(22):
+		var t := float(band) / 22.0
+		var band_color := Color("#8fc2d0").lerp(Color("#d7e2ba"), t)
 		draw_rect(
-			Rect2(0.0, y, viewport_size.x, viewport_size.y / float(band_count) + 1.0),
+			Rect2(0.0, horizon_y * t, viewport_size.x, horizon_y / 22.0 + 1.0),
 			band_color,
 			true
 		)
 
-	# Soft clouds and a distant rolling hedge give the lawn a garden setting.
-	_draw_cloud(Vector2(viewport_size.x * 0.24, viewport_size.y * 0.12), 0.9)
-	_draw_cloud(Vector2(viewport_size.x * 0.70, viewport_size.y * 0.16), 1.15)
+	_draw_cloud(Vector2(viewport_size.x * 0.27, horizon_y * 0.34), 0.75 * fit_scale)
+	_draw_cloud(Vector2(viewport_size.x * 0.72, horizon_y * 0.28), 0.95 * fit_scale)
+
+	# Continuous hedges and shrubs tie the side yards visually into the checkerboard lawn.
 	draw_colored_polygon(
 		PackedVector2Array([
-			Vector2(0.0, viewport_size.y * 0.34),
-			Vector2(0.0, viewport_size.y * 0.27),
-			Vector2(viewport_size.x * 0.18, viewport_size.y * 0.22),
-			Vector2(viewport_size.x * 0.36, viewport_size.y * 0.31),
-			Vector2(viewport_size.x * 0.55, viewport_size.y * 0.23),
-			Vector2(viewport_size.x * 0.78, viewport_size.y * 0.30),
-			Vector2(viewport_size.x, viewport_size.y * 0.24),
-			Vector2(viewport_size.x, viewport_size.y * 0.38)
+			Vector2(0.0, horizon_y + 18.0 * fit_scale),
+			Vector2(0.0, horizon_y - 3.0 * fit_scale),
+			Vector2(viewport_size.x * 0.20, horizon_y - 17.0 * fit_scale),
+			Vector2(viewport_size.x * 0.42, horizon_y + 8.0 * fit_scale),
+			Vector2(viewport_size.x * 0.68, horizon_y - 14.0 * fit_scale),
+			Vector2(viewport_size.x, horizon_y + 4.0 * fit_scale),
+			Vector2(viewport_size.x, horizon_y + 42.0 * fit_scale)
 		]),
-		Color("#789b62")
+		Color("#477b45")
 	)
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(0.0, viewport_size.y * 0.40),
-			Vector2(0.0, viewport_size.y * 0.34),
-			Vector2(viewport_size.x * 0.22, viewport_size.y * 0.31),
-			Vector2(viewport_size.x * 0.48, viewport_size.y * 0.39),
-			Vector2(viewport_size.x * 0.73, viewport_size.y * 0.32),
-			Vector2(viewport_size.x, viewport_size.y * 0.36),
-			Vector2(viewport_size.x, viewport_size.y * 0.44)
-		]),
-		Color("#638b50")
+	draw_rect(
+		Rect2(0.0, horizon_y + 32.0 * fit_scale, viewport_size.x,
+			maxf(viewport_size.y - horizon_y, 1.0)),
+		Color("#62884e"),
+		true
 	)
 
-	_draw_tree(Vector2(viewport_size.x * 0.055, viewport_size.y * 0.31), 1.0)
-	_draw_tree(Vector2(viewport_size.x * 0.94, viewport_size.y * 0.30), 0.82)
+	# Mottled grass in the side margins continues the same greens as the playable tiles.
+	for patch_index in range(18):
+		var patch_x := fposmod(float(patch_index) * 173.0 + 41.0, viewport_size.x)
+		var patch_y := horizon_y + 70.0 * fit_scale + fposmod(float(patch_index) * 97.0, maxf(viewport_size.y - horizon_y - 70.0 * fit_scale, 1.0))
+		draw_circle(
+			Vector2(patch_x, patch_y),
+			(13.0 + float(patch_index % 4) * 4.0) * fit_scale,
+			Color(0.38, 0.60, 0.29, 0.16)
+		)
 
-	# A subtle garden path sits behind the bottom edge of the board.
-	var path_y := viewport_size.y * 0.91
-	draw_rect(Rect2(0.0, path_y, viewport_size.x, viewport_size.y - path_y), Color("#9d9569"), true)
-	draw_line(Vector2(0.0, path_y), Vector2(viewport_size.x, path_y), Color("#d1bd86"), 5.0)
-	for stone_index in range(12):
-		var stone_x := float(stone_index) * viewport_size.x / 11.0
-		draw_circle(Vector2(stone_x, path_y + 24.0), 16.0, Color("#b7ad80"))
+	var house_center := Vector2(lawn_origin.x * 0.50, lawn_origin.y + lawn_size.y * 0.56)
+	_draw_house(house_center, fit_scale)
+
+	var road_left := lawn_origin.x + lawn_size.x + 12.0 * fit_scale
+	_draw_road(road_left, viewport_size, fit_scale)
+
+
+func _draw_house(center: Vector2, size_multiplier: float) -> void:
+	var s := size_multiplier
+	var wall := Rect2(center.x - 72.0 * s, center.y - 65.0 * s, 144.0 * s, 130.0 * s)
+
+	# A short stone path connects the house porch to the lawn edge.
+	var path := PackedVector2Array([
+		Vector2(wall.end.x - 10.0 * s, center.y + 31.0 * s),
+		Vector2(wall.end.x + 18.0 * s, center.y + 23.0 * s),
+		Vector2(wall.end.x + 65.0 * s, center.y + 81.0 * s),
+		Vector2(wall.end.x + 28.0 * s, center.y + 91.0 * s)
+	])
+	draw_colored_polygon(path, Color("#b5a77a"))
+	draw_line(path[0], path[1], Color("#d7c997"), 3.0 * s)
+	draw_line(path[2], path[3], Color("#897d5d"), 3.0 * s)
+
+	# Foundation and front wall.
+	draw_rect(wall.grow(5.0 * s), Color("#594d3f"), true)
+	draw_rect(wall, Color("#e3d2a6"), true)
+	draw_rect(Rect2(wall.position.x, wall.position.y + 87.0 * s, wall.size.x, 43.0 * s), Color("#c6ad80"), true)
+	draw_rect(Rect2(wall.position.x + 9.0 * s, wall.position.y + 9.0 * s, wall.size.x - 18.0 * s, 5.0 * s), Color("#f3e6c5"), true)
+
+	# Gabled roof with a dark outline and warm shingles.
+	var roof := PackedVector2Array([
+		Vector2(center.x - 87.0 * s, wall.position.y + 5.0 * s),
+		Vector2(center.x, center.y - 139.0 * s),
+		Vector2(center.x + 87.0 * s, wall.position.y + 5.0 * s),
+		Vector2(center.x + 70.0 * s, wall.position.y + 12.0 * s),
+		Vector2(center.x - 70.0 * s, wall.position.y + 12.0 * s)
+	])
+	draw_colored_polygon(roof, Color("#8e493b"))
+	for roof_edge in range(roof.size()):
+		draw_line(roof[roof_edge], roof[(roof_edge + 1) % roof.size()], Color("#56372f"), 5.0 * s)
+	draw_line(Vector2(center.x - 63.0 * s, wall.position.y - 17.0 * s), Vector2(center.x + 63.0 * s, wall.position.y - 17.0 * s), Color("#b9654b"), 3.0 * s)
+
+	# Chimney, windows and trim.
+	draw_rect(Rect2(center.x + 38.0 * s, center.y - 133.0 * s, 20.0 * s, 43.0 * s), Color("#9e5a49"), true)
+	for window_x in [center.x - 51.0 * s, center.x + 25.0 * s]:
+		var window_rect := Rect2(window_x, center.y - 43.0 * s, 29.0 * s, 32.0 * s)
+		draw_rect(window_rect.grow(4.0 * s), Color("#6c503b"), true)
+		draw_rect(window_rect, Color("#94c8d0"), true)
+		draw_line(Vector2(window_rect.position.x + window_rect.size.x * 0.5, window_rect.position.y), Vector2(window_rect.position.x + window_rect.size.x * 0.5, window_rect.end.y), Color("#f4e9c8"), 3.0 * s)
+		draw_line(Vector2(window_rect.position.x, window_rect.position.y + window_rect.size.y * 0.5), Vector2(window_rect.end.x, window_rect.position.y + window_rect.size.y * 0.5), Color("#f4e9c8"), 3.0 * s)
+
+	# Front door and small porch.
+	var door := Rect2(center.x + 17.0 * s, center.y + 8.0 * s, 31.0 * s, 57.0 * s)
+	draw_rect(door.grow(3.0 * s), Color("#59402f"), true)
+	draw_rect(door, Color("#8b5c3f"), true)
+	draw_circle(Vector2(door.end.x - 7.0 * s, door.position.y + 31.0 * s), 2.5 * s, Color("#f2d36d"))
+	draw_rect(Rect2(center.x + 8.0 * s, wall.end.y - 6.0 * s, 49.0 * s, 8.0 * s), Color("#7b6043"), true)
+
+	# Flower beds make the house and lawn feel like one shared garden.
+	for flower_x in [center.x - 52.0 * s, center.x - 34.0 * s, center.x + 58.0 * s]:
+		draw_line(Vector2(flower_x, wall.end.y - 2.0 * s), Vector2(flower_x, wall.end.y + 12.0 * s), Color("#3e6d37"), 2.0 * s)
+		draw_circle(Vector2(flower_x, wall.end.y - 1.0 * s), 5.0 * s, Color("#f0c55e"))
+		draw_circle(Vector2(flower_x - 4.0 * s, wall.end.y + 1.0 * s), 3.0 * s, Color("#e78e83"))
+		draw_circle(Vector2(flower_x + 4.0 * s, wall.end.y + 1.0 * s), 3.0 * s, Color("#e78e83"))
+
+
+func _draw_road(road_left: float, viewport_size: Vector2, size_multiplier: float) -> void:
+	var s := size_multiplier
+	var road_width := maxf(viewport_size.x - road_left, 1.0)
+	# Grass verge, concrete curb, sidewalk, then the actual road.
+	draw_rect(Rect2(road_left, 0.0, 11.0 * s, viewport_size.y), Color("#6f9550"), true)
+	draw_rect(Rect2(road_left + 11.0 * s, 0.0, 12.0 * s, viewport_size.y), Color("#d2c49c"), true)
+	draw_rect(Rect2(road_left + 23.0 * s, 0.0, maxf(road_width - 23.0 * s, 1.0), viewport_size.y), Color("#555b59"), true)
+	draw_line(
+		Vector2(road_left + 23.0 * s, 0.0),
+		Vector2(road_left + 23.0 * s, viewport_size.y),
+		Color("#353e3c"),
+		3.0 * s
+	)
+	# Dashed yellow center marking on the road.
+	var center_x := road_left + 23.0 * s + maxf(road_width - 23.0 * s, 1.0) * 0.55
+	for dash_index in range(12):
+		var dash_y := float(dash_index) * viewport_size.y / 11.0
+		draw_line(
+			Vector2(center_x, dash_y),
+			Vector2(center_x, dash_y + 27.0 * s),
+			Color("#e8d58b"),
+			3.0 * s
+		)
 
 
 func _draw_cloud(center: Vector2, size_multiplier: float) -> void:
@@ -394,9 +479,10 @@ func _board_layout() -> Dictionary:
 		lane_count * raw_cell_size.y + maxi(lane_count - 1, 0) * raw_gap
 	)
 
-	# The board is given most of the available viewport after the two-card toolbar.
+	# Reserve a proper side yard for the house on the left and road on the right.
+	var side_margin := minf(190.0, viewport_size.x * 0.12)
 	var available_size := Vector2(
-		maxf(viewport_size.x - 64.0, 1.0),
+		maxf(viewport_size.x - side_margin * 2.0, 1.0),
 		maxf(viewport_size.y - 190.0, 1.0)
 	)
 	var fit_scale := minf(1.0, minf(available_size.x / raw_board_size.x, available_size.y / raw_board_size.y))
