@@ -948,7 +948,13 @@ func _draw_three_nut(s: float) -> void:
 func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 	# Each hybrid is ONE connected plant body. The heads are separate faces
 	# attached to a shared peanut-shaped shell, not three miniature plants.
-	_begin_nut_idle_transform(s, 0.3, 0.85)
+	var body_time := _animation_time * 2.0 + _animation_phase + 0.3
+	var body_breath := sin(body_time * 0.72) * 0.010
+	var body_tilt := sin(body_time * 0.58) * 0.018 + _shoot_stem_bend * 0.06
+	var body_bob := sin(body_time) * 1.5 * s
+	var body_scale := Vector2(1.0 + body_breath, 1.0 - body_breath)
+	var body_offset := Vector2(0.0, body_bob)
+	draw_set_transform(body_offset, body_tilt, body_scale)
 
 	var body_points: PackedVector2Array
 	if has_third_head:
@@ -994,22 +1000,33 @@ func _draw_multihead_peanut(s: float, has_third_head: bool) -> void:
 	if has_third_head:
 		# The extra upper-side head is the Repeater-derived head: smaller,
 		# more assertive, and marked by Repeater-style brows.
-		_draw_multihead_peanut_face(Vector2(-18.0, -43.0) * s, 25.0 * s, s, 0.2, false)
-		_draw_multihead_peanut_face(Vector2(27.0, -31.0) * s, 24.0 * s, s, 1.4, true)
-		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 30.0 * s, s, 2.7, false)
+		_draw_multihead_peanut_face(Vector2(-18.0, -43.0) * s, 25.0 * s, s, 0.2, false, body_offset, body_tilt, body_scale)
+		_draw_multihead_peanut_face(Vector2(27.0, -31.0) * s, 24.0 * s, s, 1.4, true, body_offset, body_tilt, body_scale)
+		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 30.0 * s, s, 2.7, false, body_offset, body_tilt, body_scale)
 	else:
-		_draw_multihead_peanut_face(Vector2(0.0, -40.0) * s, 29.0 * s, s, 0.4, false)
-		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 32.0 * s, s, 2.1, false)
+		_draw_multihead_peanut_face(Vector2(0.0, -40.0) * s, 29.0 * s, s, 0.4, false, body_offset, body_tilt, body_scale)
+		_draw_multihead_peanut_face(Vector2(0.0, 43.0) * s, 32.0 * s, s, 2.1, false, body_offset, body_tilt, body_scale)
 
 	_end_nut_idle_transform()
 
 
-func _draw_multihead_peanut_face(center: Vector2, size: float, s: float, phase: float, repeater_style: bool) -> void:
-	# Small, independent head motion stays attached to one continuous body.
+func _draw_multihead_peanut_face(
+	center: Vector2,
+	size: float,
+	s: float,
+	phase: float,
+	repeater_style: bool,
+	body_offset: Vector2,
+	body_tilt: float,
+	body_scale: Vector2
+) -> void:
+	# Each face bobs slightly, but its origin and scale remain attached to the
+	# transformed shared body so the plant never breaks into separate pieces.
 	var time_value := _animation_time * 2.15 + _animation_phase + phase
-	var bob := sin(time_value) * 1.4 * s
-	var tilt := sin(time_value * 0.62) * 0.018
-	draw_set_transform(center + Vector2(0.0, bob), tilt, Vector2.ONE)
+	var bob := sin(time_value) * 1.1 * s
+	var tilt := sin(time_value * 0.62) * 0.012
+	var head_origin := body_offset + (center * body_scale + Vector2(0.0, bob)).rotated(body_tilt)
+	draw_set_transform(head_origin, body_tilt + tilt, body_scale)
 
 	# Peanut-inspired head shape with one large and one smaller eye.
 	_draw_nut_eye(Vector2(-0.25 * size, -0.17 * size), 0.27 * size, 0.30 * size, s, Vector2(0.12, 0.02))
@@ -1020,7 +1037,7 @@ func _draw_multihead_peanut_face(center: Vector2, size: float, s: float, phase: 
 		draw_line(Vector2(0.16, -0.44) * size, Vector2(0.50, -0.55) * size, Color("#754d2f"), 3.2 * s)
 
 	_draw_nut_muzzle(Vector2(0.47 * size, 0.17 * size), 0.34 * size, s)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(body_offset, body_tilt, body_scale)
 
 
 func _begin_nut_idle_transform(s: float, phase: float, strength: float) -> void:
