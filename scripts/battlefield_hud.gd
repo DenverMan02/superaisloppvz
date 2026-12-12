@@ -65,7 +65,7 @@ func _draw() -> void:
 			Color("#fff1d0")
 		)
 		if debug_mode:
-			var debug_labels := ["BASIC", "CONE", "BUCKET", "FLAG", "RALLY", "BRICK", "IMP"]
+			var debug_labels := ["BASIC", "CONE", "BUCKET", "FLAG", "RALLY", "BRICK", "IMP", "GARG"]
 			for zombie_type in range(debug_labels.size()):
 				var spawn_rect: Rect2 = battlefield.call("debug_spawn_button_rect", zombie_type)
 				draw_rect(spawn_rect, Color("#29392d"), true)
